@@ -155,15 +155,16 @@ void main() {
     }
   });
 
-  test('all 249 built-in actions: every kind gets name/intro before the '
-      'first set and a key point during it', () {
+  test('all built-in actions introduce the first set and guide it '
+      'when a full key point fits', () {
     final catalog =
         jsonDecode(File(_catalog).readAsStringSync()) as Map<String, dynamic>;
     final actions = [
       for (final a in catalog['actions'] as List)
         Map<String, dynamic>.from(a as Map),
     ];
-    expect(actions, hasLength(249));
+    expect(actions, isNotEmpty);
+    expect(actions, hasLength(catalog['totalCount'] as int));
     final source = DrillPackVoiceSource.fromPacks(
       common: common,
       packs: {
@@ -208,9 +209,31 @@ void main() {
         (c) => c.clips.contains('$id/name') || c.clips.contains('$id/intro'),
       );
       final guided = workCues.any((c) => keyPoint(id, c));
-      if (!intro || !guided) {
+      var needsWorkCue = true;
+      if (kind == 'hold' && !guided) {
+        // Short holds may only have room for the start call and countdown.
+        final start = workCues.firstWhere(
+          (c) => c.clips.contains('chime.start'),
+        );
+        final countdown = workCues.firstWhere((c) => c.clips.contains('n.3'));
+        final available =
+            countdown.at -
+            countdownMargin -
+            (start.at + source.total(start.clips, lang: 'zh') + lineGap);
+        final lines = [
+          work.side == Side.left ? 'side_switch' : 'cue1',
+          'cue2',
+          'cue3',
+        ];
+        needsWorkCue = lines.any(
+          (line) => source.total(['$id/$line'], lang: 'zh') <= available,
+        );
+        if (!needsWorkCue) noOverlap('$id short hold', source, workCues);
+      }
+      if (!intro || (needsWorkCue && !guided)) {
         failures.add(
-          '$id ($kind, ${dose['mode']}): intro=$intro keyPoint=$guided '
+          '$id ($kind, ${dose['mode']}): intro=$intro '
+          'keyPoint=$guided required=$needsWorkCue '
           'prep=${prepCues.where((c) => own(id, c)).toList()} '
           'work=${workCues.map((c) => c.clips.join('+')).toList()}',
         );

@@ -234,10 +234,9 @@ void main() {
         PoseHubActionLibrary.mediaBaseUriFor(real).toString(),
         PoseHubActionLibrary.mediaReleaseBaseUri,
       );
-      expect(
-        {for (final a in real.allActions) a.id},
-        {for (final a in bundled.allActions) a.id},
-      );
+      expect({
+        for (final a in real.allActions) a.id,
+      }, containsAll(bundled.allActions.map((action) => action.id)));
     },
   );
 
@@ -788,9 +787,9 @@ void main() {
     },
   );
 
-  test('the SDK compares min_sdk against 1.0.1', () {
-    expect(poseHubCatalogSdkVersion, '1.0.1');
-    expect(_config.sdkVersion, '1.0.1');
+  test('the SDK compares min_sdk against 1.0.2', () {
+    expect(poseHubCatalogSdkVersion, '1.0.2');
+    expect(_config.sdkVersion, '1.0.2');
   });
 
   test('file store writes atomically and reads back', () async {

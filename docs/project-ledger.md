@@ -8,12 +8,12 @@
 
 | 项目 | 本次核对结果 |
 |---|---|
-| 候选来源 | `codex/bundled-pack-r2-v23` 从 `origin/main` 的 `8e38e82443a7c61969d8ec911709dda83134a9ad` 创建，作为 Draft 候选 |
+| 候选来源 | `codex/bundled-pack-r2-v23` 从 `origin/main` 的 `8e38e82443a7c61969d8ec911709dda83134a9ad` 创建，再合入渠道计划分支的 `7ba0db8`，作为 Draft 候选 |
 | 包版本 | `ugk_coach`、`ugk_trainer`、`ugk_trainer_runtime`、`ugk_coach_ui`、`ugk_coach_chat` 及目录更新的 SDK 版本常量均为 1.0.2 |
 | 内置目录 | stable r2-v23，285 个动作。主目录 5,933,097 字节，SHA-256 `2d917caf4bdd4db33162ece69aceb238be311eaa27b851afba3b4a2e3db51b6d`。语义目录 368,631 字节，SHA-256 `9d7567ec7e95a28c4d613561e31e23f06c3fdb3b4af0986fabc7b4b52eae799f` |
-| 素材边界 | 内置主目录、语义目录及 `standing` 首帧；视频按需下载。渠道计划包改动仍在独立分支 |
+| 素材边界 | 内置主目录、语义目录及 `standing` 首帧；视频按需下载。计划通过渠道指针独立更新，离线使用已验证快照或宿主随包副本，语音按 SHA-256 复用 |
 | 首帧与体积 | 285 张透明 WebP，首帧加索引 6,085,265 字节。内置包由 10,873,104 增至 12,386,993 字节（+1,513,889 字节，+13.92%） |
-| 本地预检 | 空缓存和预置旧 r2-v18 缓存两种场景下，`checkNow()` 都判定线上 stable 已是当前版本（`unchanged`），实际使用 r2-v23。各请求 1 次渠道指针，目录和媒体下载为 0 |
+| 本地预检 | 空缓存 `checkNow()` 返回 `unchanged`，使用内置 r2-v23，只请求 stable 指针、`flare-plans-r2` 计划包和语音清单。计划包与清单的字节数和 SHA-256 均通过校验，4 个计划可从本地快照恢复 |
 
 ## 已发布快照：SDK 1.0.1（2026-11-18）
 

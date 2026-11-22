@@ -39,15 +39,11 @@ class _PackBundle extends CachingAssetBundle {
 
 Map<String, Object?> _futureRelease() {
   final data =
-      jsonDecode(
-            File(
-              '${_bundledRoot}catalog.json',
-            ).readAsStringSync(),
-          )
+      jsonDecode(File('${_bundledRoot}catalog.json').readAsStringSync())
           as Map<String, Object?>;
-  const version = 'app-pack-r2-v8';
-  const prefix = 'pack/r2-v8/';
-  data['pack'] = 'r2-v8';
+  const version = 'app-pack-r2-v999';
+  const prefix = 'pack/r2-v999/';
+  data['pack'] = 'r2-v999';
   const base = 'https://media.uuugk.win/$prefix';
   var files = 0;
   var bytes = 0;
@@ -110,11 +106,18 @@ void main() {
     },
   );
 
-  test('bundled catalogue loads all 249 training actions', () {
-    expect(catalog.allActions, hasLength(249));
-    expect(catalog.semanticCompleteActions, hasLength(249));
+  test('bundled r2-v23 catalogue loads all 285 training actions', () {
+    expect(catalog.raw['pack'], 'r2-v23');
+    expect(catalog.allActions, hasLength(285));
+    expect(
+      catalog.semanticCompleteActions,
+      hasLength(catalog.allActions.length),
+    );
     expect(catalog.pendingActions, isEmpty);
-    expect(catalog.allActions.map((a) => a.id).toSet(), hasLength(249));
+    expect(
+      catalog.allActions.map((a) => a.id).toSet(),
+      hasLength(catalog.allActions.length),
+    );
     for (final action in catalog.allActions) {
       expect(catalog.tryGet(action.id), same(action));
       for (final file in [action.video, action.cover, action.thumbnail]) {
@@ -125,14 +128,13 @@ void main() {
         expect(file.bytes, greaterThan(0));
       }
     }
-    expect(catalog.toAiCatalog().drills, hasLength(249));
+    expect(catalog.toAiCatalog().drills, hasLength(catalog.allActions.length));
   });
 
   test('AI catalog delivers each action pack execution rhythm', () {
     final ai = catalog.toAiCatalog();
     final rhythms = engine.rhythmsFromCatalog(ai);
-    expect(rhythms, hasLength(249));
-    var pairs = 0;
+    expect(rhythms, hasLength(catalog.allActions.length));
     for (final action in catalog.allActions) {
       final execution =
           (action.raw['rhythm']! as Map<String, Object?>)['execution']!
@@ -146,13 +148,12 @@ void main() {
         Map<String, dynamic>.from(execution),
       );
       expect(rhythm.toJson(), expected.toJson(), reason: action.id);
-      if (rhythm.alternatePair) {
-        pairs++;
-        expect(execution['repUnit'], 'left+right', reason: action.id);
+      final isPair = execution['repUnit'] == 'left+right';
+      expect(rhythm.alternatePair, isPair, reason: action.id);
+      if (isPair) {
         expect(rhythm.pairFirstSide, execution['startingSide'] ?? 'right');
       }
     }
-    expect(pairs, 23);
   });
 
   test('media rhythm is not delivered as a pace', () {
@@ -189,20 +190,25 @@ void main() {
       final loaded = await PoseHubActionLibrary.load(
         bundle: _PackBundle(catalogBytes: utf8.encode(jsonEncode(future))),
       );
-      expect(loaded.allActions, hasLength(249));
-      expect(loaded.semanticCompleteActions, hasLength(249));
+      final ids = catalog.allActions.map((action) => action.id);
+      expect(loaded.allActions.map((action) => action.id), orderedEquals(ids));
+      expect(
+        loaded.semanticCompleteActions,
+        hasLength(catalog.semanticCompleteActions.length),
+      );
       expect(loaded.pendingActions, isEmpty);
-      expect(loaded.toAiCatalog().length, 249);
+      expect(loaded.toAiCatalog().length, catalog.toAiCatalog().length);
       expect(
         (loaded.raw['mediaDistribution']! as Map<String, Object?>)['version'],
-        'app-pack-r2-v8',
+        'app-pack-r2-v999',
       );
     },
   );
 
   test('loader rejects inconsistent future media manifests', () async {
     final future = _futureRelease();
-    (future['mediaDistribution']! as Map<String, Object?>)['mediaFiles'] = 656;
+    final distribution = future['mediaDistribution']! as Map<String, Object?>;
+    distribution['mediaFiles'] = (distribution['mediaFiles']! as int) + 1;
     await expectLater(
       PoseHubActionLibrary.load(
         bundle: _PackBundle(catalogBytes: utf8.encode(jsonEncode(future))),
@@ -229,7 +235,7 @@ void main() {
         ),
       );
       expect(loaded.semanticCatalogFile.path, path);
-      expect(loaded.toAiCatalog().length, 249);
+      expect(loaded.toAiCatalog().length, catalog.toAiCatalog().length);
     },
   );
 
@@ -245,7 +251,7 @@ void main() {
         ),
       );
       expect(find.text('动作库'), findsOneWidget);
-      expect(find.textContaining('249'), findsNothing);
+      expect(find.textContaining('${catalog.allActions.length}'), findsNothing);
       expect(find.textContaining('说明完整'), findsNothing);
       final grid = tester.widget<GridView>(find.byType(GridView));
       expect(
@@ -253,7 +259,10 @@ void main() {
             .crossAxisCount,
         2,
       );
-      expect(grid.childrenDelegate.estimatedChildCount, 249);
+      expect(
+        grid.childrenDelegate.estimatedChildCount,
+        catalog.semanticCompleteActions.length,
+      );
       final action = catalog.semanticCompleteActions.first;
       await tester.enterText(
         find.byKey(const ValueKey('posehub-search')),

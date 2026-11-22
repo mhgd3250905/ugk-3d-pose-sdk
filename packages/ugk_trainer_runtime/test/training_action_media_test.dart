@@ -828,7 +828,7 @@ void main() {
   );
 
   testWidgets(
-    'r2-v18 starts its ordinary cover without a legacy poster or video request',
+    'bundled action starts its ordinary cover without a legacy poster or video request',
     (tester) async {
       final current = _Repository(bundledCatalog, order);
       addTearDown(current.dispose);
@@ -861,7 +861,7 @@ void main() {
   );
 
   testWidgets(
-    'r2-v18 thumbnails supply the next action and completion with legacy posters present',
+    'bundled thumbnails supply the next action and completion with legacy posters present',
     (tester) async {
       await withClock(Clock(tester.binding.clock.now), () async {
         final current = _Repository(bundledCatalog, order);

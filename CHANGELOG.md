@@ -1,5 +1,11 @@
 # Changelog
 
+## SDK 1.0.2 — 2026-11-22 (unreleased)
+
+- Update training plans independently of the action catalog through the existing channel pointer. Offline, use the last verified compatible snapshot or the app's bundled copy. Active and resumable workouts keep their selected plan and voice manifest. Reuse bundled or cached voice clips by SHA-256 and accept both the schema-1 file list and published Pose-Hub voice lines.
+- Bundle the stable Pose-Hub r2-v23 catalog and transparent standing first frames for its 285 actions. The main catalog is 5,933,097 bytes with SHA-256 `2d917caf4bdd4db33162ece69aceb238be311eaa27b851afba3b4a2e3db51b6d`. Videos still download on demand.
+- Align all five SDK packages and the catalog SDK version to 1.0.2 for this candidate.
+
 ## SDK 1.0.1 — 2026-11-18
 
 - Use persistent application support for native training media. Before using the new location, migrate and verify existing files by SHA-256. Share verified Pose-Hub image and video objects across catalog revisions while retaining the existing video cache budget and playback pins.

@@ -266,7 +266,7 @@ void main() {
     'legacy bundled catalogue and default standing poster still render',
     (tester) async {
       final catalog = await legacy.PoseHubActionLibrary.load();
-      expect(catalog.allActions, hasLength(249));
+      expect(catalog.raw['pack'], legacy.PoseHubActionLibrary.packVersion);
       final action = catalog.tryGet('s-butterfly')!;
       final key =
           '${legacy.PoseHubActionLibrary.standingAssetRoot}${action.id}.webp';

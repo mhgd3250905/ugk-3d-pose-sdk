@@ -235,7 +235,7 @@ def sync(root: Path, channel: str, check: bool = False, fetch=download,
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--channel", choices=("dev", "beta", "stable"), required=True)
+    parser.add_argument("--channel", choices=("beta", "stable"), required=True)
     parser.add_argument("--check", action="store_true", help="Compare only; exit 1 if the bundle differs")
     parser.add_argument("--media-root", type=Path, action="append", default=[],
                         help="Optional local pack directory (repeatable); video SHA must match")

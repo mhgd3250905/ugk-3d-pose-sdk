@@ -7,7 +7,7 @@ const poseHubLegacyPackVersion = 'r1-v3';
 
 /// The SDK version compared against a channel pointer's `min_sdk`.
 /// Hosts may override it through [PoseHubCatalogUpdateConfig.sdkVersion].
-const poseHubCatalogSdkVersion = '1.0.2';
+const poseHubCatalogSdkVersion = '1.0.3';
 
 /// Minimum version for the optional channel plan extension.
 const poseHubChannelPlansMinSdkVersion = '1.0.2';

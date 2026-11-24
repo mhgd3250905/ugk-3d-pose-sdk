@@ -787,9 +787,9 @@ void main() {
     },
   );
 
-  test('the SDK compares min_sdk against 1.0.2', () {
-    expect(poseHubCatalogSdkVersion, '1.0.2');
-    expect(_config.sdkVersion, '1.0.2');
+  test('the SDK compares min_sdk against 1.0.3', () {
+    expect(poseHubCatalogSdkVersion, '1.0.3');
+    expect(_config.sdkVersion, '1.0.3');
   });
 
   test('file store writes atomically and reads back', () async {

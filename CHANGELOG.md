@@ -1,5 +1,9 @@
 # Changelog
 
+## SDK 1.0.3 — 2026-11-24 (unreleased)
+
+- 内置 Pose-Hub r2-v24（旧动作修复 r2，139 个动作重渲）。同步 dev 渠道的主目录、语义目录和 285 张透明站姿首帧。视频继续按需下载。
+
 ## SDK 1.0.2 — 2026-11-22 (unreleased)
 
 - Update training plans independently of the action catalog through the existing channel pointer. Offline, use the last verified compatible snapshot or the app's bundled copy. Active and resumable workouts keep their selected plan and voice manifest. Reuse bundled or cached voice clips by SHA-256 and accept both the schema-1 file list and published Pose-Hub voice lines.

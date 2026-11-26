@@ -193,6 +193,11 @@ abstract final class TrainingLibraryDetails {
   }
 }
 
+/// Formats each authored cue on its own line and preserves its punctuation.
+/// Hosts with their own detail layout can use the same presentation.
+String formatTrainingLibraryDetailCues(Iterable<String> cues) =>
+    cues.join('\n');
+
 /// SF detail content: one square poster, tap-to-play, descriptive metadata and
 /// separate cue/caution rows. The UI never starts downloads on mount.
 class TrainingLibraryDetail extends StatefulWidget {
@@ -302,7 +307,7 @@ class _TrainingLibraryDetailState extends State<TrainingLibraryDetail> {
               theme,
               TrainingLibraryGlyph.subtitles,
               strings.cues,
-              cues.whereType<String>().join(display?.cues == null ? '；' : '\n'),
+              formatTrainingLibraryDetailCues(cues.whereType<String>()),
               labelWidth: display == null ? 36 : 60,
             ),
             if (cautions.isNotEmpty) ...[

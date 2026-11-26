@@ -459,4 +459,46 @@ void main() {
     expect(find.byType(TrainingLibraryDetail), findsNothing);
     expectRequests([squat.cover]);
   });
+
+  for (final (scenario, lines, expected) in [
+    (
+      'punctuated cues keep the original full stops',
+      ['脚掌贴地。', '膝盖对准脚尖。'],
+      '脚掌贴地。\n膝盖对准脚尖。',
+    ),
+    ('unpunctuated cues stay unpunctuated', ['脚掌贴地', '膝盖对准脚尖'], '脚掌贴地\n膝盖对准脚尖'),
+    ('a single cue has no trailing separator', ['脚掌贴地。'], '脚掌贴地。'),
+  ]) {
+    testWidgets('Chinese detail: $scenario', (tester) async {
+      final pack = coach.PoseHubAppTestCatalog.fromBytes(
+        utf8.encode(
+          jsonEncode({
+            ...catalog.raw,
+            'actions': [
+              for (final action in catalog.allActions)
+                if (action.id == squat.id)
+                  {
+                    ...action.raw,
+                    'cues': {'zh': lines},
+                  }
+                else
+                  action.raw,
+            ],
+          }),
+        ),
+      );
+      await mount(
+        tester,
+        Scaffold(
+          body: TrainingLibraryDetail(
+            action: pack.tryGet(squat.id)!,
+            config: config,
+            mediaPolicy: policy,
+          ),
+        ),
+      );
+      expect(find.text(expected), findsOneWidget);
+      expectRequests([squat.cover]);
+    });
+  }
 }

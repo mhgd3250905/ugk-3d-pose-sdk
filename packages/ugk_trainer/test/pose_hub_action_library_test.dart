@@ -106,9 +106,9 @@ void main() {
     },
   );
 
-  test('bundled r2-v24 catalogue loads all 285 training actions', () {
-    expect(catalog.raw['pack'], 'r2-v24');
-    expect(catalog.allActions, hasLength(285));
+  test('bundled r2-v28 catalogue loads all 293 training actions', () {
+    expect(catalog.raw['pack'], 'r2-v28');
+    expect(catalog.allActions, hasLength(293));
     expect(
       catalog.semanticCompleteActions,
       hasLength(catalog.allActions.length),

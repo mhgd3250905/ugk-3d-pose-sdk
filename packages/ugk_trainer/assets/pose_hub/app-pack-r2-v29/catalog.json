@@ -1,10 +1,10 @@
 {
  "format": "pose-hub-app-test-catalog@1",
- "id": "app-pack-r2-v28",
+ "id": "app-pack-r2-v29",
  "status": "test-unreviewed",
  "reviewed": false,
  "releaseEligible": false,
- "sourceCommit": "83f8096e1a1f0fbef3d66bff34c496369483fc0f",
+ "sourceCommit": "61cf8ba6631d3dd587f46d0b329602170cfde9d5",
  "snapshotSha256": "ade115b51dfc00c0165054cee35bb5a368f407818719e2ea18ebf0616b8c3543",
  "releaseManifestSha256": null,
  "scope": {
@@ -317,7 +317,9 @@
   "t-9090-hip-switch-planted": "t-9090-hip-switch-planted",
   "t-quadruped-straight-leg-raise": "t-quadruped-straight-leg-raise",
   "t-standing-straddle-hands-floor": "t-standing-straddle-hands-floor",
-  "t-reverse-plank-hold": "t-reverse-plank-hold"
+  "t-reverse-plank-hold": "t-reverse-plank-hold",
+  "h-tabletop-fingers-out": "h-tabletop-fingers-out",
+  "t-reverse-plank-hold-fingers-out": "t-reverse-plank-hold-fingers-out"
  },
  "actions": [
   {
@@ -194393,6 +194395,1417 @@
      ]
     }
    }
+  },
+  {
+   "id": "h-tabletop-fingers-out",
+   "nameZh": "桌面式后撑抬髋（手指朝外）",
+   "muscleGroups": [
+    "glute-max",
+    "deltoids"
+   ],
+   "equipment": [
+    "mat"
+   ],
+   "rhythm": {
+    "fps": 30,
+    "frames": 240,
+    "durationSeconds": 8,
+    "coverFrame": 162,
+    "policy": "pose-hub-v3-source-motion",
+    "execution": {
+     "kind": "rep_hold",
+     "leadSeconds": 1,
+     "phases": "go=1s; hold=1s; back=1.5s",
+     "source": "real-tempo r3",
+     "reps": 10
+    },
+    "executionStatus": "draft-copied-from-h-tabletop-needs-user-review",
+    "executionSource": {
+     "path": "catalog/production/fingers-out-r1/text/h-tabletop-fingers-out.json",
+     "actionId": "h-tabletop-fingers-out",
+     "sha256": "9813cfb6bbe8ce085cee6cc2b1cd12908c800863f7985956a9e5b3809ff0c8bc"
+    },
+    "videoLoopIsTrainingDose": false
+   },
+   "source": {
+    "branch": "codex/fingers-out-r2-v29-publish",
+    "commit": "61cf8ba6631d3dd587f46d0b329602170cfde9d5",
+    "renderCommit": "39df8e7c19b1c86277a6f55577fd45753c647bcc",
+    "spec": {
+     "path": "drill-anim/specs/h-tabletop-fingers-out.js",
+     "sha256": "e535da0fbbbebb13fce91a2ef80a7da4b1469c7113b6e9b5266333e687096caf"
+    },
+    "mediaSet": "2026-11-26_fingers-out-r1-final_39df8e7",
+    "model": "coach-v3r3-wristfix@v5-toon (pose solved on training-human-v3-armfix@0.1.0-r2)"
+   },
+   "revision": "h-tabletop-fingers-out-r2-v29",
+   "state": "ready-test-unreviewed",
+   "reviewed": false,
+   "releaseEligible": false,
+   "family": "h-tabletop-fingers-out",
+   "muscleGroupsZh": "臀大肌、三角肌",
+   "equipmentZh": "瑜伽垫",
+   "trainingDefinitionComplete": true,
+   "trainingSemantics": {
+    "status": "complete-unreviewed",
+    "reviewed": false,
+    "releaseEligible": false,
+    "batchId": "fingers-out-r1",
+    "definitionComplete": true,
+    "missingRequiredFields": [],
+    "unknownFields": [],
+    "evidence": [
+     {
+      "path": "catalog/production/fingers-out-r1/text/h-tabletop-fingers-out.json",
+      "sha256": "9813cfb6bbe8ce085cee6cc2b1cd12908c800863f7985956a9e5b3809ff0c8bc"
+     },
+     {
+      "path": "catalog/production/fingers-out-r1/recipes/h-tabletop-fingers-out.json",
+      "sha256": "e0d973e84da48fd4ac9db674e106663a6367cf29deeed7c37f82687415b47f29"
+     },
+     {
+      "path": "tools/fingers-out-r1/publish/pack-fields.json",
+      "actionId": "h-tabletop-fingers-out"
+     },
+     {
+      "path": "catalog/catalog.json",
+      "actionId": "h-tabletop-fingers-out"
+     }
+    ],
+    "videoLoopIsTrainingDose": false
+   },
+   "purpose": "练屁股和肩膀，打开胸口",
+   "category": "strength",
+   "muscles": [
+    "臀大肌",
+    "三角肌"
+   ],
+   "position": "seated",
+   "unilateral": false,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 3,
+    "reps": 10,
+    "restSeconds": 30
+   },
+   "doseRange": {
+    "sets": [
+     1,
+     3
+    ],
+    "reps": [
+     5,
+     15
+    ],
+    "restSeconds": [
+     0,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "手和脚后跟推地，把屁股抬到跟膝盖一样高",
+     "手指朝两侧外，手臂伸直。",
+     "胸口打开，肩胛骨往中间夹。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "手指朝两侧外撑地，掌根在肩下",
+    "肩膀前面夹着疼就屁股抬低点"
+   ],
+   "contraindications": [
+    "手腕",
+    "肩"
+   ],
+   "alternative": null,
+   "sourceRevision": "h-tabletop-fingers-out",
+   "mediaRevision": "r2-v29",
+   "repairReason": "手指朝外变体 fingers-out r1（新 id；撑地双手绕腕外转 90°、垫子加宽 0.85 m；V5 日漫 v5-toon，crotchfix-v5-r2；渲染内容 39df8e7，样片 qa/fingers-out-r1 63053c4；开哥 2026-11-26 19:58 看过样片同意正式渲染、上传、发 pack r2-v29，不切指针）",
+   "files": {
+    "video": {
+     "path": "media/h-tabletop-fingers-out/r2-v29/h-tabletop-fingers-out.rgb-alpha.mp4",
+     "bytes": 196602,
+     "sha256": "3f6f38c1dacf16f50428c3b0855fb10be1fbafbccc0e80f0f133ca965c392266",
+     "width": 720,
+     "height": 1440,
+     "codec": "h264",
+     "pixelFormat": "yuv420p",
+     "assetName": "h-tabletop-fingers-out.rgb-alpha.mp4",
+     "downloadUrl": "https://media.uuugk.win/pack/r2-v1/media/h-tabletop-fingers-out/r2-v29/h-tabletop-fingers-out.rgb-alpha.mp4",
+     "status": "ready"
+    },
+    "cover": {
+     "path": "media/h-tabletop-fingers-out/r2-v29/h-tabletop-fingers-out.cover.alpha.webp",
+     "bytes": 15826,
+     "sha256": "3966c5c3efebd5217bc82b0f7d1c5c05f251e767f66dacf834e007d827c7b5a9",
+     "width": 640,
+     "height": 640,
+     "alpha": true,
+     "assetName": "h-tabletop-fingers-out.cover.alpha.webp",
+     "downloadUrl": "https://media.uuugk.win/pack/r2-v1/media/h-tabletop-fingers-out/r2-v29/h-tabletop-fingers-out.cover.alpha.webp",
+     "status": "ready"
+    },
+    "thumbnail": {
+     "path": "media/h-tabletop-fingers-out/r2-v29/h-tabletop-fingers-out.thumbnail.alpha.webp",
+     "bytes": 4046,
+     "sha256": "5fedc50b1d080ae6ce0cf7e1061da65ea7abe7e943501528a7e1f6410ccc928f",
+     "width": 192,
+     "height": 192,
+     "alpha": true,
+     "assetName": "h-tabletop-fingers-out.thumbnail.alpha.webp",
+     "downloadUrl": "https://media.uuugk.win/pack/r2-v1/media/h-tabletop-fingers-out/r2-v29/h-tabletop-fingers-out.thumbnail.alpha.webp",
+     "status": "ready"
+    }
+   },
+   "qa": {
+    "report": {
+     "path": "qa/h-tabletop-fingers-out/r2-v29/export-check.json",
+     "bytes": null,
+     "sha256": null
+    },
+    "metrics": {
+     "status": "pending-export"
+    }
+   },
+   "availableForApp": true,
+   "availableForTraining": true,
+   "nameEn": "Reverse Tabletop Bridge (Fingers Out)",
+   "purposeEn": "Builds your butt and shoulders and opens your chest.",
+   "activeMuscles": [
+    "glutes",
+    "deltoids"
+   ],
+   "synergistMuscles": [
+    "chest",
+    "hamstrings",
+    "triceps"
+   ],
+   "equipmentEn": [
+    "mat"
+   ],
+   "cuesEn": [
+    "Push through your hands and heels and lift your hips level with your knees",
+    "Fingers point out to the sides, arms straight.",
+    "Open your chest, squeeze your shoulder blades together."
+   ],
+   "commonErrors": [
+    {
+     "zh": "屁股没抬平",
+     "en": "Hips not lifted all the way."
+    },
+    {
+     "zh": "耸肩",
+     "en": "Shrugging your shoulders."
+    }
+   ],
+   "cautionsEn": [
+    "Fingers pointing out to the sides, heels of your hands under your shoulders.",
+    "If the fronts of your shoulders pinch, lift your hips lower."
+   ],
+   "phases": {
+    "start": {
+     "zh": "抬起来",
+     "en": "Hips up"
+    },
+    "peak": {
+     "zh": "停住",
+     "en": "Hold"
+    },
+    "end": {
+     "zh": "慢慢放",
+     "en": "Lower slowly"
+    }
+   },
+   "training": {
+    "kind": "rep_hold",
+    "leadSeconds": 1,
+    "phases": [
+     {
+      "id": "go",
+      "seconds": 1.0
+     },
+     {
+      "id": "hold",
+      "seconds": 1.0
+     },
+     {
+      "id": "back",
+      "seconds": 1.5
+     }
+    ],
+    "source": "real-tempo r3"
+   },
+   "reviewStatus": "draft-copied-from-h-tabletop-needs-user-review",
+   "packRevision": "r2-v29",
+   "assetStatus": "pending-export",
+   "recipe": {
+    "path": "catalog/production/fingers-out-r1/recipes/h-tabletop-fingers-out.json",
+    "sha256": "e0d973e84da48fd4ac9db674e106663a6367cf29deeed7c37f82687415b47f29",
+    "fingerprint": "sha256:e0d973e84da48fd4ac9db674e106663a6367cf29deeed7c37f82687415b47f29"
+   },
+   "doseRangeSource": "copied-from-h-tabletop-r2-v28 (r1-catalog-preserved)",
+   "scenesSource": "copied-from-h-tabletop-r2-v28",
+   "poseHubText": {
+    "format": "pose-hub-action-text@1",
+    "id": "h-tabletop-fingers-out",
+    "reviewStatus": "draft-copied-from-h-tabletop-needs-user-review",
+    "sources": [
+     "fingers-out r1 2026-11-26（开哥 19:07/19:10）：h-tabletop 的手指朝外变体；文字为原动作草稿原样复制（catalog/production/v3-text/h-tabletop.json），只改 id/名称",
+     "drill-anim/specs/h-tabletop-fingers-out.js",
+     "tools/fingers-out-r1/standards/h-tabletop-fingers-out.md",
+     "文字改法 开哥 2026-11-26 19:41 批准：「手指朝着脚，手臂伸直。」→「手指朝两侧外，手臂伸直。」；「手指朝脚撑地，手腕难受就转向两边」→「手指朝两侧外撑地，掌根在肩下」（只改中文这几句；原 id 文字不动）",
+     "英文同义改（r2-v29 发布准备 2026-11-26，对应上面已批准的中文，只改「fingers toward your feet」几处）：\"Fingers point toward your feet, arms straight.\" → \"Fingers point out to the sides, arms straight.\"；\"Fingers toward your feet. If your wrists complain, turn them out.\" → \"Fingers pointing out to the sides, heels of your hands under your shoulders.\""
+    ],
+    "name": {
+     "zh": "桌面式后撑抬髋（手指朝外）",
+     "en": "Reverse Tabletop Bridge (Fingers Out)"
+    },
+    "purpose": {
+     "zh": "练屁股和肩膀，打开胸口",
+     "en": "Builds your butt and shoulders and opens your chest."
+    },
+    "cues": [
+     {
+      "id": "cue1",
+      "primary": true,
+      "text": {
+       "zh": "手和脚后跟推地，把屁股抬到跟膝盖一样高",
+       "en": "Push through your hands and heels and lift your hips level with your knees"
+      }
+     },
+     {
+      "id": "cue2",
+      "primary": false,
+      "text": {
+       "zh": "手指朝两侧外，手臂伸直。",
+       "en": "Fingers point out to the sides, arms straight."
+      }
+     },
+     {
+      "id": "cue3",
+      "primary": false,
+      "text": {
+       "zh": "胸口打开，肩胛骨往中间夹。",
+       "en": "Open your chest, squeeze your shoulder blades together."
+      }
+     }
+    ],
+    "commonErrors": [
+     {
+      "zh": "屁股没抬平",
+      "en": "Hips not lifted all the way."
+     },
+     {
+      "zh": "耸肩",
+      "en": "Shrugging your shoulders."
+     }
+    ],
+    "cautions": [
+     {
+      "zh": "手指朝两侧外撑地，掌根在肩下",
+      "en": "Fingers pointing out to the sides, heels of your hands under your shoulders."
+     },
+     {
+      "zh": "肩膀前面夹着疼就屁股抬低点",
+      "en": "If the fronts of your shoulders pinch, lift your hips lower."
+     }
+    ],
+    "tags": {
+     "category": "strength",
+     "activeMuscles": [
+      "glutes",
+      "deltoids"
+     ],
+     "synergistMuscles": [
+      "chest",
+      "hamstrings",
+      "triceps"
+     ],
+     "equipment": [
+      "mat"
+     ],
+     "position": "seated",
+     "difficulty": 2
+    },
+    "unilateral": false,
+    "defaultDose": {
+     "mode": "reps",
+     "sets": 3,
+     "reps": 10,
+     "restSeconds": 30
+    },
+    "phases": {
+     "start": {
+      "zh": "抬起来",
+      "en": "Hips up"
+     },
+     "peak": {
+      "zh": "停住",
+      "en": "Hold"
+     },
+     "end": {
+      "zh": "慢慢放",
+      "en": "Lower slowly"
+     }
+    },
+    "training": {
+     "kind": "rep_hold",
+     "leadSeconds": 1,
+     "phases": [
+      {
+       "id": "go",
+       "seconds": 1.0
+      },
+      {
+       "id": "hold",
+       "seconds": 1.0
+      },
+      {
+       "id": "back",
+       "seconds": 1.5
+      }
+     ],
+     "source": "real-tempo r3"
+    },
+    "fingersOutR1": {
+     "wordingApproved": "开哥 2026-11-26 19:41",
+     "edits": [
+      {
+       "from": "手指朝着脚，手臂伸直。",
+       "to": "手指朝两侧外，手臂伸直。",
+       "count": 1
+      },
+      {
+       "from": "手指朝脚撑地，手腕难受就转向两边",
+       "to": "手指朝两侧外撑地，掌根在肩下",
+       "count": 1
+      }
+     ],
+     "enUpdated": true,
+     "enEdits": [
+      {
+       "from": "Fingers point toward your feet, arms straight.",
+       "to": "Fingers point out to the sides, arms straight.",
+       "count": 1
+      },
+      {
+       "from": "Fingers toward your feet. If your wrists complain, turn them out.",
+       "to": "Fingers pointing out to the sides, heels of your hands under your shoulders.",
+       "count": 1
+      }
+     ],
+     "voiceResynthesisRequired": [],
+     "voiceNote": "voiceGuide 无改动，语音不用重合成"
+    }
+   },
+   "voice": {
+    "status": "ready",
+    "sourceBatch": "2026-11-26_fingers-out-r1-voice",
+    "revision": "r2-v29",
+    "sourceManifest": {
+     "path": "packages/h-tabletop-fingers-out/voice-manifest.json",
+     "sha256": "8b3a70cb7f681db9b28c5de19167873e03a13462b94b7d2cfba8d5df4b51d730",
+     "status": "technical-passed"
+    },
+    "guideManifest": {
+     "path": "packages/h-tabletop-fingers-out/voice-guide-manifest.json",
+     "sha256": "08b6c9f220f088854bd5b71bb082742d947fd0dfad410178b4f3e3f4bcde98de",
+     "status": "technical-passed"
+    },
+    "manualListening": "pending",
+    "files": [
+     {
+      "language": "zh",
+      "clipId": "name",
+      "role": "intro",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/zh/name.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/zh/name.m4a",
+      "bytes": 21676,
+      "sha256": "a18411ae020891c0c0fda9a15de49d686ed028283aac6aeea3d26f79abd9ead8",
+      "durationSeconds": 2.507755,
+      "assetName": "name.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/zh/name.m4a",
+      "contentType": "audio/mp4",
+      "text": "桌面式后撑抬髋（手指朝外）"
+     },
+     {
+      "language": "zh",
+      "clipId": "primaryCue",
+      "role": "intro",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/zh/primaryCue.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/zh/primaryCue.m4a",
+      "bytes": 32248,
+      "sha256": "3efdfa5bc430bf5641887e29de453e65868e7201d81b70a6049185b1f592a7fe",
+      "durationSeconds": 3.808073,
+      "assetName": "primaryCue.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/zh/primaryCue.m4a",
+      "contentType": "audio/mp4",
+      "text": "手和脚后跟推地，把屁股抬到跟膝盖一样高"
+     },
+     {
+      "language": "zh",
+      "clipId": "phase.start",
+      "role": "phase",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/zh/phase.start.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/zh/phase.start.m4a",
+      "bytes": 6741,
+      "sha256": "73824d796bee661ca4a5252b84dfa4fe4b770daa80faf2383f493f4642fa6b75",
+      "durationSeconds": 0.696599,
+      "assetName": "phase.start.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/zh/phase.start.m4a",
+      "contentType": "audio/mp4",
+      "text": "抬起来"
+     },
+     {
+      "language": "zh",
+      "clipId": "phase.peak",
+      "role": "phase",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/zh/phase.peak.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/zh/phase.peak.m4a",
+      "bytes": 6080,
+      "sha256": "493843c3f4d65efc29b2c692a2d32fa7cd9c48df3cfcc17cf4c4d9496b8398df",
+      "durationSeconds": 0.603719,
+      "assetName": "phase.peak.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/zh/phase.peak.m4a",
+      "contentType": "audio/mp4",
+      "text": "停住"
+     },
+     {
+      "language": "zh",
+      "clipId": "phase.end",
+      "role": "phase",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/zh/phase.end.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/zh/phase.end.m4a",
+      "bytes": 7290,
+      "sha256": "8f9faca45774ebb9faa061da189268f5425ce25ff8fc1e11a39d1c34158965a7",
+      "durationSeconds": 0.766259,
+      "assetName": "phase.end.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/zh/phase.end.m4a",
+      "contentType": "audio/mp4",
+      "text": "慢慢放"
+     },
+     {
+      "language": "zh",
+      "clipId": "g.rem.0",
+      "role": "guide",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/zh/g.rem.0.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/zh/g.rem.0.m4a",
+      "bytes": 16206,
+      "sha256": "4b6d0b89df4c8de0657502ee40c75c31b80f6667c11cbb13efed84db5efbd9e2",
+      "durationSeconds": 1.834376,
+      "assetName": "g.rem.0.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/zh/g.rem.0.m4a",
+      "contentType": "audio/mp4",
+      "text": "屁股抬到跟膝盖一样平"
+     },
+     {
+      "language": "zh",
+      "clipId": "g.rem.1",
+      "role": "guide",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/zh/g.rem.1.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/zh/g.rem.1.m4a",
+      "bytes": 17161,
+      "sha256": "bd4a8395125bc655c295d3274ffe35942e2553c10a0f6c75c03374d9e27a0fa7",
+      "durationSeconds": 1.950476,
+      "assetName": "g.rem.1.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/zh/g.rem.1.m4a",
+      "contentType": "audio/mp4",
+      "text": "胸口打开，肩膀不耸"
+     },
+     {
+      "language": "en",
+      "clipId": "name",
+      "role": "intro",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/en/name.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/en/name.m4a",
+      "bytes": 20154,
+      "sha256": "8e59ae5c301ad0933417f1b57e6e476ac18b83c73fa36a3f6293ddf17f3a543f",
+      "durationSeconds": 2.321995,
+      "assetName": "name.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/en/name.m4a",
+      "contentType": "audio/mp4",
+      "text": "Reverse Tabletop Bridge (Fingers Out)"
+     },
+     {
+      "language": "en",
+      "clipId": "primaryCue",
+      "role": "intro",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/en/primaryCue.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/en/primaryCue.m4a",
+      "bytes": 28157,
+      "sha256": "2ee1b93b99d64b17ec127067b40a9c906e175316b1c7952df749861bafd2f846",
+      "durationSeconds": 3.297234,
+      "assetName": "primaryCue.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/en/primaryCue.m4a",
+      "contentType": "audio/mp4",
+      "text": "Push through your hands and heels and lift your hips level with your knees"
+     },
+     {
+      "language": "en",
+      "clipId": "phase.start",
+      "role": "phase",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/en/phase.start.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/en/phase.start.m4a",
+      "bytes": 6328,
+      "sha256": "9e1a1c275b6ee72f909d06d8a3512929abad2d42b88466896936e24dcaad24e3",
+      "durationSeconds": 0.626939,
+      "assetName": "phase.start.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/en/phase.start.m4a",
+      "contentType": "audio/mp4",
+      "text": "Hips up"
+     },
+     {
+      "language": "en",
+      "clipId": "phase.peak",
+      "role": "phase",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/en/phase.peak.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/en/phase.peak.m4a",
+      "bytes": 4985,
+      "sha256": "862bff84b2b2390d982b949ad058901a244f180f205b5fc0a005f0f0f7fc7e2d",
+      "durationSeconds": 0.464399,
+      "assetName": "phase.peak.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/en/phase.peak.m4a",
+      "contentType": "audio/mp4",
+      "text": "Hold"
+     },
+     {
+      "language": "en",
+      "clipId": "phase.end",
+      "role": "phase",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/en/phase.end.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/en/phase.end.m4a",
+      "bytes": 8949,
+      "sha256": "bd4500a21feb9bdb154072af93ef085af5239ac88c29f499136c2075319a4cb8",
+      "durationSeconds": 0.952018,
+      "assetName": "phase.end.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/en/phase.end.m4a",
+      "contentType": "audio/mp4",
+      "text": "Lower slowly"
+     },
+     {
+      "language": "en",
+      "clipId": "g.rem.0",
+      "role": "guide",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/en/g.rem.0.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/en/g.rem.0.m4a",
+      "bytes": 12454,
+      "sha256": "32986bad8cd5d07636f4b4801b5be6ba58ab06ecefd5b167852e053d2745279c",
+      "durationSeconds": 1.393197,
+      "assetName": "g.rem.0.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/en/g.rem.0.m4a",
+      "contentType": "audio/mp4",
+      "text": "Hips level with your knees"
+     },
+     {
+      "language": "en",
+      "clipId": "g.rem.1",
+      "role": "guide",
+      "path": "voice/h-tabletop-fingers-out/r2-v29/en/g.rem.1.m4a",
+      "sourcePath": "packages/h-tabletop-fingers-out/voice/en/g.rem.1.m4a",
+      "bytes": 15308,
+      "sha256": "b397410b035a601e8b4965c510a9cfb037e4784559a715453128a52df080bf07",
+      "durationSeconds": 1.741497,
+      "assetName": "g.rem.1.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/h-tabletop-fingers-out/r2-v29/en/g.rem.1.m4a",
+      "contentType": "audio/mp4",
+      "text": "Chest open, shoulders low"
+     }
+    ]
+   },
+   "status": "active",
+   "voiceGuide": {
+    "format": "pose-hub-voice-guide@1",
+    "status": "ready",
+    "mode": "reps",
+    "speechRate": {
+     "zhCharsPerSecond": 4,
+     "enWordsPerSecond": 2.5
+    },
+    "sharedVocabulary": "catalog/voice-v2/script.json#common",
+    "repSeconds": 3.5,
+    "phaseCues": "first-2-reps",
+    "count": {
+     "key": "n.{rep}",
+     "at": "rep-end"
+    },
+    "reminders": [
+     {
+      "afterRep": 2,
+      "role": "form",
+      "zh": "屁股抬到跟膝盖一样平",
+      "en": "Hips level with your knees",
+      "from": [
+       "cue1",
+       "commonErrors[0]"
+      ],
+      "clipId": "g.rem.0"
+     },
+     {
+      "afterRep": 5,
+      "role": "halfway",
+      "zh": "胸口打开，肩膀不耸",
+      "en": "Chest open, shoulders low",
+      "from": [
+       "cue3",
+       "commonErrors[1]"
+      ],
+      "clipId": "g.rem.1"
+     },
+     {
+      "afterRep": 9,
+      "key": "p.last_rep"
+     }
+    ],
+    "afterSet": {
+     "moreSets": [
+      "p.rest",
+      "sec.30"
+     ],
+     "allDone": [
+      "p.nice"
+     ]
+    }
+   }
+  },
+  {
+   "id": "t-reverse-plank-hold-fingers-out",
+   "nameZh": "直腿后撑静态（手指朝外）",
+   "muscleGroups": [
+    "glute-max",
+    "hamstrings",
+    "erectors"
+   ],
+   "equipment": [
+    "mat"
+   ],
+   "rhythm": {
+    "fps": 30,
+    "frames": 240,
+    "durationSeconds": 8,
+    "coverFrame": 120,
+    "policy": "pose-hub-v3-source-motion",
+    "execution": {
+     "kind": "hold",
+     "leadSeconds": 2,
+     "phases": "",
+     "source": "开哥：保持 30 秒"
+    },
+    "executionStatus": "draft-copied-from-t-reverse-plank-hold-needs-user-review",
+    "executionSource": {
+     "path": "catalog/production/fingers-out-r1/text/t-reverse-plank-hold-fingers-out.json",
+     "actionId": "t-reverse-plank-hold-fingers-out",
+     "sha256": "c60636ef9d0b55a2b6dee182ae90266fbe25a61370c27e8faa1e035245540577"
+    },
+    "videoLoopIsTrainingDose": false
+   },
+   "source": {
+    "branch": "codex/fingers-out-r2-v29-publish",
+    "commit": "61cf8ba6631d3dd587f46d0b329602170cfde9d5",
+    "renderCommit": "39df8e7c19b1c86277a6f55577fd45753c647bcc",
+    "spec": {
+     "path": "drill-anim/specs/t-reverse-plank-hold-fingers-out.js",
+     "sha256": "33f13a20789e1c355e570ced9c84cafc9dca0eb52ce69b02d9f4c35c6e8ee5cd"
+    },
+    "mediaSet": "2026-11-26_fingers-out-r1-final_39df8e7",
+    "model": "coach-v3r3-wristfix@v5-toon (pose solved on training-human-v3-armfix@0.1.0-r2)"
+   },
+   "revision": "t-reverse-plank-hold-fingers-out-r2-v29",
+   "state": "ready-test-unreviewed",
+   "reviewed": false,
+   "releaseEligible": false,
+   "family": "t-reverse-plank-hold-fingers-out",
+   "muscleGroupsZh": "臀大肌、腘绳肌、竖脊肌",
+   "equipmentZh": "瑜伽垫",
+   "trainingDefinitionComplete": true,
+   "trainingSemantics": {
+    "status": "complete-unreviewed",
+    "reviewed": false,
+    "releaseEligible": false,
+    "batchId": "fingers-out-r1",
+    "definitionComplete": true,
+    "missingRequiredFields": [],
+    "unknownFields": [],
+    "evidence": [
+     {
+      "path": "catalog/production/fingers-out-r1/text/t-reverse-plank-hold-fingers-out.json",
+      "sha256": "c60636ef9d0b55a2b6dee182ae90266fbe25a61370c27e8faa1e035245540577"
+     },
+     {
+      "path": "catalog/production/fingers-out-r1/recipes/t-reverse-plank-hold-fingers-out.json",
+      "sha256": "44c939e7eef3f8555c45fb0f9670607fe7cbae9c20c2d36010f14c74771b26cf"
+     },
+     {
+      "path": "tools/fingers-out-r1/publish/pack-fields.json",
+      "actionId": "t-reverse-plank-hold-fingers-out"
+     },
+     {
+      "path": "catalog/catalog.json",
+      "actionId": "t-reverse-plank-hold-fingers-out"
+     }
+    ],
+    "videoLoopIsTrainingDose": false
+   },
+   "purpose": "坐地双手撑在身后、双腿伸直，抬起臀部让身体成一条直线并保持，唤醒肩膀、臀部和后背",
+   "category": "strength",
+   "muscles": [
+    "臀大肌",
+    "腘绳肌",
+    "竖脊肌"
+   ],
+   "position": "supine",
+   "unilateral": false,
+   "level": 2,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "time",
+    "sets": 1,
+    "seconds": 30,
+    "restSeconds": 15
+   },
+   "doseRange": {
+    "sets": [
+     1,
+     3
+    ],
+    "seconds": [
+     15,
+     45
+    ],
+    "restSeconds": [
+     0,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "肩膀、臀部、脚跟连成一条直线",
+     "坐在垫子上，双手撑在臀部后面、掌心贴地、手指朝两侧外，双腿伸直并拢，脚跟着地。",
+     "手臂伸直，手和脚跟往地上推，把臀部抬起来，让身体成一条直线。",
+     "屁股夹紧，胸口打开，肩膀往下离开耳朵，头跟身体在一条线上。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "手腕或肩膀前面不舒服就把臀部放低一点，还不舒服就停"
+   ],
+   "contraindications": [
+    "手腕",
+    "肩"
+   ],
+   "alternative": null,
+   "sourceRevision": "t-reverse-plank-hold-fingers-out",
+   "mediaRevision": "r2-v29",
+   "repairReason": "手指朝外变体 fingers-out r1（新 id；撑地双手绕腕外转 90°、垫子加宽 0.85 m；V5 日漫 v5-toon，crotchfix-v5-r2；渲染内容 39df8e7，样片 qa/fingers-out-r1 63053c4；开哥 2026-11-26 19:58 看过样片同意正式渲染、上传、发 pack r2-v29，不切指针）",
+   "files": {
+    "video": {
+     "path": "media/t-reverse-plank-hold-fingers-out/r2-v29/t-reverse-plank-hold-fingers-out.rgb-alpha.mp4",
+     "bytes": 31251,
+     "sha256": "932e3ac5272ce57b2d4414f42c7f4a600c94a1d9a63ffbda1e173f2b9b57ad96",
+     "width": 720,
+     "height": 1440,
+     "codec": "h264",
+     "pixelFormat": "yuv420p",
+     "assetName": "t-reverse-plank-hold-fingers-out.rgb-alpha.mp4",
+     "downloadUrl": "https://media.uuugk.win/pack/r2-v1/media/t-reverse-plank-hold-fingers-out/r2-v29/t-reverse-plank-hold-fingers-out.rgb-alpha.mp4",
+     "status": "ready"
+    },
+    "cover": {
+     "path": "media/t-reverse-plank-hold-fingers-out/r2-v29/t-reverse-plank-hold-fingers-out.cover.alpha.webp",
+     "bytes": 16948,
+     "sha256": "c486dacf1c0a37372d1da82a76ac90f223f985cf4091f0668623bb9bd6ffaa39",
+     "width": 640,
+     "height": 640,
+     "alpha": true,
+     "assetName": "t-reverse-plank-hold-fingers-out.cover.alpha.webp",
+     "downloadUrl": "https://media.uuugk.win/pack/r2-v1/media/t-reverse-plank-hold-fingers-out/r2-v29/t-reverse-plank-hold-fingers-out.cover.alpha.webp",
+     "status": "ready"
+    },
+    "thumbnail": {
+     "path": "media/t-reverse-plank-hold-fingers-out/r2-v29/t-reverse-plank-hold-fingers-out.thumbnail.alpha.webp",
+     "bytes": 4256,
+     "sha256": "c3d793ad53586115db76da4a8300962b15352d6c0c736539f74493e294e71f8a",
+     "width": 192,
+     "height": 192,
+     "alpha": true,
+     "assetName": "t-reverse-plank-hold-fingers-out.thumbnail.alpha.webp",
+     "downloadUrl": "https://media.uuugk.win/pack/r2-v1/media/t-reverse-plank-hold-fingers-out/r2-v29/t-reverse-plank-hold-fingers-out.thumbnail.alpha.webp",
+     "status": "ready"
+    }
+   },
+   "qa": {
+    "report": {
+     "path": "qa/t-reverse-plank-hold-fingers-out/r2-v29/export-check.json",
+     "bytes": null,
+     "sha256": null
+    },
+    "metrics": {
+     "status": "pending-export"
+    }
+   },
+   "availableForApp": true,
+   "availableForTraining": true,
+   "nameEn": "Reverse Plank Hold (Fingers Out)",
+   "purposeEn": "Sit with your hands behind you and legs straight, lift your hips until your body is one straight line and hold it, waking up the shoulders, glutes and back.",
+   "activeMuscles": [
+    "glutes"
+   ],
+   "synergistMuscles": [
+    "hamstrings",
+    "erectors",
+    "deltoids"
+   ],
+   "equipmentEn": [
+    "mat"
+   ],
+   "cuesEn": [
+    "Shoulders, hips and heels in one straight line",
+    "Sit on the mat with your hands behind your hips, palms flat and fingers pointing out to the sides, legs straight together, heels down.",
+    "Arms straight, press through the hands and heels and lift your hips until your body forms one straight line.",
+    "Squeeze your glutes, open your chest, shoulders down away from your ears, head in line with your body."
+   ],
+   "commonErrors": [
+    {
+     "zh": "臀部往下掉，身体折成一个角",
+     "en": "Hips dropping so your body bends"
+    },
+    {
+     "zh": "耸肩，脖子缩起来",
+     "en": "Shrugging with the neck squeezed"
+    },
+    {
+     "zh": "手肘弯了",
+     "en": "Bending the elbows"
+    }
+   ],
+   "cautionsEn": [
+    "If your wrists or the fronts of your shoulders complain, lower your hips a little. Stop if they still do."
+   ],
+   "phases": {
+    "start": {
+     "zh": "手撑身后",
+     "en": "Hands behind"
+    },
+    "peak": {
+     "zh": "身体一条线",
+     "en": "Straight line"
+    },
+    "end": {
+     "zh": "臀部落回垫子",
+     "en": "Hips back down"
+    }
+   },
+   "training": {
+    "kind": "hold",
+    "leadSeconds": 2,
+    "source": "开哥：保持 30 秒"
+   },
+   "reviewStatus": "draft-copied-from-t-reverse-plank-hold-needs-user-review",
+   "packRevision": "r2-v29",
+   "assetStatus": "pending-export",
+   "recipe": {
+    "path": "catalog/production/fingers-out-r1/recipes/t-reverse-plank-hold-fingers-out.json",
+    "sha256": "44c939e7eef3f8555c45fb0f9670607fe7cbae9c20c2d36010f14c74771b26cf",
+    "fingerprint": "sha256:44c939e7eef3f8555c45fb0f9670607fe7cbae9c20c2d36010f14c74771b26cf"
+   },
+   "doseRangeSource": "fingers-out-r1-text (= t-reverse-plank-hold)",
+   "scenesSource": "copied-from-t-reverse-plank-hold-r2-v28",
+   "poseHubText": {
+    "format": "pose-hub-action-text@1",
+    "id": "t-reverse-plank-hold-fingers-out",
+    "reviewStatus": "draft-copied-from-t-reverse-plank-hold-needs-user-review",
+    "sources": [
+     "fingers-out r1 2026-11-26（开哥 19:07/19:10）：t-reverse-plank-hold 的手指朝外变体；文字为原动作草稿原样复制（catalog/production/flare-warmup-r2/text/t-reverse-plank-hold.json），只改 id/名称",
+     "drill-anim/specs/t-reverse-plank-hold-fingers-out.js",
+     "tools/fingers-out-r1/standards/t-reverse-plank-hold-fingers-out.md",
+     "文字改法 开哥 2026-11-26 19:41 批准：「手肘伸直，手指朝着脚」→「手肘伸直，手指朝两侧外」；「手指朝脚」→「手指朝两侧外」（只改中文这几句；原 id 文字不动）",
+     "英文同义改（r2-v29 发布准备 2026-11-26，对应上面已批准的中文，只改「fingers toward your feet」几处）：\"palms flat and fingers toward your feet,\" → \"palms flat and fingers pointing out to the sides,\"；\"Elbows straight, fingers toward your feet\" → \"Elbows straight, fingers out to the sides\""
+    ],
+    "name": {
+     "zh": "直腿后撑静态（手指朝外）",
+     "en": "Reverse Plank Hold (Fingers Out)"
+    },
+    "purpose": {
+     "zh": "坐地双手撑在身后、双腿伸直，抬起臀部让身体成一条直线并保持，唤醒肩膀、臀部和后背",
+     "en": "Sit with your hands behind you and legs straight, lift your hips until your body is one straight line and hold it, waking up the shoulders, glutes and back."
+    },
+    "cues": [
+     {
+      "id": "cue1",
+      "primary": true,
+      "text": {
+       "zh": "肩膀、臀部、脚跟连成一条直线",
+       "en": "Shoulders, hips and heels in one straight line"
+      }
+     },
+     {
+      "id": "cue2",
+      "primary": false,
+      "text": {
+       "zh": "坐在垫子上，双手撑在臀部后面、掌心贴地、手指朝两侧外，双腿伸直并拢，脚跟着地。",
+       "en": "Sit on the mat with your hands behind your hips, palms flat and fingers pointing out to the sides, legs straight together, heels down."
+      }
+     },
+     {
+      "id": "cue3",
+      "primary": false,
+      "text": {
+       "zh": "手臂伸直，手和脚跟往地上推，把臀部抬起来，让身体成一条直线。",
+       "en": "Arms straight, press through the hands and heels and lift your hips until your body forms one straight line."
+      }
+     },
+     {
+      "id": "cue4",
+      "primary": false,
+      "text": {
+       "zh": "屁股夹紧，胸口打开，肩膀往下离开耳朵，头跟身体在一条线上。",
+       "en": "Squeeze your glutes, open your chest, shoulders down away from your ears, head in line with your body."
+      }
+     }
+    ],
+    "commonErrors": [
+     {
+      "zh": "臀部往下掉，身体折成一个角",
+      "en": "Hips dropping so your body bends"
+     },
+     {
+      "zh": "耸肩，脖子缩起来",
+      "en": "Shrugging with the neck squeezed"
+     },
+     {
+      "zh": "手肘弯了",
+      "en": "Bending the elbows"
+     }
+    ],
+    "cautions": [
+     {
+      "zh": "手腕或肩膀前面不舒服就把臀部放低一点，还不舒服就停",
+      "en": "If your wrists or the fronts of your shoulders complain, lower your hips a little. Stop if they still do."
+     }
+    ],
+    "tags": {
+     "category": "strength",
+     "activeMuscles": [
+      "glutes"
+     ],
+     "synergistMuscles": [
+      "hamstrings",
+      "erectors",
+      "deltoids"
+     ],
+     "equipment": [
+      "mat"
+     ],
+     "position": "supine",
+     "difficulty": 2
+    },
+    "unilateral": false,
+    "defaultDose": {
+     "mode": "time",
+     "sets": 1,
+     "seconds": 30,
+     "restSeconds": 15
+    },
+    "doseRange": {
+     "sets": [
+      1,
+      3
+     ],
+     "seconds": [
+      15,
+      45
+     ],
+     "restSeconds": [
+      0,
+      60
+     ]
+    },
+    "phases": {
+     "start": {
+      "zh": "手撑身后",
+      "en": "Hands behind"
+     },
+     "peak": {
+      "zh": "身体一条线",
+      "en": "Straight line"
+     },
+     "end": {
+      "zh": "臀部落回垫子",
+      "en": "Hips back down"
+     }
+    },
+    "training": {
+     "kind": "hold",
+     "leadSeconds": 2,
+     "source": "开哥：保持 30 秒"
+    },
+    "flareWarmup": {
+     "version": "r2",
+     "item": "直腿后撑静态（反向平板）",
+     "status": "draft-awaiting-user-review",
+     "doseStatus": "开哥定稿剂量（文字为 AI 草稿，未审）",
+     "camera": "侧前方（看得到肩—髋—脚跟一直线、手肘伸直、手指朝两侧外）",
+     "doseBrief": "开哥：保持 30 秒",
+     "note": "Animation r2: erectors-A (production erectors-A-r3) held at its top for the whole 8 s loop. Not erectors-A (hip lift reps).",
+     "standard": "tools/flare-warmup-r2/standards/t-reverse-plank-hold.md"
+    },
+    "fingersOutR1": {
+     "wordingApproved": "开哥 2026-11-26 19:41",
+     "edits": [
+      {
+       "from": "手肘伸直，手指朝着脚",
+       "to": "手肘伸直，手指朝两侧外",
+       "count": 1
+      },
+      {
+       "from": "手指朝脚",
+       "to": "手指朝两侧外",
+       "count": 2
+      }
+     ],
+     "enUpdated": true,
+     "enEdits": [
+      {
+       "from": "palms flat and fingers toward your feet,",
+       "to": "palms flat and fingers pointing out to the sides,",
+       "count": 1
+      },
+      {
+       "from": "Elbows straight, fingers toward your feet",
+       "to": "Elbows straight, fingers out to the sides",
+       "count": 1
+      }
+     ],
+     "voiceResynthesisRequired": [
+      "voiceGuide.set.2.en",
+      "voiceGuide.set.2.zh"
+     ],
+     "voiceNote": "上列 voiceGuide 句子文字已改，正式渲染/发版前需重新合成这些语音（样片不涉及语音）"
+    }
+   },
+   "voice": {
+    "status": "ready",
+    "sourceBatch": "2026-11-26_fingers-out-r1-voice",
+    "revision": "r2-v29",
+    "sourceManifest": {
+     "path": "packages/t-reverse-plank-hold-fingers-out/voice-manifest.json",
+     "sha256": "c8aeeb3f4cc41c5d84df403a74580b9f47bb99790432339bcaa6f963616a5b0b",
+     "status": "technical-passed"
+    },
+    "guideManifest": {
+     "path": "packages/t-reverse-plank-hold-fingers-out/voice-guide-manifest.json",
+     "sha256": "fc16989ceed24b49783e669452a8116575cc0e82d2e59eb67e2c6e1682e2bbb2",
+     "status": "technical-passed"
+    },
+    "manualListening": "pending",
+    "files": [
+     {
+      "language": "zh",
+      "clipId": "name",
+      "role": "intro",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/name.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/zh/name.m4a",
+      "bytes": 20066,
+      "sha256": "c00375488db874b418587f4b802f4be6291b182ff9d045ed91979a3fdd503379",
+      "durationSeconds": 2.321995,
+      "assetName": "name.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/name.m4a",
+      "contentType": "audio/mp4",
+      "text": "直腿后撑静态（手指朝外）"
+     },
+     {
+      "language": "zh",
+      "clipId": "primaryCue",
+      "role": "intro",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/primaryCue.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/zh/primaryCue.m4a",
+      "bytes": 26509,
+      "sha256": "cee2fd26f1c42cf34b1f4f3680c939a37104887d4825d9b2cca924f70164cbb5",
+      "durationSeconds": 3.111474,
+      "assetName": "primaryCue.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/primaryCue.m4a",
+      "contentType": "audio/mp4",
+      "text": "肩膀、臀部、脚跟连成一条直线"
+     },
+     {
+      "language": "zh",
+      "clipId": "phase.start",
+      "role": "phase",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/phase.start.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/zh/phase.start.m4a",
+      "bytes": 9524,
+      "sha256": "8143472363d6a0f4b68c13e5666c59df562f121c338c69e8b77c5a0105389baa",
+      "durationSeconds": 1.021678,
+      "assetName": "phase.start.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/phase.start.m4a",
+      "contentType": "audio/mp4",
+      "text": "手撑身后"
+     },
+     {
+      "language": "zh",
+      "clipId": "phase.peak",
+      "role": "phase",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/phase.peak.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/zh/phase.peak.m4a",
+      "bytes": 10121,
+      "sha256": "05ca22fa7b7e848eba0799a1815f95b8e6557b7ec0105db5d496d2bae43a7f63",
+      "durationSeconds": 1.091338,
+      "assetName": "phase.peak.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/phase.peak.m4a",
+      "contentType": "audio/mp4",
+      "text": "身体一条线"
+     },
+     {
+      "language": "zh",
+      "clipId": "phase.end",
+      "role": "phase",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/phase.end.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/zh/phase.end.m4a",
+      "bytes": 11474,
+      "sha256": "848dd7097155fd2bedfca0e708deb207fa956ddf07268b6009b23424ca234e98",
+      "durationSeconds": 1.253878,
+      "assetName": "phase.end.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/phase.end.m4a",
+      "contentType": "audio/mp4",
+      "text": "臀部落回垫子"
+     },
+     {
+      "language": "zh",
+      "clipId": "g.set.1",
+      "role": "guide",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/g.set.1.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/zh/g.set.1.m4a",
+      "bytes": 23844,
+      "sha256": "9cf0a0efe8195cd965e9a5c0fd4c610205d2bfc98fdf8e96224fffbf3dc105cb",
+      "durationSeconds": 2.763175,
+      "assetName": "g.set.1.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/g.set.1.m4a",
+      "contentType": "audio/mp4",
+      "text": "肩膀、臀部和脚跟连成一条线"
+     },
+     {
+      "language": "zh",
+      "clipId": "g.set.2",
+      "role": "guide",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/g.set.2.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/zh/g.set.2.m4a",
+      "bytes": 21277,
+      "sha256": "54370d160dacec887099587ba43d153ee78d948f8a971bbf5725f27d382c5939",
+      "durationSeconds": 2.461315,
+      "assetName": "g.set.2.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/g.set.2.m4a",
+      "contentType": "audio/mp4",
+      "text": "手肘伸直，手指朝两侧外"
+     },
+     {
+      "language": "zh",
+      "clipId": "g.set.3",
+      "role": "guide",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/g.set.3.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/zh/g.set.3.m4a",
+      "bytes": 19009,
+      "sha256": "df3bb1f5d781eb45dc723a61331785f0034903237eac59d02f3bd30f4dd49a03",
+      "durationSeconds": 2.182676,
+      "assetName": "g.set.3.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/zh/g.set.3.m4a",
+      "contentType": "audio/mp4",
+      "text": "肩膀往下，离耳朵远一点"
+     },
+     {
+      "language": "en",
+      "clipId": "name",
+      "role": "intro",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/en/name.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/en/name.m4a",
+      "bytes": 17995,
+      "sha256": "0bc9b958da007a477d6787f745eb32338c74cc791fc9de897ff4c8cd5d6bf3e9",
+      "durationSeconds": 2.043356,
+      "assetName": "name.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/en/name.m4a",
+      "contentType": "audio/mp4",
+      "text": "Reverse Plank Hold (Fingers Out)"
+     },
+     {
+      "language": "en",
+      "clipId": "primaryCue",
+      "role": "intro",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/en/primaryCue.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/en/primaryCue.m4a",
+      "bytes": 22922,
+      "sha256": "d4d8a3f742d75615d1321e995a1f12751bc35b2a3e197a5aad4e10af322df6ef",
+      "durationSeconds": 2.670295,
+      "assetName": "primaryCue.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/en/primaryCue.m4a",
+      "contentType": "audio/mp4",
+      "text": "Shoulders, hips and heels in one straight line"
+     },
+     {
+      "language": "en",
+      "clipId": "phase.start",
+      "role": "phase",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/en/phase.start.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/en/phase.start.m4a",
+      "bytes": 8586,
+      "sha256": "786d275a29d2db136d87b1d637e692d9683c5d847dec42f5ca18050884d30da9",
+      "durationSeconds": 0.905578,
+      "assetName": "phase.start.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/en/phase.start.m4a",
+      "contentType": "audio/mp4",
+      "text": "Hands behind"
+     },
+     {
+      "language": "en",
+      "clipId": "phase.peak",
+      "role": "phase",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/en/phase.peak.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/en/phase.peak.m4a",
+      "bytes": 8417,
+      "sha256": "0cc2f273acf8db4e31e3cff8211a0ed088d7021842ee8b056e0e9d6abb19f1e7",
+      "durationSeconds": 0.905578,
+      "assetName": "phase.peak.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/en/phase.peak.m4a",
+      "contentType": "audio/mp4",
+      "text": "Straight line"
+     },
+     {
+      "language": "en",
+      "clipId": "phase.end",
+      "role": "phase",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/en/phase.end.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/en/phase.end.m4a",
+      "bytes": 9565,
+      "sha256": "fca5f89aa26fc3bfb9066ed55e217e627757c1e732b18bdac151f0254d329609",
+      "durationSeconds": 1.021678,
+      "assetName": "phase.end.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/en/phase.end.m4a",
+      "contentType": "audio/mp4",
+      "text": "Hips back down"
+     },
+     {
+      "language": "en",
+      "clipId": "g.set.1",
+      "role": "guide",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/en/g.set.1.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/en/g.set.1.m4a",
+      "bytes": 20139,
+      "sha256": "e33398554cfd1adb0a8920acd11d64c94a11b596cf876a6ee3c753494bb21f12",
+      "durationSeconds": 2.321995,
+      "assetName": "g.set.1.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/en/g.set.1.m4a",
+      "contentType": "audio/mp4",
+      "text": "Shoulders, hips and heels in one line"
+     },
+     {
+      "language": "en",
+      "clipId": "g.set.2",
+      "role": "guide",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/en/g.set.2.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/en/g.set.2.m4a",
+      "bytes": 19936,
+      "sha256": "c9132d4c416977118727335de7d655e1dfda9b45349b241343e91dd03338c80f",
+      "durationSeconds": 2.321995,
+      "assetName": "g.set.2.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/en/g.set.2.m4a",
+      "contentType": "audio/mp4",
+      "text": "Elbows straight, fingers out to the sides"
+     },
+     {
+      "language": "en",
+      "clipId": "g.set.3",
+      "role": "guide",
+      "path": "voice/t-reverse-plank-hold-fingers-out/r2-v29/en/g.set.3.m4a",
+      "sourcePath": "packages/t-reverse-plank-hold-fingers-out/voice/en/g.set.3.m4a",
+      "bytes": 17761,
+      "sha256": "531b52c8710e904fefdd3e78bba0334384351bbf5d3ecd854435bb95660409e3",
+      "durationSeconds": 2.020136,
+      "assetName": "g.set.3.m4a",
+      "downloadUrl": "https://media.uuugk.win/pack/r2-v1/voice/t-reverse-plank-hold-fingers-out/r2-v29/en/g.set.3.m4a",
+      "contentType": "audio/mp4",
+      "text": "Shoulders down, away from your ears"
+     }
+    ]
+   },
+   "status": "active",
+   "voiceGuide": {
+    "format": "pose-hub-voice-guide@1",
+    "status": "ready",
+    "mode": "hold",
+    "speechRate": {
+     "zhCharsPerSecond": 4,
+     "enWordsPerSecond": 2.5
+    },
+    "sharedVocabulary": "catalog/voice-v2/script.json#common",
+    "set": [
+     {
+      "at": 0,
+      "key": "p.go"
+     },
+     {
+      "at": 4,
+      "role": "posture",
+      "zh": "肩膀、臀部和脚跟连成一条线",
+      "en": "Shoulders, hips and heels in one line",
+      "from": [
+       "cue1",
+       "commonErrors[0]"
+      ],
+      "clipId": "g.set.1"
+     },
+     {
+      "at": 12,
+      "role": "halfway",
+      "zh": "手肘伸直，手指朝两侧外",
+      "en": "Elbows straight, fingers out to the sides",
+      "from": [
+       "cue2",
+       "commonErrors[2]"
+      ],
+      "clipId": "g.set.2"
+     },
+     {
+      "at": 20,
+      "role": "form",
+      "zh": "肩膀往下，离耳朵远一点",
+      "en": "Shoulders down, away from your ears",
+      "from": [
+       "cue4",
+       "commonErrors[1]"
+      ],
+      "clipId": "g.set.3"
+     },
+     {
+      "at": 27,
+      "key": "n.3"
+     },
+     {
+      "at": 28,
+      "key": "n.2"
+     },
+     {
+      "at": 29,
+      "key": "n.1"
+     }
+    ],
+    "before": [],
+    "afterSet": {
+     "moreSets": [
+      "p.release",
+      "p.rest",
+      "sec.15"
+     ],
+     "allDone": [
+      "p.release",
+      "p.nice"
+     ]
+    }
+   }
   }
  ],
  "pr15ReviewManifest": null,
@@ -194401,8 +195814,8 @@
  "semanticCatalog": {
   "path": "catalog/catalog.json",
   "version": "2.1.0",
-  "bytes": 380286,
-  "sha256": "615a02acbdfb9fcd2b88227a09d8fbfba6b383f710692d284c96b90976efc233"
+  "bytes": 383237,
+  "sha256": "4b363a72fe2608932ff204e3510f182be98262f17acf0b553cc9c3151f0772bb"
  },
  "trainingSemantics": {
   "format": "pose-hub-test-semantics-summary@1",
@@ -194703,9 +196116,11 @@
    "t-9090-hip-switch-planted",
    "t-quadruped-straight-leg-raise",
    "t-standing-straddle-hands-floor",
-   "t-reverse-plank-hold"
+   "t-reverse-plank-hold",
+   "h-tabletop-fingers-out",
+   "t-reverse-plank-hold-fingers-out"
   ],
-  "updatedActionCount": 293,
+  "updatedActionCount": 295,
   "pendingAuthoringIds": [],
   "definitionCompleteIds": [
    "abs-A",
@@ -195000,9 +196415,11 @@
    "t-9090-hip-switch-planted",
    "t-quadruped-straight-leg-raise",
    "t-standing-straddle-hands-floor",
-   "t-reverse-plank-hold"
+   "t-reverse-plank-hold",
+   "h-tabletop-fingers-out",
+   "t-reverse-plank-hold-fingers-out"
   ],
-  "definitionCompleteCount": 293,
+  "definitionCompleteCount": 295,
   "incompleteActionIds": [],
   "requiredForPlanning": [
    "category",
@@ -195028,21 +196445,21 @@
   "defaultDosePolicy": "Use v3-text defaultDose and its training phases; do not infer exercise dose from the video loop.",
   "availabilityPolicy": "Media receipts remain pending until all exports and self-checks complete; no action is release eligible."
  },
- "readyCount": 293,
+ "readyCount": 295,
  "pendingCount": 0,
- "totalCount": 293,
+ "totalCount": 295,
  "pendingIds": [],
  "mediaDistribution": {
-  "version": "posehub-app-pack-r2-v28",
+  "version": "posehub-app-pack-r2-v29",
   "kind": "r2-objects@1",
   "baseUrl": "https://media.uuugk.win/pack/r2-v1/",
   "pathRule": "relative-path",
   "objectKeyPrefix": "pack/r2-v1/",
   "sourceCatalogSha256": "22b2a391e327bc9eee775988315cd96651e0f623c76dae10c00284686dfe804e",
-  "mediaFiles": 879,
-  "mediaBytes": 57748543,
-  "voiceFiles": 4214,
-  "voiceBytes": 57137437,
+  "mediaFiles": 885,
+  "mediaBytes": 58017472,
+  "voiceFiles": 4244,
+  "voiceBytes": 57608319,
   "pendingVoiceIds": [],
   "recipe": {
    "crf": 27,
@@ -195057,7 +196474,7 @@
    "posterQuality": 80,
    "voicePathRule": "voice/<id>/<language>/<clip>.m4a"
   },
-  "note": "r2-v28：r2-v27 为基线（292 个动作不变）；05 跪姿穿针 h-kneeling-thread-needle 退回 r2-v24 版（h-kneeling-thread-needle-r2-gc1-hp2，成片复用 media/h-kneeling-thread-needle/r2-v24/，开哥 2026-11-26 17:27 判 vfix3 不好）。本版没有新成片 / 语音对象；本目录发布时不切任何渠道指针"
+  "note": "r2-v29：r2-v28 为基线（293 个动作不变）+ 追加手指朝外变体 2 个（h-tabletop / t-reverse-plank-hold 的新 id；V5 v5-toon 成片 media/<id>/r2-v29/、语音 voice/<id>/r2-v29/，文字相同的句子沿用原动作语音字节；共用词沿用 r2-v28）。变体文字 = 原动作草稿 + 开哥 2026-11-26 19:41 定稿的「手指朝两侧外」改句（未整体审核）；本目录发布时不切任何渠道指针"
  },
  "buildStatus": "media-verified",
  "sourceRuns": [
@@ -195263,6 +196680,12 @@
    "commit": "db7454de2825ddf849d9cf768fe0d673c0aa0374",
    "selectedActions": 1,
    "replaces": "r2-v27 media of h-kneeling-thread-needle (vision-fix-r1 vfix3, r2-v25 objects) reverted to its r2-v24 media (h-kneeling-thread-needle-r2-gc1-hp2); no re-render, no new objects"
+  },
+  {
+   "batch": "2026-11-26_fingers-out-r1-final_39df8e7",
+   "commit": "39df8e7c19b1c86277a6f55577fd45753c647bcc",
+   "selectedActions": 2,
+   "replaces": "none (r2-v28 unchanged) + 2 new fingers-out variant ids (V5 toon, crotchfix-v5-r2)"
   }
  ],
  "pathPlan": {
@@ -195270,9 +196693,9 @@
   "actionsWithRevisionDirectory": 68,
   "actionsWithoutRevisionDirectory": 181
  },
- "pack": "r2-v28",
+ "pack": "r2-v29",
  "schema": 1,
- "previousPack": "r2-v27",
+ "previousPack": "r2-v28",
  "voiceCommon": {
   "format": "pose-hub-voice-common@1",
   "revision": "r2-v14",

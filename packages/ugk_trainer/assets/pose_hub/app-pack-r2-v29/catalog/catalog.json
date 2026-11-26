@@ -2,13 +2,13 @@
  "format": "pose-hub-catalog",
  "formatVersion": 1,
  "version": "2.1.0",
- "generatedAt": "2026-11-26T17:38:13+08:00",
+ "generatedAt": "2026-11-26T20:23:21+08:00",
  "source": {
-  "pack": "r2-v28",
+  "pack": "r2-v29",
   "catalogSha256": "22b2a391e327bc9eee775988315cd96651e0f623c76dae10c00284686dfe804e",
   "text": "catalog/production/v3-text",
-  "commit": "83f8096e1a1f0fbef3d66bff34c496369483fc0f",
-  "previousPack": "r2-v27",
+  "commit": "61cf8ba6631d3dd587f46d0b329602170cfde9d5",
+  "previousPack": "r2-v28",
   "legacyFixText": "catalog/production/legacy-fix-r1/text"
  },
  "taxonomy": {
@@ -20447,6 +20447,151 @@
    ],
    "review": {
     "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-tabletop-fingers-out",
+   "name": {
+    "zh": "桌面式后撑抬髋（手指朝外）",
+    "en": "Reverse Tabletop Bridge (Fingers Out)"
+   },
+   "purpose": "练屁股和肩膀，打开胸口",
+   "category": "strength",
+   "muscles": [
+    "臀大肌",
+    "三角肌"
+   ],
+   "muscleGroups": [
+    "glute-max",
+    "deltoids"
+   ],
+   "equipment": [
+    "mat"
+   ],
+   "position": "seated",
+   "unilateral": false,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 3,
+    "reps": 10,
+    "restSeconds": 30
+   },
+   "doseRange": {
+    "sets": [
+     1,
+     3
+    ],
+    "reps": [
+     5,
+     15
+    ],
+    "restSeconds": [
+     0,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "手和脚后跟推地，把屁股抬到跟膝盖一样高",
+     "手指朝两侧外，手臂伸直。",
+     "胸口打开，肩胛骨往中间夹。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "手指朝两侧外撑地，掌根在肩下",
+    "肩膀前面夹着疼就屁股抬低点"
+   ],
+   "contraindications": [
+    "手腕",
+    "肩"
+   ],
+   "alternative": null,
+   "apps": [],
+   "tags": [
+    "thomas",
+    "flare2:fingers-out-r1"
+   ],
+   "review": {
+    "status": "draft-copied-from-h-tabletop-needs-user-review"
+   }
+  },
+  {
+   "id": "t-reverse-plank-hold-fingers-out",
+   "name": {
+    "zh": "直腿后撑静态（手指朝外）",
+    "en": "Reverse Plank Hold (Fingers Out)"
+   },
+   "purpose": "坐地双手撑在身后、双腿伸直，抬起臀部让身体成一条直线并保持，唤醒肩膀、臀部和后背",
+   "category": "strength",
+   "muscles": [
+    "臀大肌",
+    "腘绳肌",
+    "竖脊肌"
+   ],
+   "muscleGroups": [
+    "glute-max",
+    "hamstrings",
+    "erectors"
+   ],
+   "equipment": [
+    "mat"
+   ],
+   "position": "supine",
+   "unilateral": false,
+   "level": 2,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "time",
+    "sets": 1,
+    "seconds": 30,
+    "restSeconds": 15
+   },
+   "doseRange": {
+    "sets": [
+     1,
+     3
+    ],
+    "seconds": [
+     15,
+     45
+    ],
+    "restSeconds": [
+     0,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "肩膀、臀部、脚跟连成一条直线",
+     "坐在垫子上，双手撑在臀部后面、掌心贴地、手指朝两侧外，双腿伸直并拢，脚跟着地。",
+     "手臂伸直，手和脚跟往地上推，把臀部抬起来，让身体成一条直线。",
+     "屁股夹紧，胸口打开，肩膀往下离开耳朵，头跟身体在一条线上。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "手腕或肩膀前面不舒服就把臀部放低一点，还不舒服就停"
+   ],
+   "contraindications": [
+    "手腕",
+    "肩"
+   ],
+   "alternative": null,
+   "apps": [],
+   "tags": [
+    "thomas",
+    "flare2:fingers-out-r1"
+   ],
+   "review": {
+    "status": "draft-copied-from-t-reverse-plank-hold-needs-user-review"
    }
   }
  ]

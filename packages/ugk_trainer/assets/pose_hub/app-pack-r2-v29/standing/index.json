@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "pack": "r2-v28",
+  "pack": "r2-v29",
   "frame": 0,
   "width": 640,
   "height": 640,
@@ -845,6 +845,12 @@
       "imageSha256": "89e87e87debc2da9f053e6b8f79cacabeb4263cd91b8978961c47dac17e726e5",
       "imageBytes": 18666
     },
+    "h-tabletop-fingers-out": {
+      "videoPath": "media/h-tabletop-fingers-out/r2-v29/h-tabletop-fingers-out.rgb-alpha.mp4",
+      "videoSha256": "3f6f38c1dacf16f50428c3b0855fb10be1fbafbccc0e80f0f133ca965c392266",
+      "imageSha256": "40a0ba13f4ebfaf75a90d655ecd3b9d4c2b0e3344ffda8fac717d5254c24d28c",
+      "imageBytes": 18128
+    },
     "h-tib-raise": {
       "videoPath": "media/h-tib-raise/r2-v18/h-tib-raise.rgb-alpha.mp4",
       "videoSha256": "33210de7e861269f9649a1030d8cf40304880cee427089ff753027be120265af",
@@ -1552,6 +1558,12 @@
       "videoSha256": "27194d252f82fb78de23dd99a6ed30f896870024b0e1e9acabc889ac6b7053f0",
       "imageSha256": "2cdbf5018af395962e54e3a15f4fd2916e766d79d9b65f7a2f25ca81a196b6b8",
       "imageBytes": 20640
+    },
+    "t-reverse-plank-hold-fingers-out": {
+      "videoPath": "media/t-reverse-plank-hold-fingers-out/r2-v29/t-reverse-plank-hold-fingers-out.rgb-alpha.mp4",
+      "videoSha256": "932e3ac5272ce57b2d4414f42c7f4a600c94a1d9a63ffbda1e173f2b9b57ad96",
+      "imageSha256": "788200ce713bb9aa6562192496fdb31bf2395b34e881ad8a4ffa6862d743dd74",
+      "imageBytes": 19570
     },
     "t-seated-forearm-rotation": {
       "videoPath": "media/t-seated-forearm-rotation/r2-v24/t-seated-forearm-rotation.rgb-alpha.mp4",

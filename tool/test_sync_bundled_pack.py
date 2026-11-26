@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from sync_bundled_pack import ASSETS, CHANNEL_BASE, LIBRARY, PUBSPEC, SyncError, sync
+from sync_bundled_pack import ASSETS, CHANNEL_BASE, LIBRARY, PACK_BASE, PUBSPEC, SyncError, sync
 from bundled_standing import check_standing
 
 
@@ -99,6 +99,31 @@ class SyncBundledPackTests(unittest.TestCase):
         self.assertIn("packVersion = 'r2-v7'", (self.root / LIBRARY).read_text(encoding="utf-8"))
         self.assertNotIn("app-pack-r2-v2", (self.root / PUBSPEC).read_text(encoding="utf-8"))
         self.assertEqual(self.run_sync(check=True), 0)
+
+    def test_direct_pack_syncs_and_checks_without_a_channel_pointer(self):
+        catalog_url = f"{PACK_BASE}r2-v7/catalog.json"
+        objects = {
+            f"{PACK_BASE}r2-v7/report.json": json.dumps({
+                "pack": "r2-v7",
+                "catalog": {"bytes": len(self.catalog), "sha256": hashlib.sha256(self.catalog).hexdigest()},
+            }).encode(),
+            catalog_url: self.catalog,
+            f"{PACK_BASE}r2-v7/catalog/catalog.json": self.semantic,
+            "https://media.example/pack/r2-v1/media/example/r2-v7/example.rgb-alpha.mp4": self.video,
+        }
+        self.assertEqual(sync(self.root, None, fetch=objects.__getitem__,
+                              render=self.render, pack="r2-v7"), 0)
+        library = (self.root / LIBRARY).read_text(encoding="utf-8")
+        self.assertIn(f"catalogDownloadUri = '{catalog_url}'", library)
+        self.assertIn(f"catalogSha256 = '{hashlib.sha256(self.catalog).hexdigest()}'", library)
+        before = self.snapshot()
+        self.assertEqual(sync(self.root, None, check=True, fetch=objects.__getitem__, pack="r2-v7"), 0)
+        self.assertEqual(self.snapshot(), before)
+
+        objects[catalog_url] = self.catalog.replace(b'"example"', b'"changed"', 1)
+        with self.assertRaisesRegex(SyncError, "SHA-256 mismatch"):
+            sync(self.root, None, fetch=objects.__getitem__, render=self.render, pack="r2-v7")
+        self.assertEqual(self.snapshot(), before)
 
     def test_sync_builds_and_checks_standing_images_for_both_themes(self):
         payload = json.loads(self.catalog)

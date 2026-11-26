@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Align the bundled Pose-Hub catalogues with a published release channel.
+"""Align the bundled Pose-Hub catalogues with a published channel or pack.
 
 Only reads public HTTPS objects. --check does not write any local files.
 Uses Python's standard library and FFmpeg when new standing frames are needed.
@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 LIBRARY = Path("packages/ugk_trainer_runtime/lib/src/pose_hub/pose_hub_action_library.dart")
 PUBSPEC = Path("packages/ugk_trainer/pubspec.yaml")
 ASSETS = Path("packages/ugk_trainer/assets/pose_hub")
-CHANNEL_BASE = "https://media.uuugk.win/pack/channels/"
+PACK_BASE = "https://media.uuugk.win/pack/"
+CHANNEL_BASE = f"{PACK_BASE}channels/"
 PACK_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SHA_PATTERN = re.compile(r"[a-f0-9]{64}")
 
@@ -78,23 +79,40 @@ def verify(data: bytes, sha: object, size: object, label: str) -> None:
         raise SyncError(f"{label}: SHA-256 mismatch")
 
 
-def read_release(channel: str, fetch=download) -> tuple[dict, bytes, bytes, str]:
-    pointer = validate_pointer(json.loads(fetch(f"{CHANNEL_BASE}{channel}.json")))
-    catalog_bytes = fetch(pointer["catalog"])
-    verify(catalog_bytes, pointer["catalog_sha256"], pointer["catalog_bytes"], "catalog.json")
+def read_release(channel: str | None, fetch=download, *,
+                 pack: str | None = None) -> tuple[dict, bytes, bytes, str]:
+    if pack is None:
+        release = validate_pointer(json.loads(fetch(f"{CHANNEL_BASE}{channel}.json")))
+    else:
+        if len(pack) > 64 or not PACK_PATTERN.fullmatch(pack):
+            raise SyncError("Invalid pack name")
+        report = json.loads(fetch(f"{PACK_BASE}{pack}/report.json"))
+        if not isinstance(report, dict) or report.get("pack") != pack:
+            raise SyncError("report.pack does not match the requested pack")
+        receipt = report.get("catalog")
+        if not isinstance(receipt, dict):
+            raise SyncError("Missing catalog receipt in the pack report")
+        release = {
+            "pack": pack,
+            "catalog": f"{PACK_BASE}{pack}/catalog.json",
+            "catalog_sha256": receipt.get("sha256"),
+            "catalog_bytes": receipt.get("bytes"),
+        }
+    catalog_bytes = fetch(release["catalog"])
+    verify(catalog_bytes, release["catalog_sha256"], release["catalog_bytes"], "catalog.json")
     catalog = json.loads(catalog_bytes)
-    if not isinstance(catalog, dict) or catalog.get("pack") != pointer["pack"]:
-        raise SyncError("catalog.pack does not match the channel pointer")
+    if not isinstance(catalog, dict) or catalog.get("pack") != release["pack"]:
+        raise SyncError("catalog.pack does not match the requested release")
     semantic = catalog.get("semanticCatalog")
     if not isinstance(semantic, dict) or semantic.get("path") != "catalog/catalog.json":
         raise SyncError("catalog.semanticCatalog.path must be catalog/catalog.json")
-    semantic_bytes = fetch(urljoin(pointer["catalog"], semantic["path"]))
+    semantic_bytes = fetch(urljoin(release["catalog"], semantic["path"]))
     verify(semantic_bytes, semantic.get("sha256"), semantic.get("bytes"), "catalog/catalog.json")
     distribution = catalog.get("mediaDistribution")
     media_base = distribution.get("baseUrl") if isinstance(distribution, dict) else None
     if not isinstance(media_base, str) or not media_base.startswith("https://") or not urlsplit(media_base).hostname:
         raise SyncError("catalog.mediaDistribution.baseUrl must be an https URL")
-    return pointer, catalog_bytes, semantic_bytes, media_base
+    return release, catalog_bytes, semantic_bytes, media_base
 
 
 def replace_constant(source: str, name: str, value: str) -> str:
@@ -135,11 +153,12 @@ def remove_standing(root: Path, directory: Path) -> None:
         checked.rmdir()
 
 
-def sync(root: Path, channel: str, check: bool = False, fetch=download,
-         media_roots=(), ffmpeg: str = "ffmpeg", render=decode_frame_zero) -> int:
+def sync(root: Path, channel: str | None, check: bool = False, fetch=download,
+         media_roots=(), ffmpeg: str = "ffmpeg", render=decode_frame_zero, *,
+         pack: str | None = None) -> int:
     root = root.resolve()
-    pointer, catalog, semantic, media_base = read_release(channel, fetch)
-    pack = pointer["pack"]
+    release, catalog, semantic, media_base = read_release(channel, fetch, pack=pack)
+    pack = release["pack"]
     library_path = root / LIBRARY
     source = library_path.read_text(encoding="utf-8")
     old_root = re.search(r"static const assetRoot\s*=\s*'packages/ugk_trainer/assets/pose_hub/app-pack-([a-z0-9-]+)/'", source)
@@ -153,9 +172,9 @@ def sync(root: Path, channel: str, check: bool = False, fetch=download,
     constants = {
         "assetRoot": f"packages/ugk_trainer/assets/pose_hub/app-pack-{pack}/",
         "standingAssetRoot": f"packages/ugk_trainer/assets/pose_hub/app-pack-{pack}/standing/",
-        "catalogSha256": pointer["catalog_sha256"],
+        "catalogSha256": release["catalog_sha256"],
         "packVersion": pack,
-        "catalogDownloadUri": pointer["catalog"],
+        "catalogDownloadUri": release["catalog"],
         "mediaReleaseBaseUri": media_base,
     }
     for name, value in constants.items():
@@ -228,21 +247,24 @@ def sync(root: Path, channel: str, check: bool = False, fetch=download,
             for directory in (previous / "catalog", previous):
                 if directory.is_dir() and not any(directory.iterdir()):
                     directory.rmdir()
-    print(f"{'Checked' if check else 'Synced'} {channel}: {pack} "
-          f"sha256={pointer['catalog_sha256']} bytes={pointer['catalog_bytes']}")
+    print(f"{'Checked' if check else 'Synced'} {channel or '--pack'}: {pack} "
+          f"sha256={release['catalog_sha256']} bytes={release['catalog_bytes']}")
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--channel", choices=("dev", "beta", "stable"), required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--channel", choices=("dev", "beta", "stable"))
+    target.add_argument("--pack", help="Read a published pack directly and verify the catalog against its report")
     parser.add_argument("--check", action="store_true", help="Compare only; exit 1 if the bundle differs")
     parser.add_argument("--media-root", type=Path, action="append", default=[],
                         help="Optional local pack directory (repeatable); video SHA must match")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable for new frame extraction")
     args = parser.parse_args()
     try:
-        return sync(ROOT, args.channel, args.check, media_roots=args.media_root, ffmpeg=args.ffmpeg)
+        return sync(ROOT, args.channel, args.check, media_roots=args.media_root,
+                    ffmpeg=args.ffmpeg, pack=args.pack)
     except (SyncError, OSError, ValueError) as error:
         print(f"Bundle sync failed: {error}", file=sys.stderr)
         return 1

@@ -1,10 +1,16 @@
 # Changelog
 
-## SDK 1.0.3 — 2026-11-24 (unreleased)
+## SDK Git tag ugk_trainer-v1.0.4 — 2026-11-27
+
+- 固定到 `bc1055e8ef179110f014113dacee63657f9e0bc6`，对应 Flare vc2111 真机验收通过的 SDK 快照。五个包清单版本均为 `1.0.3`。
+- 动作详情中的要领按行展示。内置 Pose-Hub `r2-v29`，含 295 个动作和 295 张透明首帧。新增两个手指朝外变体，跪姿穿针使用 `r2-v24` 版本的视频和首帧。
+- 打包脚本支持按 pack 名同步与校验。视频继续按需下载，`flare-plans-r2` 继续通过渠道获取。
+
+## SDK 1.0.3 — 2026-11-24
 
 - 内置 Pose-Hub r2-v24（旧动作修复 r2，139 个动作重渲）。同步 dev 渠道的主目录、语义目录和 285 张透明站姿首帧。视频继续按需下载。
 
-## SDK 1.0.2 — 2026-11-22 (unreleased)
+## SDK 1.0.2 — 2026-11-22
 
 - Update training plans independently of the action catalog through the existing channel pointer. Offline, use the last verified compatible snapshot or the app's bundled copy. Active and resumable workouts keep their selected plan and voice manifest. Reuse bundled or cached voice clips by SHA-256 and accept both the schema-1 file list and published Pose-Hub voice lines.
 - Bundle the stable Pose-Hub r2-v23 catalog and transparent standing first frames for its 285 actions. The main catalog is 5,933,097 bytes with SHA-256 `2d917caf4bdd4db33162ece69aceb238be311eaa27b851afba3b4a2e3db51b6d`. Videos still download on demand.

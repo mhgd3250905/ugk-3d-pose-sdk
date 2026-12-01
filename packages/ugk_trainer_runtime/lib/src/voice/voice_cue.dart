@@ -18,6 +18,7 @@ class VoiceCue {
     this.subtitle,
     this.queueWithoutCutting = false,
     this.atWorkEnd = false,
+    this.onBeat = false,
   });
   final double at;
   final List<String> clips;
@@ -31,6 +32,10 @@ class VoiceCue {
 
   /// Deliver this cue as a timed work phase naturally ends at [at].
   final bool atWorkEnd;
+
+  /// Preempt waiting or active speech at this cue's scheduled time. An
+  /// empty cue marks the cutoff before the beat-start count-in.
+  final bool onBeat;
 
   List<String> get voiceClips =>
       clips.where((c) => !c.startsWith('chime.')).toList();

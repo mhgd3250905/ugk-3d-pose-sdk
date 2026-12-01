@@ -101,7 +101,7 @@ void main() {
   );
 
   test(
-    'forward lunge counts pairs after both sides and moves the last reminder',
+    'legacy forward lunge counts pairs after both sides and moves the last reminder',
     () {
       final voice = _PackVoice({
         _lunge: _guide('reps', {
@@ -122,6 +122,7 @@ void main() {
       final builder = SessionBuilder(
         rhythms: {_lunge: _lungeRhythm},
         voiceGuideFor: voice.voiceGuide,
+        repCountTiming: RepCountTiming.legacy,
       );
       final phases = builder.phases(planOf([reps(_lunge, 5, perSide: true)]));
       expect(phases.where((p) => p.kind == PhaseKind.switchSide), isEmpty);
@@ -207,7 +208,7 @@ void main() {
     expect(engine.phaseStart, 86.25);
   });
 
-  test('long reps repeat each authored step and still count on rep end', () {
+  test('legacy long reps repeat each authored step and count on rep end', () {
     const id = 'deltoids-B';
     final voice = _PackVoice({
       id: _guide('reps', {
@@ -231,6 +232,7 @@ void main() {
     final builder = SessionBuilder(
       rhythms: {id: Rhythm.fromRepSeconds(14)},
       voiceGuideFor: voice.voiceGuide,
+      repCountTiming: RepCountTiming.legacy,
     );
     final work = builder
         .phases(planOf([reps(id, 3)]))

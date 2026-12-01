@@ -121,6 +121,49 @@ void main() {
       },
     );
 
+    test('beat count cuts an active guide and discards its backlog', () async {
+      final output = _GatedSpeech();
+      final queue = VoiceQueue(
+        output: output,
+        lib: voices,
+        settings: const VoiceSettings(),
+      );
+      queue.submit(opening, 0);
+      queue.tick(0);
+      queue.submit(reminder, .1);
+      queue.submit(
+        const VoiceCue(.2, ['n.1'], CuePriority.count, onBeat: true),
+        .2,
+      );
+
+      expect(output.stops, 1);
+      expect(queue.log.map((line) => line.clips.single), ['p.go', 'n.1']);
+      expect(queue.log.first.cutAt, .2);
+      expect(queue.log.last.start, .2);
+      output.finish();
+      await Future<void>.delayed(Duration.zero);
+      queue.tick(1);
+      expect(output.started, hasLength(2));
+    });
+
+    test('a silent beat cutoff stops prep speech before count-in', () async {
+      final output = _GatedSpeech();
+      final queue = VoiceQueue(
+        output: output,
+        lib: voices,
+        settings: const VoiceSettings(),
+      );
+      queue.submit(opening, 0);
+      queue.tick(0);
+      queue.submit(reminder, .1);
+      queue.submit(const VoiceCue(.2, [], CuePriority.call, onBeat: true), .2);
+
+      expect(output.stops, 1);
+      await queue.whenGuidedIdle();
+      queue.tick(1);
+      expect(queue.log.map((line) => line.clips.single), ['p.go']);
+    });
+
     test(
       'cancelling a guide drops its backlog and allows a new guide',
       () async {

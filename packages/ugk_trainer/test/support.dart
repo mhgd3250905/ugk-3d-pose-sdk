@@ -13,6 +13,32 @@ Map<String, dynamic> loadJson(String path) =>
     jsonDecode(File('test/fixtures/$path').readAsStringSync())
         as Map<String, dynamic>;
 
+/// Whether a complete key point can fit in the audible gaps of this work.
+bool hasRoomForBeatCoaching(
+  SessionScript script,
+  SessionPhase work,
+  List<VoiceCue> cues,
+) {
+  final id = work.exerciseId!;
+  final lines = script.kit(id)?.coach ?? script.cueKeys(id);
+  double? shortest;
+  for (final line in lines) {
+    if (!script.source.has(line, lang: script.lang)) continue;
+    final duration = script.len([line]);
+    if (shortest == null || duration < shortest) shortest = duration;
+  }
+  if (shortest == null) return false;
+
+  var end = 0.0;
+  for (final cue in cues) {
+    if (cue.at - end > shortest + lineGap + repGapAfter + 1e-9) {
+      return true;
+    }
+    end = cue.at + script.len(cue.clips);
+  }
+  return work.seconds - end > shortest + lineGap + 1e-9;
+}
+
 const hipKits = [
   'h-squat',
   'h-sumo-pry',

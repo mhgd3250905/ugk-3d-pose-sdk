@@ -450,6 +450,12 @@ class SessionRecorder {
       return visit.exit == PhaseExit.completed ? target : 0;
     }
     if (!phase.countedOnClock) return 0;
+    if (phase.startsRepsOnBeat) {
+      return ((visit.seconds + SessionEngine.phaseEndTolerance) /
+              phase.repBeatSeconds)
+          .floor()
+          .clamp(0, target);
+    }
     final rhythm = phase.rhythm;
     if (rhythm == null) return 0;
     final plan = rhythm.repPlan(

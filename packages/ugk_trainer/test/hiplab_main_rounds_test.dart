@@ -104,10 +104,14 @@ void main() {
     final expectedKitLead = record['sourceCaseIndex'] == 0 ? 5.0 : 2.0;
 
     for (final prep in [10, 15]) {
-      test('$name: current card and executed clock, prep=$prep', () {
+      test('$name: card and legacy HipLab clock, prep=$prep', () {
         final raw = _json(name);
         final card = const PlanDuration().estimateSeconds(plan, catalog);
-        final builder = SessionBuilder(rhythms: rhythms, prepSeconds: prep);
+        final builder = SessionBuilder(
+          rhythms: rhythms,
+          prepSeconds: prep,
+          repCountTiming: RepCountTiming.legacy,
+        );
         final phases = builder.phases(plan);
         final total = _seconds(phases);
         final lead = phases

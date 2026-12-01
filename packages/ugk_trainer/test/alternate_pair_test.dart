@@ -28,9 +28,14 @@ void main() {
     'startingSide': ?startingSide,
   };
 
-  List<SessionPhase> phasesOf(Rhythm r, PlanItem item) => SessionBuilder(
+  List<SessionPhase> phasesOf(
+    Rhythm r,
+    PlanItem item, {
+    RepCountTiming timing = RepCountTiming.beatStart,
+  }) => SessionBuilder(
     rhythms: {item.exerciseId: r},
     prepSeconds: 0,
+    repCountTiming: timing,
   ).phases(planOf([item]));
 
   group('rhythm', () {
@@ -121,7 +126,7 @@ void main() {
         expect(w.side, isNull);
         expect(w.reps, 6);
         expect(w.repSeconds, closeTo(8.0, 1e-9));
-        expect(w.seconds, 49);
+        expect(w.seconds, 48);
       }
     });
 
@@ -132,7 +137,7 @@ void main() {
       expect(work.map((p) => p.side), [Side.right, Side.left]);
       expect(phases.where((p) => p.kind == PhaseKind.switchSide), hasLength(1));
       expect(work.first.repSeconds, closeTo(4.0, 1e-9));
-      expect(work.first.seconds, 25);
+      expect(work.first.seconds, 24);
     });
 
     test('each-side-separately unilateral moves keep the right/left split', () {
@@ -178,11 +183,12 @@ void main() {
       'chimes': {'start': 100, 'tick': 100},
     });
 
-    test('the side word rotates 右 → 左 inside every count', () {
+    test('legacy timing rotates the side word 右 → 左 inside every count', () {
       final r = Rhythm.fromJson(training(), startingSide: 'right');
       final work = phasesOf(
         r,
         reps('h-bridge-march', 6, perSide: true),
+        timing: RepCountTiming.legacy,
       ).firstWhere((p) => p.isWork);
       final cues = SessionScript(
         source: source(),

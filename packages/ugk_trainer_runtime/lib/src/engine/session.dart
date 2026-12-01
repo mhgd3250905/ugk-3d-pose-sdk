@@ -2,9 +2,8 @@
 // SessionBuilder, SessionEngine), itself after HipLab@99fcc83
 // lib/hip/voice/session_engine.dart. Changes for ugk_trainer:
 // * input is ugk_coach's TrainingPlan v1 plus one [Rhythm] per action;
-// * a counted work phase is as long as its rhythm needs (lead + reps ×
-//   cycle, with rep_hold's holdSeconds applied); a SmartFit repSeconds
-//   rhythm stays reps × repSeconds;
+// * a counted dose runs reps × cycle (with rep_hold's holdSeconds applied);
+//   legacy callers can retain the older lead and duration;
 // * self-paced work (decision A): the clock never ends it, [SessionEngine.
 //   completeSet] does (完成本组);
 // * the side-switch gap can be widened by the voice script (HipLab
@@ -22,6 +21,9 @@ enum PhaseKind { prep, work, switchSide, rest, roundRest, done }
 enum Side { right, left }
 
 enum VoiceGuideSetExit { moreSets, moreSetsSameSide, sideDone, allDone }
+
+/// Timing of the rep numbers for a counting dose.
+enum RepCountTiming { beatStart, legacy }
 
 class SessionPhase {
   const SessionPhase({
@@ -50,6 +52,7 @@ class SessionPhase {
     this.segment,
     this.voiceGuideSetExit,
     this.afterGuidedSet = false,
+    this.repCountTiming = RepCountTiming.legacy,
   });
 
   final PhaseKind kind;
@@ -93,6 +96,7 @@ class SessionPhase {
     segment: segment,
     voiceGuideSetExit: voiceGuideSetExit,
     afterGuidedSet: afterGuidedSet,
+    repCountTiming: repCountTiming,
   );
 
   /// Index of the exercise occurrence in play order (for progress / skip).
@@ -135,16 +139,33 @@ class SessionPhase {
   final VoiceGuideSetExit? voiceGuideSetExit;
   final bool afterGuidedSet;
 
+  /// For work, the timing of its own reps. For prep/rest/switch, the timing
+  /// of the upcoming work so its countdown can hand off on the beat.
+  final RepCountTiming repCountTiming;
+
   bool get isWork => kind == PhaseKind.work;
 
   /// Counted on the clock (the ring shows the rep, not seconds).
   bool get countedOnClock => isWork && !selfPaced && reps != null;
+
+  bool get startsRepsOnBeat =>
+      countedOnClock && repCountTiming == RepCountTiming.beatStart;
+
+  /// The shared beat duration for work that starts counting immediately.
+  double get repBeatSeconds => seconds / reps!;
 
   /// The rep shown at [elapsed] seconds into a counted work phase.
   int? repAt(double elapsed) {
     final n = reps;
     final r = rhythm;
     if (!countedOnClock || n == null || r == null) return null;
+    if (startsRepsOnBeat) {
+      final k =
+          ((elapsed + SessionEngine.phaseEndTolerance) / repBeatSeconds)
+              .floor() +
+          1;
+      return k.clamp(1, n);
+    }
     if (r.derived) {
       final rep = repSeconds ?? 3;
       return ((elapsed / rep).floor() + 1).clamp(1, n);
@@ -211,6 +232,7 @@ class SessionBuilder {
     this.sideSwitchMarginSeconds = 0,
     this.voiceGuideFor,
     this.guideSideSwitchSecondsFor,
+    this.repCountTiming = RepCountTiming.beatStart,
   });
 
   /// A typical estimate allowance for repositioning between sides
@@ -235,6 +257,9 @@ class SessionBuilder {
   final RhythmDefaults rhythmDefaults;
   final PoseHubVoiceGuide? Function(String exerciseId)? voiceGuideFor;
   final int? Function(String exerciseId)? guideSideSwitchSecondsFor;
+
+  /// Select [RepCountTiming.legacy] to keep the previous work and voice clock.
+  final RepCountTiming repCountTiming;
 
   /// Extra seconds [planSeconds] adds for every side switch of a unilateral
   /// (perSide) action, on top of the played switch phase. Estimates only:
@@ -271,12 +296,33 @@ class SessionBuilder {
     return rhythm.effectiveFor(dose, defaults: rhythmDefaults);
   }
 
+  int _countTarget(PlanItem item, Rhythm rhythm) =>
+      item.reps ?? rhythm.defaultReps ?? (rhythm.derived ? 10 : 1);
+
+  RepCountTiming _timingFor(PlanItem item, Rhythm rhythm) =>
+      item.mode == DoseMode.reps &&
+          rhythm.counted &&
+          !rhythm.selfPaced &&
+          _countTarget(item, rhythm) > 0
+      ? repCountTiming
+      : RepCountTiming.legacy;
+
+  RepCountTiming _firstTiming(PlanItem item) {
+    final segment = item.segments.firstOrNull;
+    if (segment == null) return _timingFor(item, rhythmOf(item));
+    final dose = segment.toPlanItem(item);
+    return _timingFor(dose, _segmentRhythm(segment, dose));
+  }
+
   /// Seconds of one side of one set of [item] (both sides of an
   /// alternating pair).
   double workSeconds(PlanItem item, [Rhythm? rhythm]) {
     final r = rhythm ?? rhythmOf(item);
     if (r.selfPaced) return (item.reps ?? 10) * selfPacedRepEstimate;
     if (!r.counted) return (item.workSeconds ?? 30).toDouble();
+    if (_timingFor(item, r) == RepCountTiming.beatStart) {
+      return _countTarget(item, r) * r.cycleFor();
+    }
     if (r.derived) return (item.reps ?? 10) * r.cycleFor();
     if (item.mode == DoseMode.reps) {
       return r.sideSeconds(reps: item.reps, budget: 0).toDouble();
@@ -346,7 +392,7 @@ class SessionBuilder {
             firstDose,
             firstId,
             minimum: prepSeconds.toDouble(),
-            planSeconds: planSeconds(plan),
+            planSeconds: _planSeconds(plan, forPrep: true),
           );
     out.add(
       SessionPhase(
@@ -365,6 +411,7 @@ class SessionBuilder {
         round: f.round,
         rounds: f.rounds,
         blockName: f.block.name,
+        repCountTiming: _firstTiming(f.item),
       ),
     );
     for (var i = 0; i < occ.length; i++) {
@@ -400,8 +447,11 @@ class SessionBuilder {
                 : _segmentRhythm(segment, dose);
             final work = workSeconds(dose, rhythm);
             final counted = rhythm.counted;
+            final timing = _timingFor(dose, rhythm);
             final reps = rhythm.selfPaced
                 ? dose.reps
+                : timing == RepCountTiming.beatStart
+                ? _countTarget(dose, rhythm)
                 : counted
                 ? (dose.mode == DoseMode.reps
                       ? dose.reps
@@ -436,6 +486,7 @@ class SessionBuilder {
               selfPaced: kind == PhaseKind.work && rhythm.selfPaced,
               holdSeconds: kind == PhaseKind.work ? rhythm.holdSeconds : null,
               voiceGuideSetExit: guidance,
+              repCountTiming: timing,
             );
             // An alternating pair (one count = one left + one right) moves
             // both sides inside every count: one work phase, no side switch.
@@ -489,6 +540,7 @@ class SessionBuilder {
                 rounds: o.rounds,
                 blockName: o.block.name,
                 afterGuidedSet: out.last.voiceGuideSetExit != null,
+                repCountTiming: _firstTiming(item),
               ),
             );
           }
@@ -524,6 +576,7 @@ class SessionBuilder {
             nextItem: n.item,
             doneExerciseId: o.item.exerciseId,
             afterGuidedSet: out.last.voiceGuideSetExit != null,
+            repCountTiming: _firstTiming(n.item),
           ),
         );
       }
@@ -547,6 +600,7 @@ class SessionBuilder {
     final item = occurrence.item;
     final rhythm = rhythmOf(item);
     final work = workSeconds(item, rhythm);
+    final timing = _timingFor(item, rhythm);
     for (final (sideIndex, side) in sides.indexed) {
       SessionPhase phase(
         PhaseKind kind,
@@ -570,7 +624,9 @@ class SessionBuilder {
         side: side,
         rhythm: kind == PhaseKind.rest ? null : rhythm,
         reps: kind == PhaseKind.work && rhythm.counted
-            ? item.reps ?? rhythm.defaultReps ?? 1
+            ? timing == RepCountTiming.beatStart
+                  ? _countTarget(item, rhythm)
+                  : item.reps ?? rhythm.defaultReps ?? 1
             : null,
         repSeconds: kind == PhaseKind.work && rhythm.counted
             ? rhythm.cycleFor()
@@ -578,6 +634,7 @@ class SessionBuilder {
         holdSeconds: kind == PhaseKind.work ? rhythm.holdSeconds : null,
         voiceGuideSetExit: exit,
         afterGuidedSet: afterSet,
+        repCountTiming: timing,
       );
       if (sideIndex > 0) {
         final authored = guideSideSwitchSecondsFor?.call(item.exerciseId);
@@ -618,11 +675,24 @@ class SessionBuilder {
   /// their estimate).
   /// Each side switch also adds [sideSwitchMarginSeconds] (or
   /// [sideSwitchMargin] when given for this call).
-  double planSeconds(TrainingPlan plan, {double? sideSwitchMargin}) {
+  double planSeconds(TrainingPlan plan, {double? sideSwitchMargin}) =>
+      _planSeconds(plan, sideSwitchMargin: sideSwitchMargin);
+
+  double _planSeconds(
+    TrainingPlan plan, {
+    double? sideSwitchMargin,
+    bool forPrep = false,
+  }) {
     var total = 0.0, switches = 0;
     for (final p in _phases(plan, sizePrep: false)) {
       if (p.kind == PhaseKind.prep) continue;
-      total += p.seconds;
+      // Preserve the prep sizing input even when work loses
+      // its lead-in. The added count-in silence comes from the same prep.
+      final rhythm = p.rhythm;
+      total +=
+          forPrep && p.startsRepsOnBeat && rhythm != null && !rhythm.derived
+          ? rhythm.sideSeconds(reps: p.reps, hold: p.holdSeconds, budget: 0)
+          : p.seconds;
       if (p.kind == PhaseKind.switchSide) switches++;
     }
     final margin = sideSwitchMargin ?? sideSwitchMarginSeconds;
@@ -763,7 +833,9 @@ class SessionEngine {
         !phase.selfPaced &&
         t + phaseEndTolerance >= _phaseStart + phase.seconds) {
       final waiting =
-          phase.kind == PhaseKind.switchSide && phase.afterGuidedSet;
+          phase.kind == PhaseKind.switchSide &&
+          phase.afterGuidedSet &&
+          phase.repCountTiming == RepCountTiming.legacy;
       if (waiting && waitForGuideSpeech) {
         _guideDelayedSwitch = phase;
         break;

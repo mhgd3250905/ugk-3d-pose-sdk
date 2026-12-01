@@ -97,15 +97,15 @@ void main() {
         prepSeconds: 0,
       ).phases(planOf([reps('a', 4)])).firstWhere((phase) => phase.isWork);
       final cues = script.cues(phase, planSeconds: phase.seconds);
-      expect(
-        cues.where((cue) => cue.priority == CuePriority.count),
-        hasLength(4),
-      );
+      final counts = cues.where((cue) => cue.priority == CuePriority.count);
+      expect(counts.map((cue) => cue.at), [0, 3, 6, 9]);
+      expect(counts.map((cue) => cue.clips), [
+        ['chime.start'],
+        ['chime.tick'],
+        ['chime.tick'],
+        ['chime.tick'],
+      ]);
       expect(cues.expand((cue) => cue.voiceClips), isEmpty);
-      expect(
-        cues.where((cue) => cue.clips.contains('chime.tick')),
-        hasLength(4),
-      );
     },
   );
 

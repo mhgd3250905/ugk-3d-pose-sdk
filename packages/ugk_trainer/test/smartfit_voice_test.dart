@@ -155,9 +155,10 @@ void main() {
     expect(said(bySkip: true), contains('p.rest'));
   });
 
-  test('repSeconds reps are counted on the beat end, like SmartFit', () {
+  test('legacy repSeconds retains SmartFit beat-end counting', () {
     final w = SessionBuilder(
       rhythms: rhythms,
+      repCountTiming: RepCountTiming.legacy,
     ).phases(planOf([reps('h-squat', 10)])).firstWhere((p) => p.isWork);
     expect(w.seconds, 40);
     final counts = script

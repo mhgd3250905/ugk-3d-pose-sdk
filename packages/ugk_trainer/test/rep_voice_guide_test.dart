@@ -210,7 +210,16 @@ void main() {
       );
       final guided = workCues.any((c) => keyPoint(id, c));
       var needsWorkCue = true;
-      if (kind == 'hold' && !guided) {
+      if (work.startsRepsOnBeat) {
+        final counts = workCues.where(
+          (c) => c.onBeat && c.priority == CuePriority.count,
+        );
+        expect(counts.map((c) => c.at), [
+          for (var k = 0; k < work.reps!; k++) k * work.repBeatSeconds,
+        ], reason: id);
+        needsWorkCue = hasRoomForBeatCoaching(script, work, workCues);
+        noOverlap(id, source, workCues);
+      } else if (kind == 'hold' && !guided) {
         // Short holds may only have room for the start call and countdown.
         final start = workCues.firstWhere(
           (c) => c.clips.contains('chime.start'),

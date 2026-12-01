@@ -49,7 +49,10 @@ void main() {
         ),
     },
   );
-  final builder = SessionBuilder(rhythms: rhythms);
+  final builder = SessionBuilder(
+    rhythms: rhythms,
+    repCountTiming: RepCountTiming.legacy,
+  );
 
   test(
     'SmartFit v3 and six actual projected drills retain source identity',

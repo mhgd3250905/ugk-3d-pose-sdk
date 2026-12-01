@@ -312,6 +312,7 @@ class TrainerPlayer extends StatefulWidget {
     this.onExitStarted,
     this.rhythms = const {},
     this.rhythmDefaults = const RhythmDefaults(),
+    this.repCountTiming = RepCountTiming.beatStart,
     this.showExtendRest = false,
     this.showCompleteTimedPhase = false,
     this.showSoundToggle = false,
@@ -413,6 +414,10 @@ class TrainerPlayer extends StatefulWidget {
   /// Rhythm by exercise id ([rhythmsFromCatalog]); missing: by dose.
   final Map<String, Rhythm> rhythms;
   final RhythmDefaults rhythmDefaults;
+
+  /// When the default session builder speaks rep numbers. A supplied
+  /// [sessionBuilder] controls its own timing.
+  final RepCountTiming repCountTiming;
 
   /// Optional shared controls; existing App layouts retain their defaults.
   final bool showExtendRest;
@@ -683,6 +688,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         SessionBuilder(
           rhythms: widget.rhythms,
           rhythmDefaults: widget.rhythmDefaults,
+          repCountTiming: widget.repCountTiming,
           known: (id) => widget.drillOf(id) != null,
           prepSeconds: widget.prepSeconds,
           transitionSeconds: widget.transitionSeconds,

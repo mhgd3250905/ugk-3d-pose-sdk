@@ -1,6 +1,6 @@
 // A custom count above 10 (user report 2026-11-06: set 15, from 11 on only
 // the chime played). Every count the voice source has recorded is said; a
-// count it lacks falls back to the tick chime; the last rep keeps 「最后一个」.
+// count it lacks falls back to the tick chime, including the final count.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ugk_coach/ugk_coach.dart';
 import 'package:ugk_trainer/engine.dart';
@@ -53,15 +53,14 @@ void main() {
   Iterable<String> numbers(List<List<String>> cues) =>
       cues.expand((c) => c).where((k) => k.startsWith('n.'));
 
-  test('15 reps: counts 11…14 are said, 15 is 「最后一个」', () {
+  test('15 reps: all available numbers are said through the final 15', () {
     final cues = countCues(
       Rhythm.fromJson(updown()),
       reps('x', 15),
       source(60),
     );
     expect(cues, hasLength(15));
-    expect(numbers(cues), [for (var k = 1; k <= 14; k++) 'n.$k']);
-    expect(cues.last, contains('p.last_rep'));
+    expect(numbers(cues), [for (var k = 1; k <= 15; k++) 'n.$k']);
     expect(cues.expand((c) => c), isNot(contains('chime.tick')));
   });
 
@@ -73,10 +72,7 @@ void main() {
     );
     expect(cues, hasLength(15));
     expect(numbers(cues), [for (var k = 1; k <= 10; k++) 'n.$k']);
-    for (var k = 11; k <= 14; k++) {
-      expect(cues[k - 1], contains('chime.tick'));
-    }
-    expect(cues.last, contains('p.last_rep'));
+    expect(cues.skip(10), everyElement(contains('chime.tick')));
   });
 
   test('alternating pairs count past 10 too', () {
@@ -89,8 +85,7 @@ void main() {
       source(60),
     );
     final said = numbers(cues).toList();
-    expect(said, [for (var k = 1; k <= 14; k++) 'n.$k']);
-    expect(cues.expand((c) => c), contains('p.last_rep'));
+    expect(said, [for (var k = 1; k <= 15; k++) 'n.$k']);
   });
 
   test('dose-paced reps (no catalog rhythm) count past 10', () {

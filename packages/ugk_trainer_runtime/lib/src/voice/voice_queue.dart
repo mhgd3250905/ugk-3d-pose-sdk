@@ -211,6 +211,12 @@ class VoiceQueue {
   bool _busy(double now) => _current != null && now < _current!.end - .02;
 
   void submit(VoiceCue cue, double now) {
+    if (cue.onBeat) {
+      _pending.clear();
+      _guidedPending.clear();
+      _completeGuided();
+      if (_speaking != null || _busy(now)) _cut(now);
+    }
     if (settings.chimes) {
       for (final c in cue.chimes) {
         if (lib.has(c, lang: lang)) {
@@ -223,6 +229,10 @@ class VoiceQueue {
     final clips = cue.voiceClips.where((c) => lib.has(c, lang: lang)).toList();
     if (clips.isEmpty) return;
     final trimmed = VoiceCue(cue.at, clips, cue.priority);
+    if (cue.onBeat) {
+      _start(trimmed, now, cue);
+      return;
+    }
     if (cue.queueWithoutCutting || _guidedIdle != null) {
       _guidedIdle ??= Completer<void>();
       _guidedPending.add((trimmed, cue));

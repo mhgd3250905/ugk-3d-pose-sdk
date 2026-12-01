@@ -8,7 +8,9 @@ extension _VoiceGuideScript on SessionScript {
         cue.clips,
         cue.priority,
         subtitle: cue.subtitle,
-        queueWithoutCutting: true,
+        queueWithoutCutting: !cue.onBeat,
+        atWorkEnd: cue.atWorkEnd,
+        onBeat: cue.onBeat,
       ),
   ];
 
@@ -40,6 +42,73 @@ extension _VoiceGuideScript on SessionScript {
     ];
   }
 
+  void _placeGuidedBeatCoaching(
+    _Timeline timeline,
+    SessionPhase phase,
+    String id,
+    PoseHubVoiceGuide guide,
+  ) {
+    final beat = phase.repBeatSeconds;
+    final count = phase.reps!;
+    void line(PoseHubVoiceGuideCue cue, double at, double end) {
+      final clips = _guideLine(id, cue);
+      if (clips.isEmpty) return;
+      timeline.place(
+        [clips],
+        CuePriority.coach,
+        from: at,
+        until: end,
+        gapAfter: repGapAfter,
+        subtitle: cue.key == null
+            ? source.line(clips.first, lang: lang) ??
+                  (lang == 'zh' ? cue.zh : cue.en)
+            : null,
+      );
+    }
+
+    for (var rep = 1; rep <= count; rep++) {
+      final start = (rep - 1) * beat;
+      final end = rep * beat;
+      if (rep > 1) {
+        final last =
+            rep == count &&
+            guide.reminders.any((cue) => cue.key == 'p.last_rep');
+        for (final cue in guide.reminders) {
+          if (last
+              ? cue.key == 'p.last_rep'
+              : cue.afterRep == rep - 1 && cue.key != 'p.last_rep') {
+            line(cue, start, end);
+          }
+        }
+      }
+      if (guide.phaseCues == PoseHubVoiceGuidePhaseCues.steps) {
+        for (final cue in guide.steps) {
+          line(cue, start + cue.at!, end);
+        }
+      } else if (rep <= 2) {
+        var at = start;
+        for (final part in phase.rhythm!.phasesFor(hold: phase.holdSeconds)) {
+          final clipId = part.guideCue ?? part.cueFor(rep);
+          if (clipId != null && clipId.startsWith('phase.')) {
+            final clip = source.voiceGuideClipKey(id, clipId, lang: lang);
+            if (clip != null) {
+              timeline.place(
+                [
+                  [clip],
+                ],
+                CuePriority.coach,
+                from: at + part.cueAt,
+                until: end,
+                gapAfter: repGapAfter,
+              );
+            }
+          }
+          at += part.seconds;
+        }
+      }
+    }
+  }
+
   List<VoiceCue>? _guidedWork(SessionPhase phase) {
     final id = phase.exerciseId;
     if (id == null || phase.selfPaced) return null;
@@ -54,6 +123,7 @@ extension _VoiceGuideScript on SessionScript {
       CuePriority priority, {
       bool boundary = false,
       String? subtitle,
+      bool onBeat = false,
     }) {
       if (clips.isEmpty) return;
       cues.add(
@@ -62,8 +132,9 @@ extension _VoiceGuideScript on SessionScript {
           clips,
           priority,
           subtitle: subtitle,
-          queueWithoutCutting: true,
+          queueWithoutCutting: !onBeat,
           atWorkEnd: boundary,
+          onBeat: onBeat,
         ),
       );
     }
@@ -99,6 +170,8 @@ extension _VoiceGuideScript on SessionScript {
           add(at, ['chime.tick', ..._guideCommon('n.$k')], CuePriority.count);
         }
       }
+    } else if (phase.startsRepsOnBeat) {
+      cues.addAll(_beatStartWork(phase, guide: guide));
     } else {
       final rhythm = phase.rhythm!;
       final plan = rhythm.repPlan(
@@ -181,6 +254,7 @@ extension _VoiceGuideScript on SessionScript {
       ],
       CuePriority.call,
       boundary: true,
+      onBeat: phase.startsRepsOnBeat,
     );
     // Preserve insertion order for coincident events. The queue can put a
     // count first without cutting the line already on the audio channel.

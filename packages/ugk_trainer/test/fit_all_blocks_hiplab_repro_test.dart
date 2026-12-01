@@ -42,11 +42,17 @@ double _seconds(Iterable<SessionPhase> phases) =>
 
 ({double total, double visited, double voiceExtension, int occurrences})
 _native(TrainingPlan plan, Map<String, Rhythm> rhythms, SessionScript script) {
-  final plain = SessionBuilder(rhythms: rhythms, prepSeconds: 15);
+  // Replay the lead-inclusive timing used by the captured HipLab build.
+  final plain = SessionBuilder(
+    rhythms: rhythms,
+    prepSeconds: 15,
+    repCountTiming: RepCountTiming.legacy,
+  );
   final native = SessionBuilder(
     rhythms: rhythms,
     prepSeconds: 15,
     switchSecondsFor: script.switchSecondsFor,
+    repCountTiming: RepCountTiming.legacy,
   );
   final phases = native.phases(plan);
   final total = _seconds(phases);

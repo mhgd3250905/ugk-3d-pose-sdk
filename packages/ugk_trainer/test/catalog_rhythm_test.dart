@@ -75,7 +75,10 @@ void main() {
     expect(spokenCounts, [
       for (var n = 1; n <= 12; n++) ['assets/packs/_common/voice/zh/n.$n.m4a'],
     ]);
-    expect(counts.first.start, closeTo(4 - .45, 1e-9));
+    expect(counts.map((line) => line.start), [
+      for (var n = 0; n < 12; n++) n * 4,
+    ]);
+    expect(work.seconds, 48);
   });
 
   test('catalog repSeconds with a time dose becomes a timed hold', () {

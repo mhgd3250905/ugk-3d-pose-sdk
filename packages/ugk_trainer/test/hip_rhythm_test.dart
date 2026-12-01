@@ -16,6 +16,7 @@ void main() {
   SessionPhase work(PlanItem item) => SessionBuilder(
     rhythms: kits,
     switchSecondsFor: zh.switchSecondsFor,
+    repCountTiming: RepCountTiming.legacy,
   ).phases(planOf([item])).firstWhere((p) => p.isWork);
 
   group('Rhythm', () {
@@ -85,7 +86,7 @@ void main() {
     });
   });
 
-  group('rhythm counting (HipLab _repCues)', () {
+  group('legacy rhythm counting (HipLab _repCues)', () {
     test('rep_updown: 开始, each count with the go word, the back word, the '
         'last rep in full', () {
       final w = work(reps('h-squat', 8));
@@ -152,6 +153,7 @@ void main() {
             final b = SessionBuilder(
               rhythms: kits,
               switchSecondsFor: s.switchSecondsFor,
+              repCountTiming: RepCountTiming.legacy,
             );
             final sw = b
                 .phases(planOf([item]))

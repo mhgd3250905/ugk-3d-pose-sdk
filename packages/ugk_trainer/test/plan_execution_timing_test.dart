@@ -135,7 +135,7 @@ void main() {
       }
       expect(timing.containsManualCounting, isFalse);
       expect(timeline.first.seconds, 15);
-      expect(timeline.firstWhere((phase) => phase.isWork).seconds, 25);
+      expect(timeline.firstWhere((phase) => phase.isWork).seconds, 24);
       expect(
         timeline.where((phase) => phase.kind == PhaseKind.switchSide),
         everyElement(

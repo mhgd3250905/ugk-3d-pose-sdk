@@ -277,7 +277,7 @@ void main() {
   });
 
   test('all 249 r2-v3 actions: name + primaryCue before the move (first and '
-      'next), a key point while it runs; pending ones use the fallback', () {
+      'next), a key point when it fits; pending ones use the fallback', () {
     final source = LayeredVoiceSource(
       primary: local,
       catalog: index,
@@ -381,7 +381,9 @@ void main() {
       final ok = [
         introduced(prepCues),
         introduced(restCues),
-        coached(workCues),
+        coached(workCues) ||
+            (work.startsRepsOnBeat &&
+                !hasRoomForBeatCoaching(script, work, workCues)),
         welcome,
         !restCues.any((c) => c.clips.contains('p.welcome')),
       ];

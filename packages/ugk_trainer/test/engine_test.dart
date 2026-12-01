@@ -331,17 +331,16 @@ void main() {
       final w10 = ph10[1], w5 = ph5[1];
       expect(w10.holdSeconds, 10);
       expect(w5.holdSeconds, 5);
-      // lead 1 + 3 × (1.25 + hold + .65 + .45), ceiled.
-      expect(w10.seconds, (1 + 3 * (1.25 + 10 + .65 + .45) - 1e-9).ceil());
-      expect(w5.seconds, (1 + 3 * (1.25 + 5 + .65 + .45) - 1e-9).ceil());
-      final plan = sumo.repPlan(reps: 3, hold: 10, seconds: w10.seconds);
-      expect(plan.phases.firstWhere((p) => p.id == 'hold').seconds, 10);
+      // Three complete movement cycles at the authored pace.
+      expect(w10.seconds, closeTo(3 * (1.25 + 10 + .65 + .45), 1e-9));
+      expect(w5.seconds, closeTo(3 * (1.25 + 5 + .65 + .45), 1e-9));
     });
 
-    test('a hold of 6 s or more counts 3-2-1 inside every rep', () {
+    test('legacy timing counts 3-2-1 inside holds of at least 6 s', () {
       final script = SessionScript(source: hipSource());
       final w = SessionBuilder(
         rhythms: kits,
+        repCountTiming: RepCountTiming.legacy,
       ).phases(planOf([reps('h-sumo-pry', 3)]))[1];
       final cues = script.cues(w, planSeconds: 60);
       final threes = cues.where((c) => c.clips.contains('n.3')).length;
@@ -352,6 +351,7 @@ void main() {
       expect(cues.where((c) => c.clips.contains('p.last_rep')), hasLength(1));
       final w5 = SessionBuilder(
         rhythms: {...kits, 'h-sumo-pry': sumo.withHold(5)},
+        repCountTiming: RepCountTiming.legacy,
       ).phases(planOf([reps('h-sumo-pry', 3)]))[1];
       final short = script.cues(w5, planSeconds: 60);
       expect(

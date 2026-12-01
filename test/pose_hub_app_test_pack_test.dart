@@ -129,6 +129,23 @@ void main() {
     }
   });
 
+  test('repetition-start guides are read from action metadata', () {
+    final json = fresh();
+    _action(json)['voiceGuide'] = {
+      'format': PoseHubVoiceGuide.format,
+      'status': 'ready',
+      'mode': 'reps',
+      'repSeconds': 7,
+      'phaseCues': 'first-2-reps',
+      'count': {'key': 'n.{rep}', 'at': 'rep-start'},
+    };
+
+    final guide = PoseHubAppTestCatalog.fromJson(
+      json,
+    ).allActions.first.voiceGuide;
+    expect(guide?.countKey, 'n.{rep}');
+  });
+
   test('steps and repetition-end reminders are parsed for a ready guide', () {
     final guide = PoseHubVoiceGuide.tryParse({
       'format': PoseHubVoiceGuide.format,

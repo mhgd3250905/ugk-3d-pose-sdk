@@ -817,7 +817,7 @@ class _V1DiscomfortButtonState extends State<_V1DiscomfortButton> {
 
 extension _TrainerPlayerV1Stage on _TrainerPlayerState {
   Widget _stageV1(SessionPhase phase, TrainerDrill? drill, int manual) {
-    final seconds = _engine.secondsLeft(_t);
+    final countIn = _countdownValue(phase, _t);
     final lastKind = _engine.visits.lastOrNull?.phase.kind;
     final starting = phase.isWork && lastKind == PhaseKind.prep;
     Widget? media;
@@ -931,10 +931,10 @@ extension _TrainerPlayerV1Stage on _TrainerPlayerState {
                     playback: _mediaPlaybackHandle,
                     child: media,
                   ),
-                if (starting || (phase.kind == PhaseKind.prep && seconds <= 3))
+                if (starting || (phase.kind == PhaseKind.prep && countIn <= 3))
                   TrainerV1PrepMark(
                     key: const ValueKey('player-v1-prep-mark'),
-                    label: starting ? _s.playerStart : '$seconds',
+                    label: starting ? _s.playerStart : '$countIn',
                     theme: _th,
                     starting: starting,
                   ),

@@ -1441,14 +1441,25 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     });
   }
 
-  /// The big number in the ring: the rep, the self-paced target or the
-  /// seconds left.
+  bool _usesBeatCountIn(SessionPhase p) =>
+      p.repCountTiming == RepCountTiming.beatStart &&
+      p.seconds > 0 &&
+      (p.kind == PhaseKind.prep || p.kind == PhaseKind.switchSide);
+
+  int _countdownValue(SessionPhase p, double t) {
+    if (!_usesBeatCountIn(p)) return _engine.secondsLeft(t);
+    // The first rep supplies the final "1" of the count-in at the handoff.
+    return (_engine.remainingIn(t) - SessionEngine.phaseEndTolerance).ceil() +
+        1;
+  }
+
+  /// The big number in the ring follows the current phase's clock.
   String _counterValue(SessionPhase p, double t) {
     if (_exitingEarly) return _earlyExitFrame!.counter;
     if (p.isWork && p.selfPaced) return '${p.reps ?? ''}';
     final rep = p.repAt(_engine.elapsedIn(t));
     if (rep != null) return '$rep';
-    return '${_engine.secondsLeft(t)}';
+    return '${_countdownValue(p, t)}';
   }
 
   void _onInterruption(AudioInterruption e) {
@@ -3514,10 +3525,8 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     );
   }
 
-  /// The number above the button: seconds left for timed moves, prep, rest
-  /// and side switches (the last three seconds of a timed move take the
-  /// accent and breathe); the rep on the clock with `/ 12 次` for counted
-  /// sets; the dose alone for self-paced sets. Screen readers get the same
+  /// The number above the button: the count-in, seconds left, the current
+  /// rep with `/ 12 次`, or the self-paced dose. Screen readers get the same
   /// reading as one label.
   Widget _digits(SessionPhase p, double t, {bool template = false}) {
     final counted = p.countedOnClock;
@@ -3553,22 +3562,30 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         left <= 3 &&
         !_paused;
     final value = _v1FinalPhase == null ? _counterValue(p, t) : '0';
+    final beatCountIn = _usesBeatCountIn(p);
     final unit = counted
         ? _s.repsCaption(p.reps!)
         : working
         ? _s.secondsCaption
+        : beatCountIn
+        ? null
         : _s.startsInCaption;
+    final spokenBoundary =
+        (beatCountIn && (value == '3' || value == '2')) ||
+        (p.startsRepsOnBeat && value == '1');
     final pulse =
         (working || _isPlayerV1Rest(p)) && !_paused && left >= 1 && left <= 3;
     return Semantics(
-      label: '$value $unit',
+      // Mount the new numeral immediately at the voice boundary.
+      key: spokenBoundary ? ValueKey((_engine.generation, value)) : null,
+      label: unit == null ? value : '$value $unit',
       excludeSemantics: true,
       child: template
           ? TrainerV1PhaseCountdown(
               phase: _engine.generation,
               theme: _th,
               value: value,
-              unit: unit,
+              unit: unit ?? '',
               numberKey: const ValueKey('counter'),
               restPulse: pulse,
               dim: _paused,

@@ -335,6 +335,84 @@ void main() {
     expect(runner.engine.visits.last.exit, PhaseExit.completed);
   });
 
+  for (final phase in [PhaseKind.prep, PhaseKind.switchSide]) {
+    testWidgets('${phase.name} shows 3, 2, 1 on the frame each is spoken', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final isSwitch = phase == PhaseKind.switchSide;
+      final voice = _Voice(isSwitch ? _guide(eachSide: true) : null);
+      final output = RecordingOutput();
+      final plan = planOf([reps(_move, 2, perSide: isSwitch)]);
+      final rhythms = {_move: _rhythm};
+      final builder = SessionBuilder(
+        rhythms: rhythms,
+        prepSeconds: isSwitch ? 0 : 10,
+        voiceGuideFor: voice.voiceGuide,
+      );
+      final phases = builder.phases(plan);
+      final countIn = phases.singleWhere((p) => p.kind == phase);
+      final dock = find.byKey(const ValueKey('counter'));
+      final mark = find.byKey(const ValueKey('player-v1-prep-digit'));
+
+      List<String> spokenNumbers() => [
+        for (final line in output.spoken)
+          for (final key in line)
+            if (key.startsWith('n.')) key,
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TrainerPlayer(
+            plan: plan,
+            sessionBuilder: builder,
+            drillOf: (id) => TrainerDrill(id: id, name: 'Move $id'),
+            strings: TrainerStrings.zh(),
+            theme: TrainerTheme.playerV1,
+            keepAlive: false,
+            voice: TrainerVoice(source: voice, output: output),
+            mediaBuilder: (_, _) => const SizedBox.expand(),
+            onFinished: (_) async {},
+          ),
+        ),
+      );
+      await tester.pump();
+      if (isSwitch) {
+        final firstSide = phases.firstWhere((p) => p.isWork);
+        await tester.pump(
+          Duration(milliseconds: (firstSide.seconds * 1000).round()),
+        );
+        output.spoken.clear();
+      }
+
+      await tester.pump(
+        Duration(milliseconds: ((countIn.seconds - 2) * 1000).round() - 1),
+      );
+      expect(spokenNumbers(), isEmpty);
+      expect(
+        tester
+            .widget<TrainerV1PhaseCountdown>(
+              find.byType(TrainerV1PhaseCountdown),
+            )
+            .value,
+        '4',
+      );
+      expect(mark, findsNothing);
+
+      for (final number in [3, 2, 1]) {
+        await tester.pump(Duration(milliseconds: number == 3 ? 1 : 1000));
+        expect(tester.widget<Text>(dock).data, '$number');
+        expect(spokenNumbers(), [for (var n = 3; n >= number; n--) 'n.$n']);
+        if (!isSwitch && number > 1) {
+          expect(tester.widget<Text>(mark).data, '$number');
+        }
+      }
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets(
     'voice, visible count, and ring hold the same beat across pause',
     (tester) async {

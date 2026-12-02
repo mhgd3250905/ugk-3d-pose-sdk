@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ugk_coach/ugk_coach.dart' show PoseHubAppTestCatalog;
 import 'package:ugk_trainer/engine.dart';
 import 'package:ugk_trainer/ugk_trainer.dart' show PoseHubActionLibrary;
 
@@ -155,38 +156,32 @@ void main() {
     }
   });
 
-  test('all built-in actions introduce the first set and guide it '
+  test('all built-in trainable actions introduce the first set and guide it '
       'when a full key point fits', () {
     final catalog =
         jsonDecode(File(_catalog).readAsStringSync()) as Map<String, dynamic>;
-    final actions = [
-      for (final a in catalog['actions'] as List)
-        Map<String, dynamic>.from(a as Map),
-    ];
+    final parsed = PoseHubAppTestCatalog.fromJson(catalog);
+    expect(parsed.allActions, hasLength(catalog['totalCount'] as int));
+    final actions = parsed.allActions.where((a) => a.availableForTraining);
     expect(actions, isNotEmpty);
-    expect(actions, hasLength(catalog['totalCount'] as int));
     final source = DrillPackVoiceSource.fromPacks(
       common: common,
-      packs: {
-        for (final a in actions) a['id'] as String: _packFor(a['id'] as String),
-      },
+      packs: {for (final action in actions) action.id: _packFor(action.id)},
     );
     final script = SessionScript(source: source);
     final kinds = <String, int>{};
     final failures = <String>[];
-    for (final a in actions) {
-      final id = a['id'] as String;
-      final execution = Map<String, dynamic>.from(
-        (a['rhythm'] as Map)['execution'] as Map,
-      );
+    for (final action in actions) {
+      final id = action.id;
+      final execution = action.executionRhythm!;
       final kind = execution['kind'] as String;
       kinds[kind] = (kinds[kind] ?? 0) + 1;
       final rhythm = Rhythm.fromJson(
         execution,
         startingSide: execution['startingSide'] as String?,
       );
-      final dose = Map<String, dynamic>.from(a['defaultDose'] as Map);
-      final perSide = a['unilateral'] == true;
+      final dose = action.raw['defaultDose']! as Map<String, Object?>;
+      final perSide = action.raw['unilateral'] == true;
       final item = dose['mode'] == 'reps'
           ? reps(id, dose['reps'] as int, perSide: perSide)
           : timed(

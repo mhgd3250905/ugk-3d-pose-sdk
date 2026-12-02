@@ -53,21 +53,23 @@ void main() {
     );
   });
 
-  test('every bundled execution parses', () {
-    // Integrity only: whatever pack is bundled, each execution must parse.
+  test('every bundled trainable action has a valid execution rhythm', () {
     final file = File(
       '${PoseHubActionLibrary.assetRoot.replaceFirst('packages/ugk_trainer/', '../ugk_trainer/')}catalog.json',
     );
-    final rows =
-        (jsonDecode(file.readAsStringSync()) as Map)['actions'] as List;
-    var parsed = 0;
-    for (final row in rows) {
-      final execution = ((row as Map)['rhythm'] as Map?)?['execution'];
-      if (execution is! Map) continue;
-      Rhythm.fromJson(Map<String, dynamic>.from(execution));
-      parsed++;
+    final catalog = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    final rows = (catalog['actions']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    final trainable = rows.where((row) => row['availableForTraining'] == true);
+    expect(trainable, isNotEmpty);
+    for (final row in trainable) {
+      final execution = (row['rhythm'] as Map<String, Object?>?)?['execution'];
+      expect(
+        () => Rhythm.fromJson(execution! as Map<String, Object?>),
+        returnsNormally,
+        reason: row['id']! as String,
+      );
     }
-    expect(parsed, rows.length);
   });
 
   test('r2-v2 execution with repUnit left+right is an alternating pair', () {

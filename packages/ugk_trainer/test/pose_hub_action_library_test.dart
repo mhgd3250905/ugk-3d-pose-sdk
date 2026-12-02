@@ -106,14 +106,15 @@ void main() {
     },
   );
 
-  test('bundled r2-v29 catalogue loads all 295 training actions', () {
-    expect(catalog.raw['pack'], 'r2-v29');
-    expect(catalog.allActions, hasLength(295));
+  test('bundled r2-v40 catalogue has 300 entries and 299 training actions', () {
+    expect(catalog.raw['pack'], 'r2-v40');
+    expect(catalog.allActions, hasLength(300));
+    expect(catalog.semanticCompleteActions, hasLength(299));
     expect(
-      catalog.semanticCompleteActions,
-      hasLength(catalog.allActions.length),
+      catalog.allActions.where((a) => a.availableForTraining),
+      hasLength(299),
     );
-    expect(catalog.pendingActions, isEmpty);
+    expect(catalog.pendingActions.map((a) => a.id), ['breaking-airflare']);
     expect(
       catalog.allActions.map((a) => a.id).toSet(),
       hasLength(catalog.allActions.length),
@@ -128,14 +129,16 @@ void main() {
         expect(file.bytes, greaterThan(0));
       }
     }
-    expect(catalog.toAiCatalog().drills, hasLength(catalog.allActions.length));
+    final ai = catalog.toAiCatalog();
+    expect(ai.drills, hasLength(catalog.semanticCompleteActions.length));
+    expect(ai['breaking-airflare'], isNull);
   });
 
-  test('AI catalog delivers each action pack execution rhythm', () {
+  test('AI catalog delivers every trainable execution rhythm', () {
     final ai = catalog.toAiCatalog();
     final rhythms = engine.rhythmsFromCatalog(ai);
-    expect(rhythms, hasLength(catalog.allActions.length));
-    for (final action in catalog.allActions) {
+    final trainable = catalog.allActions.where((a) => a.availableForTraining);
+    for (final action in trainable) {
       final execution =
           (action.raw['rhythm']! as Map<String, Object?>)['execution']!
               as Map<String, Object?>;
@@ -196,7 +199,10 @@ void main() {
         loaded.semanticCompleteActions,
         hasLength(catalog.semanticCompleteActions.length),
       );
-      expect(loaded.pendingActions, isEmpty);
+      expect(
+        loaded.pendingActions.map((a) => a.id),
+        orderedEquals(catalog.pendingActions.map((a) => a.id)),
+      );
       expect(loaded.toAiCatalog().length, catalog.toAiCatalog().length);
       expect(
         (loaded.raw['mediaDistribution']! as Map<String, Object?>)['version'],

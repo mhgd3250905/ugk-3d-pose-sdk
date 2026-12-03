@@ -15,12 +15,17 @@ extension _VoiceGuideScript on SessionScript {
       ),
   ];
 
-  void _placeGuideBefore(_Timeline timeline, String exerciseId) {
+  void _placeGuideBefore(
+    _Timeline timeline,
+    String exerciseId, {
+    bool counted = false,
+  }) {
     final before = source.voiceGuide(exerciseId)?.before;
     if (before == null || before.isEmpty) return;
     final clips = [
       for (final key in before)
-        if (key != 'p.last_rep') ..._guideCommon(key),
+        if (key != 'p.last_rep' && (!counted || key != 'p.go'))
+          ..._guideCommon(key),
     ];
     if (clips.isNotEmpty) timeline.place([clips], CuePriority.call);
   }
@@ -55,7 +60,8 @@ extension _VoiceGuideScript on SessionScript {
     final beat = phase.repBeatSeconds;
     final count = phase.reps!;
     void line(PoseHubVoiceGuideCue cue, double at, double end) {
-      if (cue.key == 'p.last_rep' ||
+      if (cue.key == 'p.go' ||
+          cue.key == 'p.last_rep' ||
           cue.key == 'p.last_set' ||
           cue.clipId == 'p.last_rep' ||
           cue.clipId == 'p.last_set') {
@@ -249,7 +255,10 @@ extension _VoiceGuideScript on SessionScript {
         ? authoredRest
         : math.max(
             authoredRest,
-            phase.set + 1 == phase.sets && after.contains('p.last_set') ? 6 : 3,
+            SessionBuilder.minimumCountedLeadInSeconds.toInt() +
+                (phase.set + 1 == phase.sets && after.contains('p.last_set')
+                    ? 3
+                    : 0),
           );
     final sameExerciseRest =
         exit == VoiceGuideSetExit.moreSets ||
@@ -257,7 +266,7 @@ extension _VoiceGuideScript on SessionScript {
     final afterClips = [
       for (final key in after)
         if (!phase.startsRepsOnBeat ||
-            (key != 'p.last_rep' && key != 'p.last_set'))
+            (key != 'p.go' && key != 'p.last_rep' && key != 'p.last_set'))
           ..._guideCommon(
             sameExerciseRest && key.startsWith('sec.') && rest != null
                 ? 'sec.$rest'

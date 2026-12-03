@@ -53,16 +53,16 @@ void main() {
   Iterable<String> numbers(List<List<String>> cues) =>
       cues.expand((c) => c).where((k) => k.startsWith('n.'));
 
-  test('15 reps: numbers continue between go and the last-rep call', () {
+  test('15 reps: every recorded number keeps its own beat', () {
     final cues = countCues(
       Rhythm.fromJson(updown()),
       reps('x', 15),
       source(60),
     );
     expect(cues, hasLength(15));
-    expect(cues.first, ['chime.start', 'p.go']);
-    expect(numbers(cues), [for (var k = 2; k < 15; k++) 'n.$k']);
-    expect(cues.last, ['p.last_rep']);
+    expect(cues.first, ['chime.start', 'n.1']);
+    expect(numbers(cues), [for (var k = 1; k <= 15; k++) 'n.$k']);
+    expect(cues.last, ['n.15']);
     expect(cues.expand((c) => c), isNot(contains('chime.tick')));
   });
 
@@ -73,9 +73,9 @@ void main() {
       source(10),
     );
     expect(cues, hasLength(15));
-    expect(numbers(cues), [for (var k = 2; k <= 10; k++) 'n.$k']);
+    expect(numbers(cues), [for (var k = 1; k <= 10; k++) 'n.$k']);
     expect(cues.skip(10).take(4), everyElement(contains('chime.tick')));
-    expect(cues.last, ['p.last_rep']);
+    expect(cues.last, ['chime.tick']);
   });
 
   test('alternating pairs count past 10 too', () {
@@ -88,8 +88,8 @@ void main() {
       source(60),
     );
     final said = numbers(cues).toList();
-    expect(said, [for (var k = 2; k < 15; k++) 'n.$k']);
-    expect(cues.last, ['p.last_rep']);
+    expect(said, [for (var k = 1; k <= 15; k++) 'n.$k']);
+    expect(cues.last, ['n.15']);
   });
 
   test('dose-paced reps (no catalog rhythm) count past 10', () {

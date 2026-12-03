@@ -344,9 +344,14 @@ void _regressions(VoiceOutput Function() make) {
           _heard(output).where((clips) => clips.contains(go)).length;
       await _tap(tester, 'skip'); // → the countdown before w-dead-bug
       expect(firstCounts(), 0);
-      await tester.pump(const Duration(seconds: 3));
-      expect(firstCounts(), 1);
-      await tester.pump(const Duration(milliseconds: 50));
+      final goDuration = smartSource().seconds('p.go', lang: 'zh');
+      final goAt =
+          SessionBuilder.minimumCountedLeadInSeconds -
+          goDuration -
+          VoiceCue.onBeatStartTolerance;
+      await tester.pump(Duration(milliseconds: (goAt * 1000).ceil() + 50));
+      expect(firstCounts(), 1, reason: '${_heard(output)} at $goAt');
+      await tester.pump(Duration(milliseconds: ((4 - goAt) * 1000).ceil()));
       await _tap(tester, 'skip'); // → h-couch-stretch, merged
       await tester.pump(const Duration(milliseconds: 50));
       await _tap(tester, 'prev'); // restart w-dead-bug after the burst settles

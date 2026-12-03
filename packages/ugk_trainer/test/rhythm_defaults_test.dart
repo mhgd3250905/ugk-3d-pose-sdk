@@ -42,10 +42,10 @@ void main() {
     final counts = cues.where((c) => c.priority == CuePriority.count);
     expect(counts.map((c) => c.at), [0, 3, 6, 9]);
     expect(counts.map((c) => c.clips), [
-      ['chime.start', 'p.go'],
+      ['chime.start', 'n.1'],
       ['n.2'],
       ['n.3'],
-      ['chime.tick'],
+      ['n.4'],
     ]);
   });
 

@@ -9,6 +9,17 @@ const _move = 'rep-move';
 const _prep = 10.0;
 const _cycle = 3.25;
 const _reps = 3;
+const _goLead = .4 + VoiceCue.onBeatStartTolerance;
+const _lastLead = .8 + VoiceCue.onBeatStartTolerance;
+
+void _expectCountIn(SessionRunner runner, double start) {
+  final goAt = start - _goLead;
+  for (var number = 3; number >= 1; number--) {
+    final at = goAt - number;
+    expect(_beats(runner.update(at)), [(at, 'n.$number')]);
+  }
+  expect(_beats(runner.update(goAt)), [(goAt, 'p.go')]);
+}
 
 final _rhythm = Rhythm.fromJson({
   'kind': 'rep_updown',
@@ -153,23 +164,18 @@ void main() {
           runner.cues.expand((cue) => cue.clips),
           isNot(contains('guide.long_intro')),
         );
-        expect(_numbers(runner.update(_prep - 3)), [(_prep - 3, 'n.3')]);
-        expect(_numbers(runner.update(_prep - 2)), [(_prep - 2, 'n.2')]);
-        expect(_numbers(runner.update(_prep - 1)), [(_prep - 1, 'n.1')]);
+        _expectCountIn(runner, _prep);
 
         for (var i = 0; i < _reps; i++) {
           final at = _prep + i * _cycle;
-          final number = ['p.go', 'n.2', 'p.last_rep'][i];
+          final number = 'n.${i + 1}';
           final fired = runner.update(at);
           expect(_beats(fired), [(at, number)]);
-          expect(
-            fired
-                .singleWhere((f) => f.cue.voiceClips.contains(number))
-                .cue
-                .onBeat,
-            isTrue,
-          );
           expect(engine.phase.repAt(engine.elapsedIn(at)), i + 1);
+          if (i == _reps - 2) {
+            final reminder = at + _cycle - _lastLead;
+            expect(_beats(runner.update(reminder)), [(reminder, 'p.last_rep')]);
+          }
           expect(_beats(runner.update(at + _cycle - .001)), isEmpty);
           expect(
             engine.phase.repAt(engine.elapsedIn(at + _cycle - .001)),
@@ -183,7 +189,7 @@ void main() {
                 .where((cue) => cue.clips.contains('p.last_rep'))
                 .single
                 .at,
-            2 * _cycle,
+            closeTo(2 * _cycle - _lastLead, 1e-9),
           );
           final guidance = runner.cues.where(
             (c) => c.clips.contains('guide.step'),
@@ -199,30 +205,23 @@ void main() {
         expect(engine.visits.last.seconds, _reps * _cycle);
 
         final secondStart = workEnd + 5;
-        expect(_numbers(runner.update(secondStart - 3)), [
-          (secondStart - 3, 'n.3'),
-        ]);
-        expect(_numbers(runner.update(secondStart - 2)), [
-          (secondStart - 2, 'n.2'),
-        ]);
-        expect(_numbers(runner.update(secondStart - 1)), [
-          (secondStart - 1, 'n.1'),
-        ]);
-        expect(_beats(runner.update(secondStart)), [(secondStart, 'p.go')]);
+        _expectCountIn(runner, secondStart);
+        expect(_beats(runner.update(secondStart)), [(secondStart, 'n.1')]);
         expect(engine.phase.set, 2);
       },
     );
   }
 
-  test('guided side switch counts in and starts the new side on time', () {
+  test('guided side switch restarts the count after a complete start cue', () {
     final runner = _runner([
       reps(_move, 2, perSide: true),
     ], voice: _Voice(_guide(eachSide: true)));
     final engine = runner.engine;
-    expect(_beats(runner.update(_prep)), [(_prep, 'p.go')]);
+    _expectCountIn(runner, _prep);
+    expect(_beats(runner.update(_prep)), [(_prep, 'n.1')]);
     expect(engine.phase.side, Side.right);
     final second = _prep + _cycle;
-    expect(_beats(runner.update(second)), [(second, 'p.last_rep')]);
+    expect(_beats(runner.update(second)), [(second, 'n.2')]);
 
     final switchStart = _prep + 2 * _cycle;
     final sideDone = runner.update(switchStart);
@@ -231,11 +230,9 @@ void main() {
     expect(sideDone.expand((f) => f.cue.clips), contains('p.switch_left'));
 
     final leftStart = switchStart + engine.phase.seconds;
-    expect(_numbers(runner.update(leftStart - 3)), [(leftStart - 3, 'n.3')]);
-    expect(_numbers(runner.update(leftStart - 2)), [(leftStart - 2, 'n.2')]);
-    expect(_numbers(runner.update(leftStart - 1)), [(leftStart - 1, 'n.1')]);
+    _expectCountIn(runner, leftStart);
     expect(_beats(runner.update(leftStart, waitForGuideSpeech: true)), [
-      (leftStart, 'p.go'),
+      (leftStart, 'n.1'),
     ]);
     expect(engine.phase.side, Side.left);
     expect(engine.phaseStart, leftStart);
@@ -260,10 +257,13 @@ void main() {
     );
     final engine = runner.engine;
     expect(engine.phases.where((p) => p.kind == PhaseKind.switchSide), isEmpty);
-    expect(_beats(runner.update(_prep)), [(_prep, 'p.go')]);
+    _expectCountIn(runner, _prep);
+    expect(_beats(runner.update(_prep)), [(_prep, 'n.1')]);
     expect(_numbers(runner.update(_prep + 3)), isEmpty);
     expect(engine.phase.repAt(3), 1);
-    expect(_beats(runner.update(_prep + 6)), [(_prep + 6, 'p.last_rep')]);
+    final reminder = _prep + 6 - _lastLead;
+    expect(_beats(runner.update(reminder)), [(reminder, 'p.last_rep')]);
+    expect(_beats(runner.update(_prep + 6)), [(_prep + 6, 'n.2')]);
     expect(_numbers(runner.update(_prep + 9)), isEmpty);
     expect(_beats(runner.update(_prep + 12)), isEmpty);
     expect(engine.done, isTrue);
@@ -271,83 +271,122 @@ void main() {
   });
 
   for (final lang in ['zh', 'en']) {
-    test('$lang 1, 8 and 20 reps say only their scheduled beat cues', () {
-      for (final count in [1, 8, 20]) {
+    for (final count in [1, 5, 8, 20]) {
+      test('$lang $count reps finish Go before the first numeric beat', () {
         final runner = _runner(
           [reps(_move, count)],
           voice: _Voice(_guide()),
           rhythms: {_move: Rhythm.fromRepSeconds(2)},
           lang: lang,
-          prepSeconds: 3,
+          prepSeconds: 4,
         );
-        final timeline = [
-          for (var at = 0; at <= 3 + 2 * count; at++)
-            ..._beats(runner.update(at.toDouble())),
-        ];
-        expect(timeline, [
-          (0.0, 'n.3'),
-          (1.0, 'n.2'),
-          (2.0, 'n.1'),
-          (3.0, 'p.go'),
-          for (var rep = 2; rep <= count; rep++)
-            (3.0 + (rep - 1) * 2, rep == count ? 'p.last_rep' : 'n.$rep'),
-          (3.0 + count * 2, 'p.nice'),
+        const start = 4.0;
+        _expectCountIn(runner, start);
+        for (var rep = 1; rep <= count; rep++) {
+          final at = start + (rep - 1) * 2;
+          expect(_beats(runner.update(at)), [(at, 'n.$rep')]);
+          if (rep == count - 1) {
+            final reminder = at + 2 - _lastLead;
+            expect(_beats(runner.update(reminder)), [(reminder, 'p.last_rep')]);
+          }
+        }
+        expect(_beats(runner.update(start + count * 2)), [
+          (start + count * 2, 'p.nice'),
         ]);
-      }
-    });
+      });
+    }
+
+    test(
+      '$lang skipping prep plays only Go and then the first numeric beat',
+      () {
+        final runner = _runner(
+          [reps(_move, 5)],
+          voice: _Voice(_guide()),
+          rhythms: {_move: Rhythm.fromRepSeconds(2)},
+          lang: lang,
+          prepSeconds: 4,
+        );
+        const tap = 1.1;
+        runner.update(tap);
+        runner.skip(tap);
+        expect(runner.engine.inSkippedCountIn, isTrue);
+        expect(_beats(runner.update(tap)), [(tap, 'p.go')]);
+        runner.skip(tap + .1);
+        expect(_beats(runner.update(tap + .3)), isEmpty);
+        const first = tap + _goLead;
+        expect(_beats(runner.update(first)), [(first, 'n.1')]);
+        expect(runner.engine.phaseStart, first);
+        expect(runner.engine.inSkippedCountIn, isFalse);
+        expect(_beats(runner.update(first + 6)), [(first + 6, 'n.4')]);
+        final reminder = first + 8 - _lastLead;
+        final lastCall = _beats(runner.update(reminder)).single;
+        expect(lastCall.$1, closeTo(reminder, 1e-9));
+        expect(lastCall.$2, 'p.last_rep');
+        expect(_beats(runner.update(first + 8)), [(first + 8, 'n.5')]);
+        expect(_beats(runner.update(first + 10)), [(first + 10, 'p.nice')]);
+      },
+    );
+
+    test(
+      '$lang fast beats keep all fitting numbers without a last reminder',
+      () {
+        final runner = _runner(
+          [reps(_move, 8)],
+          voice: _Voice(null, {
+            ..._Voice._clips,
+            'p.go': 950,
+            'p.last_rep': 900,
+          }),
+          rhythms: {_move: Rhythm.fromRepSeconds(.6)},
+          lang: lang,
+          prepSeconds: 4,
+        );
+        final go = runner.cues.singleWhere(
+          (cue) => cue.voiceClips.contains('p.go'),
+        );
+        expect(go.at + runner.script.len(go.voiceClips), lessThanOrEqualTo(4));
+        expect(_beats(runner.update(go.at)), [(go.at, 'p.go')]);
+        for (var rep = 1; rep <= 8; rep++) {
+          final at = 4 + (rep - 1) * .6;
+          expect(_beats(runner.update(at)), [(at, 'n.$rep')]);
+        }
+        expect(
+          runner.cues.expand((cue) => cue.voiceClips),
+          isNot(contains('p.last_rep')),
+        );
+        expect(_beats(runner.update(4 + 8 * .6)), isEmpty);
+      },
+    );
   }
 
-  test(
-    'fast beats use a fitting final number when the phrases are too long',
-    () {
-      final runner = _runner(
-        [reps(_move, 8)],
-        voice: _Voice(null, {..._Voice._clips, 'p.go': 950, 'p.last_rep': 900}),
-        rhythms: {_move: Rhythm.fromRepSeconds(.6)},
-        prepSeconds: 3,
-      );
-      final first = runner.update(3).singleWhere((f) => f.cue.onBeat);
-      expect(first.cue.clips, ['chime.start']);
-      expect(_beats(runner.update(3.6)), [(3.6, 'n.2')]);
-      final last = 3 + 7 * .6;
-      expect(_beats(runner.update(last)), [(last, 'n.8')]);
-      expect(_beats(runner.update(3 + 8 * .6)), isEmpty);
-    },
-  );
-
-  test('missing start and last-rep assets use chimes without late speech', () {
+  test('absent Go and last-rep recordings still leave both numeric beats', () {
     final clips = {..._Voice._clips}
       ..remove('p.go')
       ..remove('p.last_rep');
     final runner = _runner(
       [reps(_move, 2)],
       voice: _Voice(_guide(), clips),
-      prepSeconds: 3,
+      prepSeconds: 4,
     );
-    final first = runner.update(3).singleWhere((f) => f.cue.onBeat);
-    expect(first.cue.clips, ['chime.start']);
-    final last = runner.update(3 + _cycle).singleWhere((f) => f.cue.onBeat);
-    expect(last.cue.clips, ['chime.tick']);
+    runner.skip(1);
+    expect(runner.engine.inSkippedCountIn, isFalse);
+    expect(_beats(runner.update(1)), [(1.0, 'n.1')]);
+    expect(_beats(runner.update(1 + _cycle)), [(1 + _cycle, 'n.2')]);
   });
 
-  test(
-    'zero configured rest still fits the next complete counted-set countdown',
-    () {
-      final runner = _runner(
-        [reps(_move, 1, sets: 2, rest: 0)],
-        voice: _Voice(_guide()),
-        prepSeconds: 3,
-      );
-      final restAt = 3 + _cycle;
-      expect(runner.engine.phases[2].seconds, 3);
-      runner.update(3);
-      expect(_beats(runner.update(restAt)), [(restAt, 'n.3')]);
-      expect(_beats(runner.update(restAt + 1)), [(restAt + 1, 'n.2')]);
-      expect(_beats(runner.update(restAt + 2)), [(restAt + 2, 'n.1')]);
-      expect(_beats(runner.update(restAt + 3)), [(restAt + 3, 'p.go')]);
-      expect(runner.engine.phase.set, 2);
-    },
-  );
+  test('zero rest still includes a complete countdown and Go', () {
+    final runner = _runner(
+      [reps(_move, 1, sets: 2, rest: 0)],
+      voice: _Voice(_guide()),
+      prepSeconds: 4,
+    );
+    final restAt = 4 + _cycle;
+    expect(runner.engine.phases[2].seconds, 4);
+    runner.update(4);
+    _expectCountIn(runner, restAt + 4);
+    expect(_beats(runner.update(restAt + 4)), [(restAt + 4, 'n.1')]);
+    expect(runner.engine.phase.set, 2);
+  });
 
   test('a missed final beat is never made up after the action starts', () {
     final runner = _runner([reps(_move, 2)], voice: _Voice(_guide()));
@@ -368,15 +407,13 @@ void main() {
           rhythms: {_move: Rhythm.fromRepSeconds(2)},
           prepSeconds: 3,
         );
-        final nextStart = rest == 0 ? 11.0 : 15.0;
-        expect(runner.engine.phases[2].seconds, nextStart - 5);
-        runner.update(3);
-        expect(_beats(runner.update(5)), [(5.0, 'p.rest')]);
-        expect(_beats(runner.update(6.5)), [(6.5, 'p.last_set')]);
-        expect(_beats(runner.update(nextStart - 3)), [(nextStart - 3, 'n.3')]);
-        expect(_beats(runner.update(nextStart - 2)), [(nextStart - 2, 'n.2')]);
-        expect(_beats(runner.update(nextStart - 1)), [(nextStart - 1, 'n.1')]);
-        expect(_beats(runner.update(nextStart)), [(nextStart, 'p.go')]);
+        final nextStart = rest == 0 ? 13.0 : 16.0;
+        expect(runner.engine.phases[2].seconds, nextStart - 6);
+        runner.update(4);
+        expect(_beats(runner.update(6)), [(6.0, 'p.rest')]);
+        expect(_beats(runner.update(7.5)), [(7.5, 'p.last_set')]);
+        _expectCountIn(runner, nextStart);
+        expect(_beats(runner.update(nextStart)), [(nextStart, 'n.1')]);
         expect(_beats(runner.update(nextStart + 2)), [
           (nextStart + 2, 'p.nice'),
         ]);
@@ -384,44 +421,43 @@ void main() {
     );
   }
 
-  test(
-    'consecutive segments in the same counted set share go and the last rep',
-    () {
-      final runner = _runner(
-        [
-          PlanItem(
-            exerciseId: _move,
-            mode: DoseMode.reps,
-            sets: 1,
-            perSide: false,
-            restSeconds: 0,
-            segments: const [
-              PlanSegment(
-                id: 'first',
-                exerciseId: _move,
-                mode: DoseMode.reps,
-                reps: 2,
-              ),
-              PlanSegment(
-                id: 'second',
-                exerciseId: _move,
-                mode: DoseMode.reps,
-                reps: 2,
-              ),
-            ],
-          ),
-        ],
-        voice: _Voice(),
-        rhythms: {_move: Rhythm.fromRepSeconds(2)},
-        prepSeconds: 3,
-      );
-      expect(_beats(runner.update(3)), [(3.0, 'p.go')]);
-      expect(_beats(runner.update(5)), [(5.0, 'n.2')]);
-      expect(_beats(runner.update(7)), [(7.0, 'n.3')]);
-      expect(runner.engine.phase.repAt(0), 3);
-      expect(_beats(runner.update(9)), [(9.0, 'p.last_rep')]);
-    },
-  );
+  test('the final reminder can fit in the preceding contiguous segment', () {
+    final runner = _runner(
+      [
+        PlanItem(
+          exerciseId: _move,
+          mode: DoseMode.reps,
+          sets: 1,
+          perSide: false,
+          restSeconds: 0,
+          segments: const [
+            PlanSegment(
+              id: 'first',
+              exerciseId: _move,
+              mode: DoseMode.reps,
+              reps: 2,
+            ),
+            PlanSegment(
+              id: 'second',
+              exerciseId: _move,
+              mode: DoseMode.reps,
+              reps: 1,
+            ),
+          ],
+        ),
+      ],
+      voice: _Voice(),
+      rhythms: {_move: Rhythm.fromRepSeconds(2)},
+      prepSeconds: 3,
+    );
+    _expectCountIn(runner, 4);
+    expect(_beats(runner.update(4)), [(4.0, 'n.1')]);
+    expect(_beats(runner.update(6)), [(6.0, 'n.2')]);
+    final reminder = 8 - _lastLead;
+    expect(_beats(runner.update(reminder)), [(reminder, 'p.last_rep')]);
+    expect(_beats(runner.update(8)), [(8.0, 'n.3')]);
+    expect(runner.engine.phase.repAt(0), 3);
+  });
 
   test(
     'legacy mode keeps the lead, old countdown, and guided rep-end counts',
@@ -566,7 +602,9 @@ void main() {
       }
 
       await tester.pump(
-        Duration(milliseconds: ((countIn.seconds - 3) * 1000).round() - 1),
+        Duration(
+          milliseconds: ((countIn.seconds - 3 - _goLead) * 1000).round() - 1,
+        ),
       );
       expect(spokenNumbers(), isEmpty);
       expect(
@@ -580,17 +618,68 @@ void main() {
       expect(mark, findsNothing);
 
       for (final number in [3, 2, 1]) {
-        await tester.pump(Duration(milliseconds: number == 3 ? 1 : 1000));
-        expect(tester.widget<Text>(dock).data, '$number');
+        await tester.pump(Duration(milliseconds: number == 3 ? 51 : 1000));
+        expect(
+          tester.widgetList<Text>(dock).map((widget) => widget.data),
+          contains('$number'),
+        );
         expect(spokenNumbers(), [for (var n = 3; n >= number; n--) 'n.$n']);
         if (!isSwitch) {
-          expect(tester.widget<Text>(mark).data, '$number');
+          expect(
+            tester.widgetList<Text>(mark).map((widget) => widget.data),
+            contains('$number'),
+          );
         }
       }
 
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets(
+    'player fast-forward starts Go and discards remaining countdown',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final output = RecordingOutput();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TrainerPlayer(
+            plan: planOf([reps(_move, 5)]),
+            rhythms: {_move: Rhythm.fromRepSeconds(2)},
+            drillOf: (id) => TrainerDrill(id: id, name: 'Move $id'),
+            strings: TrainerStrings.zh(),
+            theme: TrainerTheme.playerV1,
+            prepSeconds: 4,
+            keepAlive: false,
+            voice: TrainerVoice(source: _Voice(), output: output),
+            mediaBuilder: (_, _) => const SizedBox.expand(),
+            onFinished: (_) async {},
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      output.spoken.clear();
+
+      final skip = find.byKey(const ValueKey('skip'));
+      await tester.tap(skip);
+      await tester.pump();
+      expect(output.spoken, [
+        ['p.go'],
+      ]);
+      await tester.tap(skip);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(output.spoken, [
+        ['p.go'],
+      ]);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(output.spoken, [
+        ['p.go'],
+        ['n.1'],
+      ]);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
     'voice, visible count, and ring hold the same beat across pause',
@@ -634,9 +723,9 @@ void main() {
       );
       await tester.pump();
       expect(output.spoken, [
-        ['p.go'],
+        ['n.1'],
       ]);
-      expect(spokenNumbers(), isEmpty);
+      expect(spokenNumbers(), ['n.1']);
       expect(shown(), '1');
       expect(progress(), 0);
 
@@ -645,16 +734,16 @@ void main() {
       final pausedProgress = progress();
       expect(pausedProgress, closeTo(.5 / 9, 1e-9));
       await tester.pump(const Duration(seconds: 3));
-      expect(spokenNumbers(), isEmpty);
+      expect(spokenNumbers(), ['n.1']);
       expect(shown(), '1');
       expect(progress(), pausedProgress);
 
       await tester.tap(find.byKey(const ValueKey('pause')));
       await tester.pump(const Duration(milliseconds: 2450));
-      expect(spokenNumbers(), isEmpty);
+      expect(spokenNumbers(), ['n.1']);
       expect(shown(), '1');
       await tester.pump(const Duration(milliseconds: 50));
-      expect(spokenNumbers(), ['n.2']);
+      expect(spokenNumbers(), ['n.1', 'n.2']);
       expect(shown(), '2');
       expect(progress(), closeTo(1 / 3, 1e-9));
 

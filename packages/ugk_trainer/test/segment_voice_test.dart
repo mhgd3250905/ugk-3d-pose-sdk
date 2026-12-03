@@ -8,7 +8,14 @@ void main() {
   test('long segment names never suppress default-paced counts', () {
     final source = ManifestVoiceSource.fromJson({
       'clips': {
-        'zh': {'drill.y': 5000, 'p.go': 250, 'n.2': 250, 'p.last_rep': 250},
+        'zh': {
+          'drill.y': 5000,
+          'p.go': 250,
+          'n.1': 250,
+          'n.2': 250,
+          'n.3': 250,
+          'p.last_rep': 250,
+        },
       },
       'chimes': {'start': 100, 'tick': 100},
     });
@@ -35,7 +42,7 @@ void main() {
       final cues = script.cues(phase, planSeconds: phase.seconds);
       expect(
         cues.expand((cue) => cue.voiceClips),
-        containsAll(['p.go', 'n.2', 'p.last_rep']),
+        containsAll(['n.1', 'n.2', 'p.last_rep', 'n.3']),
       );
       expect(cues.expand((cue) => cue.voiceClips), isNot(contains('drill.y')));
     }

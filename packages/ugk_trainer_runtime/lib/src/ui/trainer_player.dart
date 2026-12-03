@@ -1444,11 +1444,18 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   bool _usesBeatCountIn(SessionPhase p) =>
       p.repCountTiming == RepCountTiming.beatStart &&
       p.seconds > 0 &&
-      (p.kind == PhaseKind.prep || p.kind == PhaseKind.switchSide);
+      (p.kind == PhaseKind.prep ||
+          p.kind == PhaseKind.switchSide ||
+          p.kind == PhaseKind.rest ||
+          p.kind == PhaseKind.roundRest);
 
   int _countdownValue(SessionPhase p, double t) {
     if (!_usesBeatCountIn(p)) return _engine.secondsLeft(t);
-    return (_engine.remainingIn(t) - SessionEngine.phaseEndTolerance).ceil();
+    return (_engine.remainingIn(t) -
+            _script.countedGoSeconds(p) -
+            SessionEngine.phaseEndTolerance)
+        .ceil()
+        .clamp(0, p.seconds.ceil());
   }
 
   /// The big number in the ring follows the current phase's clock.
@@ -1457,7 +1464,11 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     if (p.isWork && p.selfPaced) return '${p.reps ?? ''}';
     final rep = p.repAt(_engine.elapsedIn(t));
     if (rep != null) return '$rep';
-    return '${_countdownValue(p, t)}';
+    final digit = _countdownValue(p, t);
+    if (_engine.inSkippedCountIn || (_usesBeatCountIn(p) && digit == 0)) {
+      return '';
+    }
+    return '$digit';
   }
 
   void _onInterruption(AudioInterruption e) {
@@ -1613,8 +1624,21 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     }
   }
 
-  void _skip() =>
-      _after(() => _navigateV1(1, () => _runner.skip(_t)), settleVoice: true);
+  void _skip() {
+    if (_engine.inSkippedCountIn) return;
+    final countedPrep =
+        _phase.kind == PhaseKind.prep &&
+        _phase.repCountTiming == RepCountTiming.beatStart;
+    _after(
+      () => _navigateV1(
+        1,
+        () =>
+            _runner.skip(_t, playCountedGo: _voice.settings.voice && !_paused),
+      ),
+      settleVoice: !countedPrep,
+    );
+  }
+
   void _previous() => _after(
     () => _navigateV1(-1, () => _runner.previous(_t)),
     settleVoice: true,
@@ -3572,7 +3596,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         ? null
         : _s.startsInCaption;
     final spokenBoundary =
-        (beatCountIn && (value == '3' || value == '2')) ||
+        (beatCountIn && (value == '3' || value == '2' || value == '1')) ||
         (p.startsRepsOnBeat && value == '1');
     final pulse =
         (working || _isPlayerV1Rest(p)) && !_paused && left >= 1 && left <= 3;

@@ -55,6 +55,7 @@ class SessionPhase {
     this.repCountTiming = RepCountTiming.legacy,
     this.repCountOffset = 0,
     this.endsCountedSet = true,
+    this.precedesFinalCountedRep = false,
   });
 
   final PhaseKind kind;
@@ -74,37 +75,42 @@ class SessionPhase {
 
   SessionPhase withSeconds(double value) => _copy(value);
 
-  SessionPhase _copy(double value, {int? repOffset, bool? endOfCountedSet}) =>
-      SessionPhase(
-        kind: kind,
-        seconds: value,
-        exerciseId: exerciseId,
-        item: item,
-        itemIndex: itemIndex,
-        blockIndex: blockIndex,
-        itemInBlock: itemInBlock,
-        set: set,
-        sets: sets,
-        round: round,
-        rounds: rounds,
-        side: side,
-        blockName: blockName,
-        reps: reps,
-        repSeconds: repSeconds,
-        rhythm: rhythm,
-        selfPaced: selfPaced,
-        holdSeconds: holdSeconds,
-        nextExerciseId: nextExerciseId,
-        nextItem: nextItem,
-        doneExerciseId: doneExerciseId,
-        segmentId: segmentId,
-        segment: segment,
-        voiceGuideSetExit: voiceGuideSetExit,
-        afterGuidedSet: afterGuidedSet,
-        repCountTiming: repCountTiming,
-        repCountOffset: repOffset ?? repCountOffset,
-        endsCountedSet: endOfCountedSet ?? endsCountedSet,
-      );
+  SessionPhase _copy(
+    double value, {
+    int? repOffset,
+    bool? endOfCountedSet,
+    bool? beforeFinalRep,
+  }) => SessionPhase(
+    kind: kind,
+    seconds: value,
+    exerciseId: exerciseId,
+    item: item,
+    itemIndex: itemIndex,
+    blockIndex: blockIndex,
+    itemInBlock: itemInBlock,
+    set: set,
+    sets: sets,
+    round: round,
+    rounds: rounds,
+    side: side,
+    blockName: blockName,
+    reps: reps,
+    repSeconds: repSeconds,
+    rhythm: rhythm,
+    selfPaced: selfPaced,
+    holdSeconds: holdSeconds,
+    nextExerciseId: nextExerciseId,
+    nextItem: nextItem,
+    doneExerciseId: doneExerciseId,
+    segmentId: segmentId,
+    segment: segment,
+    voiceGuideSetExit: voiceGuideSetExit,
+    afterGuidedSet: afterGuidedSet,
+    repCountTiming: repCountTiming,
+    repCountOffset: repOffset ?? repCountOffset,
+    endsCountedSet: endOfCountedSet ?? endsCountedSet,
+    precedesFinalCountedRep: beforeFinalRep ?? precedesFinalCountedRep,
+  );
 
   /// Index of the exercise occurrence in play order (for progress / skip).
   final int itemIndex;
@@ -155,6 +161,9 @@ class SessionPhase {
 
   /// False if another counted segment continues this same set and side.
   final bool endsCountedSet;
+
+  /// A following contiguous segment contains the set's final repetition.
+  final bool precedesFinalCountedRep;
 
   bool get isWork => kind == PhaseKind.work;
 
@@ -253,6 +262,9 @@ class SessionBuilder {
   /// as [sideSwitchMarginSeconds].
   static const recommendedSideSwitchMarginSeconds = 3.0;
 
+  /// Three countdown beats followed by room for the spoken start.
+  static const minimumCountedLeadInSeconds = 4.0;
+
   /// Rhythm by exercise id; missing ids fall back to [Rhythm.forDose].
   final Map<String, Rhythm> rhythms;
 
@@ -328,7 +340,10 @@ class SessionBuilder {
   }
 
   double _countInGap(double seconds, RepCountTiming timing) =>
-      timing == RepCountTiming.beatStart && seconds < 3 ? 3 : seconds;
+      timing == RepCountTiming.beatStart &&
+          seconds < minimumCountedLeadInSeconds
+      ? minimumCountedLeadInSeconds
+      : seconds;
 
   double _betweenSets(
     int seconds,
@@ -338,11 +353,12 @@ class SessionBuilder {
   }) {
     // A guide can ask for a spoken last-set call. Leave it a slot before
     // the countdown even when the authored rest is zero or very short.
+    const lastSetLeadIn = minimumCountedLeadInSeconds + 3;
     if (timing == RepCountTiming.beatStart &&
         intoLastSet &&
-        seconds < 6 &&
+        seconds < lastSetLeadIn &&
         guideExit?.contains('p.last_set') == true) {
-      return 6;
+      return lastSetLeadIn;
     }
     return _countInGap(seconds.toDouble(), timing);
   }
@@ -428,10 +444,16 @@ class SessionBuilder {
           ? previous.repCountOffset + previous.reps!
           : 0;
       final next = i + 1 < phases.length ? phases[i + 1] : null;
+      final continues = next != null && sameCountedSet(phase, next);
+      final afterNext = i + 2 < phases.length ? phases[i + 2] : null;
       phases[i] = phase._copy(
         phase.seconds,
         repOffset: offset,
-        endOfCountedSet: next == null || !sameCountedSet(phase, next),
+        endOfCountedSet: !continues,
+        beforeFinalRep:
+            continues &&
+            next.reps == 1 &&
+            (afterNext == null || !sameCountedSet(next, afterNext)),
       );
     }
     return phases;
@@ -846,6 +868,7 @@ class SessionEngine {
   int _index = 0;
   double _phaseStart = 0;
   bool _enteredBySkip = false;
+  (SessionPhase, int)? _skippedCountIn;
   int? _completedOnEarlyEnd;
   final List<PhaseVisit> _visits = [];
   final Map<int, Set<(int, Side?, String?)>> _requiredWork = {};
@@ -854,7 +877,8 @@ class SessionEngine {
   int generation = 0;
 
   List<SessionPhase> get phases => _phases;
-  SessionPhase get phase => _phases[_index];
+  SessionPhase get phase => _skippedCountIn?.$1 ?? _phases[_index];
+  bool get inSkippedCountIn => _skippedCountIn != null;
   int get index => _index;
   bool get done => phase.kind == PhaseKind.done;
   bool get endedEarly => _completedOnEarlyEnd != null;
@@ -907,6 +931,7 @@ class SessionEngine {
   void _leave(double at, PhaseExit exit) {
     if (done) return;
     _visits.add(PhaseVisit(phase, _phaseStart, at, exit));
+    _skippedCountIn = null;
   }
 
   /// Advance to active time [t]; returns true when the phase changed. A
@@ -928,9 +953,10 @@ class SessionEngine {
           ? t
           : _phaseStart + phase.seconds;
       _guideDelayedSwitch = null;
+      final next = _skippedCountIn?.$2 ?? _index + 1;
       _leave(end, PhaseExit.natural);
       _phaseStart = end;
-      _index++;
+      _index = next;
       _enteredBySkip = false;
       changed = true;
     }
@@ -1019,9 +1045,13 @@ class SessionEngine {
 
   /// 跳过: from prep / rest straight into the next work; from work (any
   /// set or side) to the rest before the next exercise.
-  void skip(double t) {
+  void skip(double t, {double countedGoSeconds = 0}) {
+    if (inSkippedCountIn) return;
+    final countedPrep =
+        phase.kind == PhaseKind.prep &&
+        phase.repCountTiming == RepCountTiming.beatStart;
     update(t);
-    if (done) return;
+    if (done || (countedPrep && phase.kind != PhaseKind.prep)) return;
     var target = _index + 1;
     if (phase.kind == PhaseKind.work || phase.kind == PhaseKind.switchSide) {
       final cur = phase.itemIndex;
@@ -1033,7 +1063,15 @@ class SessionEngine {
         target++;
       }
     }
-    _jump(target, t, PhaseExit.skipped);
+    if (countedPrep &&
+        countedGoSeconds > 0 &&
+        _phases[target].startsRepsOnBeat) {
+      final prep = phase.withSeconds(countedGoSeconds);
+      _jump(_index, t, PhaseExit.skipped);
+      _skippedCountIn = (prep, target);
+    } else {
+      _jump(target, t, PhaseExit.skipped);
+    }
   }
 
   /// 上一个: back to the start of the previous exercise occurrence.

@@ -33,6 +33,7 @@ class SessionRunner {
   List<VoiceCue> _cues = const [];
   final Set<int> _fired = {};
   int _gen = -1;
+  VoiceCue? _skippedPrepGo;
 
   static double tolerance(VoiceCue c) => c.onBeat && c.speechWindow != null
       ? VoiceCue.onBeatStartTolerance
@@ -50,6 +51,8 @@ class SessionRunner {
     _gen = engine.generation;
     _cues = engine.endedEarly
         ? const []
+        : engine.inSkippedCountIn && _skippedPrepGo != null
+        ? [_skippedPrepGo!]
         : script.cues(
             engine.phase,
             planSeconds: planSeconds,
@@ -108,8 +111,11 @@ class SessionRunner {
     return out;
   }
 
-  void skip(double t) {
-    engine.skip(t);
+  void skip(double t, {bool playCountedGo = true}) {
+    if (engine.inSkippedCountIn) return;
+    final go = playCountedGo ? script.skippedPrepGo(engine.phase) : null;
+    engine.skip(t, countedGoSeconds: go?.speechWindow ?? 0);
+    _skippedPrepGo = engine.inSkippedCountIn ? go : null;
     _load();
   }
 

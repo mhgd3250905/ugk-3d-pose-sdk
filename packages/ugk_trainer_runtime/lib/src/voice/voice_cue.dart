@@ -11,6 +11,9 @@ enum CuePriority { coach, info, call, count }
 /// Clip keys are [VoiceSource] keys; `chime.*` keys play on the chime
 /// channel.
 class VoiceCue {
+  /// Allow a normal training tick and audio preparation at the beat.
+  static const onBeatStartTolerance = .12;
+
   const VoiceCue(
     this.at,
     this.clips,
@@ -19,6 +22,7 @@ class VoiceCue {
     this.queueWithoutCutting = false,
     this.atWorkEnd = false,
     this.onBeat = false,
+    this.speechWindow,
   });
   final double at;
   final List<String> clips;
@@ -33,9 +37,12 @@ class VoiceCue {
   /// Deliver this cue as a timed work phase naturally ends at [at].
   final bool atWorkEnd;
 
-  /// Preempt waiting or active speech at this cue's scheduled time. An
-  /// empty cue marks the cutoff before the beat-start count-in.
+  /// Preempt waiting or active speech at this cue's scheduled time.
   final bool onBeat;
+
+  /// Seconds after [at] by which this speech must fit. If it cannot
+  /// finish within the window it is dropped, while chimes remain separate.
+  final double? speechWindow;
 
   List<String> get voiceClips =>
       clips.where((c) => !c.startsWith('chime.')).toList();

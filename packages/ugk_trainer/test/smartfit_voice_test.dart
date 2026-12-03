@@ -39,7 +39,8 @@ void main() {
         lessThanOrEqualTo(phase.seconds + 1e-9),
         reason: '$where: $c runs past the phase',
       );
-      if (countdown != null &&
+      if (!phase.countedOnClock &&
+          countdown != null &&
           !c.clips.contains('chime.tick') &&
           (c.priority == CuePriority.coach || c.priority == CuePriority.info)) {
         expect(

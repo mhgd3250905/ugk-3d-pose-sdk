@@ -244,7 +244,7 @@ void main() {
       final clips = SessionScript(
         source: plain,
       ).cues(work, planSeconds: work.seconds).expand((c) => c.voiceClips);
-      expect(clips, containsAll(['n.1', 'n.2', 'n.3']));
+      expect(clips, ['n.2']);
       expect(clips, isNot(contains('p.right')));
     });
   });

@@ -175,6 +175,33 @@ void main() {
     maxTailWait: const Duration(milliseconds: 400),
   );
 
+  test('a timed cue that finishes loading late never sounds', () async {
+    final platform = DelayedPlatform()..delayLoad = true;
+    final voice = controller(platform);
+    final deadline = DateTime.now().add(const Duration(milliseconds: 500));
+    var started = false;
+    final line = voice.speak(
+      ['p.last_rep'],
+      latestStart: deadline,
+      onStarted: () => started = true,
+    );
+    await platform.loadStarted.future;
+    final timeLeft = deadline.difference(DateTime.now());
+    if (!timeLeft.isNegative) await Future<void>.delayed(timeLeft);
+    await wait(5);
+    platform.loadGate.complete();
+    await line;
+    expect(started, isFalse);
+    expect(
+      platform.events.where((event) => event.contains('play p.last_rep')),
+      isEmpty,
+    );
+    platform.delayLoad = false;
+    await voice.speak(['n.2']);
+    expect(platform.finished, ['n.2']);
+    voice.abandon();
+  });
+
   test('a line plays to its end; the duck is released only after it', () async {
     final p = FakePlatform();
     final c = controller(p);

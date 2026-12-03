@@ -49,7 +49,7 @@ void main() {
     }
   });
 
-  test('catalog repSeconds reaches the voice output as every rep number', () {
+  test('catalog repSeconds reaches the output as go then the rep numbers', () {
     final source = smartSource();
     final output = RecordingOutput();
     final queue = VoiceQueue(
@@ -67,17 +67,19 @@ void main() {
     }
     final counts = queue.log.where((l) => l.priority == CuePriority.count);
     expect(counts.map((l) => l.clips), [
-      for (var n = 1; n <= 12; n++) ['n.$n'],
+      ['p.go'],
+      for (var n = 2; n < 12; n++) ['n.$n'],
     ]);
     final spokenCounts = output.spoken.where(
       (assets) => assets.length == 1 && assets.single.contains('/n.'),
     );
     expect(spokenCounts, [
-      for (var n = 1; n <= 12; n++) ['assets/packs/_common/voice/zh/n.$n.m4a'],
+      for (var n = 2; n < 12; n++) ['assets/packs/_common/voice/zh/n.$n.m4a'],
     ]);
     expect(counts.map((line) => line.start), [
-      for (var n = 0; n < 12; n++) n * 4,
+      for (var n = 0; n < 11; n++) n * 4,
     ]);
+    expect(queue.chimeLog.last, (44.0, 'chime.tick'));
     expect(work.seconds, 48);
   });
 

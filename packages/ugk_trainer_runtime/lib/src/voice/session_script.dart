@@ -149,14 +149,17 @@ class SessionScript {
       return guided ? _guideCountdown(end) : _countdown(end);
     }
     return [
-      if (end >= 3) VoiceCue(end - 3, const [], CuePriority.call, onBeat: true),
-      for (var k = 3; k >= 2; k--)
-        if (end >= k - 1)
+      for (var k = 3; k >= 1; k--)
+        if (end >= k)
           VoiceCue(
-            end - (k - 1),
-            ['chime.tick', ..._beatNumber(k, guided: guided)],
+            end - k,
+            [
+              'chime.tick',
+              ..._fitBeatSpeech([_beatNumber(k, guided: guided)], 1),
+            ],
             CuePriority.count,
             onBeat: true,
+            speechWindow: 1,
           ),
     ];
   }
@@ -164,6 +167,13 @@ class SessionScript {
   List<String> _beatNumber(int rep, {bool guided = false}) {
     final count = guided ? _guideCommon('n.$rep') : const <String>[];
     return count.isEmpty ? _phrase(source.number(rep)) : count;
+  }
+
+  List<String> _fitBeatSpeech(List<List<String>> candidates, double seconds) {
+    for (final clips in candidates) {
+      if (clips.isNotEmpty && len(clips) <= seconds + 1e-9) return clips;
+    }
+    return const [];
   }
 
   /// "下一个动作，`intro`，`dose`" with shorter fall-backs.
@@ -380,6 +390,15 @@ class SessionScript {
               p.segment?.toPlanItem(item) ?? item,
             );
             _placeGuideBefore(t, next);
+          } else if (p.repCountTiming == RepCountTiming.beatStart &&
+              p.set > 1 &&
+              p.set == p.sets) {
+            t.place(
+              [_guideCommon('p.last_set')],
+              CuePriority.info,
+              from: 1.5,
+              onBeat: true,
+            );
           }
           return _queuedGuideCues(t.cues);
         }
@@ -525,9 +544,13 @@ class SessionScript {
       // Between sets of the same move: which set, then the move's rest tip.
       final last = call(VoiceCall.lastSet);
       if (p.set == p.sets && p.sets > 1 && last != null) {
-        t.place([
-          [last],
-        ], CuePriority.info);
+        t.place(
+          [
+            [last],
+          ],
+          CuePriority.info,
+          onBeat: p.repCountTiming == RepCountTiming.beatStart,
+        );
       } else if (p.sets > 1) {
         t.place([
           _phrase(source.ordinalSet(p.set, lang: lang)),
@@ -583,6 +606,7 @@ class SessionScript {
         first.priority,
         subtitle: text,
         onBeat: first.onBeat,
+        speechWindow: first.speechWindow,
       ),
       ...out.skip(1),
     ];
@@ -617,25 +641,43 @@ class SessionScript {
     final id = p.exerciseId;
     final voiceKit = kit(id);
     final t = _Timeline(this, limit: p.seconds);
+    final start = [
+      _guideCommon('p.go'),
+      [?call(VoiceCall.go)],
+      if (voiceKit != null && _has(voiceKit.go)) [voiceKit.go],
+    ];
+    final terminal = [
+      _guideCommon('p.last_rep'),
+      [?call(VoiceCall.lastRep)],
+      if (voiceKit != null && _has(voiceKit.lastRep)) [voiceKit.lastRep],
+    ].where((clips) => clips.isNotEmpty);
     for (var rep = 1; rep <= count; rep++) {
-      final kitCount = voiceKit?.countClip(rep);
+      final number = p.repCountOffset + rep;
+      final kitCount = voiceKit?.countClip(number);
       final guidedCount = guide?.countKey == null
           ? const <String>[]
-          : _guideCommon(guide!.countKey!.replaceAll('{rep}', '$rep'));
-      final clips = guidedCount.isNotEmpty
-          ? guidedCount
-          : kitCount != null && _has(kitCount)
-          ? [kitCount]
-          : _beatNumber(rep);
+          : _guideCommon(guide!.countKey!.replaceAll('{rep}', '$number'));
+      final isLast = rep == count && p.endsCountedSet;
+      final clips = number == 1
+          ? _fitBeatSpeech(start, beat)
+          : _fitBeatSpeech([
+              if (isLast) ...terminal,
+              if (!isLast || terminal.isNotEmpty) ...[
+                guidedCount,
+                if (kitCount != null && _has(kitCount)) [kitCount],
+                _beatNumber(number),
+              ],
+            ], beat);
       t.fix(
         VoiceCue(
           (rep - 1) * beat,
           [
-            if (rep == 1) 'chime.start' else if (clips.isEmpty) 'chime.tick',
+            if (number == 1) 'chime.start' else if (clips.isEmpty) 'chime.tick',
             ...clips,
           ],
           CuePriority.count,
           onBeat: true,
+          speechWindow: beat,
         ),
       );
     }
@@ -979,6 +1021,7 @@ class _Timeline {
       queueWithoutCutting: c.queueWithoutCutting,
       atWorkEnd: c.atWorkEnd,
       onBeat: c.onBeat,
+      speechWindow: c.speechWindow,
     );
     _cues.add(cue);
     _taken.add((cue.at, cue.at + script.len(clips)));
@@ -1004,6 +1047,7 @@ class _Timeline {
     double? gapAfter,
     double? until,
     String? subtitle,
+    bool onBeat = false,
   }) {
     final after = gapAfter ?? gap;
     final deadline = until == null ? limit : math.min(until, limit);
@@ -1025,6 +1069,8 @@ class _Timeline {
               clips,
               priority,
               subtitle: subtitle ?? script._subtitle(clips),
+              onBeat: onBeat,
+              speechWindow: onBeat ? deadline - s : null,
             ),
           );
           _taken.add((s, s + l));

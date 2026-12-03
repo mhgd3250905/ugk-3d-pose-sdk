@@ -4,6 +4,7 @@
 // voice-language code chosen by the app (HipLab: 跟随 App / 中文 / English).
 // Pure Dart.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'voice_cue.dart';
 import 'voice_source.dart';
@@ -71,6 +72,15 @@ abstract class StartReportingVoiceOutput {
   );
 }
 
+/// An output that can drop a timed line before it becomes audible.
+abstract class DeadlineVoiceOutput {
+  Future<void> speakBefore(
+    List<String> assets,
+    Duration latestStartDelay, {
+    void Function()? onStarted,
+  });
+}
+
 /// Silent output (voice and chimes off, or widget tests).
 class MutedVoiceOutput implements VoiceOutput {
   const MutedVoiceOutput();
@@ -130,7 +140,7 @@ class VoiceSettings {
   );
 }
 
-/// One line that actually started (for tests and the demo export).
+/// A submitted line's predicted playback timing (for tests and demo export).
 class SpokenLine {
   SpokenLine(this.start, this.clips, this.priority, this.length);
   final double start;
@@ -210,7 +220,7 @@ class VoiceQueue {
 
   bool _busy(double now) => _current != null && now < _current!.end - .02;
 
-  void submit(VoiceCue cue, double now) {
+  void submit(VoiceCue cue, double now, {double? scheduledAt}) {
     if (cue.onBeat) {
       _pending.clear();
       _guidedPending.clear();
@@ -226,11 +236,25 @@ class VoiceQueue {
       }
     }
     if (!settings.voice) return;
-    final clips = cue.voiceClips.where((c) => lib.has(c, lang: lang)).toList();
+    final expected = cue.voiceClips;
+    final clips = expected.where((c) => lib.has(c, lang: lang)).toList();
     if (clips.isEmpty) return;
     final trimmed = VoiceCue(cue.at, clips, cue.priority);
     if (cue.onBeat) {
-      _start(trimmed, now, cue);
+      Duration? maxStartDelay;
+      if (cue.speechWindow case final window?) {
+        if (clips.length != expected.length) return;
+        final late = now - (scheduledAt ?? now);
+        final seconds =
+            math.min(
+              VoiceCue.onBeatStartTolerance,
+              window - lib.total(clips, lang: lang),
+            ) -
+            late;
+        if (seconds < -1e-9) return;
+        maxStartDelay = Duration(microseconds: (seconds * 1000000).round());
+      }
+      _start(trimmed, now, cue, maxStartDelay: maxStartDelay);
       return;
     }
     if (cue.queueWithoutCutting || _guidedIdle != null) {
@@ -310,7 +334,12 @@ class VoiceQueue {
     idle?.complete();
   }
 
-  void _start(VoiceCue cue, double now, VoiceCue source) {
+  void _start(
+    VoiceCue cue,
+    double now,
+    VoiceCue source, {
+    Duration? maxStartDelay,
+  }) {
     final line = SpokenLine(
       now,
       cue.clips,
@@ -323,13 +352,22 @@ class VoiceQueue {
     final out = output;
     final report = onStarted;
     final epoch = _stopEpoch;
+    void onLineStarted() {
+      if (epoch == _stopEpoch) report?.call(source);
+    }
+
     final playing = Future<void>.sync(() {
+      if (maxStartDelay != null && out is DeadlineVoiceOutput) {
+        return (out as DeadlineVoiceOutput).speakBefore(
+          assets,
+          maxStartDelay,
+          onStarted: report == null ? null : onLineStarted,
+        );
+      }
       if (report != null && out is StartReportingVoiceOutput) {
         return (out as StartReportingVoiceOutput).speakReportingStart(
           assets,
-          () {
-            if (epoch == _stopEpoch) report(source);
-          },
+          onLineStarted,
         );
       }
       return output.speak(assets);

@@ -111,9 +111,17 @@ void main() {
           final cues = script.cues(w, planSeconds: b.planSeconds(plan));
           noOverlap('$name $w', source, cues);
           // Every count is still said, and still on its beat.
+          final last = source.call(VoiceCall.lastRep);
           for (var k = 1; k <= 6; k++) {
+            final key = k == 1
+                ? source.call(VoiceCall.go)!
+                : k == 6
+                ? (last != null && source.has(last, lang: 'zh')
+                      ? last
+                      : 'chime.tick')
+                : 'n.$k';
             expect(
-              cues.where((c) => c.clips.contains('n.$k')),
+              cues.where((c) => c.clips.contains(key)),
               hasLength(1),
               reason: '$name set ${w.set}: count $k',
             );

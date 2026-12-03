@@ -329,7 +329,7 @@ void _regressions(VoiceOutput Function() make) {
   });
 
   testWidgets(
-    'beat-start counting begins on entry and restarts after returning',
+    'go follows a counted transition and expires during a navigation burst',
     (tester) async {
       final output = make();
       await _pumpPlayer(
@@ -339,10 +339,12 @@ void _regressions(VoiceOutput Function() make) {
         rhythms: {'w-dead-bug': _catalogRhythm},
         scriptBuilder: null,
       );
-      final one = smartSource().asset('n.1', lang: 'zh');
+      final go = smartSource().asset('p.go', lang: 'zh');
       int firstCounts() =>
-          _heard(output).where((clips) => clips.contains(one)).length;
-      await _tap(tester, 'skip'); // → w-dead-bug, count at entry
+          _heard(output).where((clips) => clips.contains(go)).length;
+      await _tap(tester, 'skip'); // → the countdown before w-dead-bug
+      expect(firstCounts(), 0);
+      await tester.pump(const Duration(seconds: 3));
       expect(firstCounts(), 1);
       await tester.pump(const Duration(milliseconds: 50));
       await _tap(tester, 'skip'); // → h-couch-stretch, merged
@@ -351,7 +353,7 @@ void _regressions(VoiceOutput Function() make) {
       expect(firstCounts(), 1);
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
-      expect(firstCounts(), 2);
+      expect(firstCounts(), 1);
       await _close(tester);
     },
   );

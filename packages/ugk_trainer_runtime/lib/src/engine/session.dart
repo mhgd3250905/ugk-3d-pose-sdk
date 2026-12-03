@@ -53,6 +53,8 @@ class SessionPhase {
     this.voiceGuideSetExit,
     this.afterGuidedSet = false,
     this.repCountTiming = RepCountTiming.legacy,
+    this.repCountOffset = 0,
+    this.endsCountedSet = true,
   });
 
   final PhaseKind kind;
@@ -70,34 +72,39 @@ class SessionPhase {
   final String? segmentId;
   final PlanSegment? segment;
 
-  SessionPhase withSeconds(double value) => SessionPhase(
-    kind: kind,
-    seconds: value,
-    exerciseId: exerciseId,
-    item: item,
-    itemIndex: itemIndex,
-    blockIndex: blockIndex,
-    itemInBlock: itemInBlock,
-    set: set,
-    sets: sets,
-    round: round,
-    rounds: rounds,
-    side: side,
-    blockName: blockName,
-    reps: reps,
-    repSeconds: repSeconds,
-    rhythm: rhythm,
-    selfPaced: selfPaced,
-    holdSeconds: holdSeconds,
-    nextExerciseId: nextExerciseId,
-    nextItem: nextItem,
-    doneExerciseId: doneExerciseId,
-    segmentId: segmentId,
-    segment: segment,
-    voiceGuideSetExit: voiceGuideSetExit,
-    afterGuidedSet: afterGuidedSet,
-    repCountTiming: repCountTiming,
-  );
+  SessionPhase withSeconds(double value) => _copy(value);
+
+  SessionPhase _copy(double value, {int? repOffset, bool? endOfCountedSet}) =>
+      SessionPhase(
+        kind: kind,
+        seconds: value,
+        exerciseId: exerciseId,
+        item: item,
+        itemIndex: itemIndex,
+        blockIndex: blockIndex,
+        itemInBlock: itemInBlock,
+        set: set,
+        sets: sets,
+        round: round,
+        rounds: rounds,
+        side: side,
+        blockName: blockName,
+        reps: reps,
+        repSeconds: repSeconds,
+        rhythm: rhythm,
+        selfPaced: selfPaced,
+        holdSeconds: holdSeconds,
+        nextExerciseId: nextExerciseId,
+        nextItem: nextItem,
+        doneExerciseId: doneExerciseId,
+        segmentId: segmentId,
+        segment: segment,
+        voiceGuideSetExit: voiceGuideSetExit,
+        afterGuidedSet: afterGuidedSet,
+        repCountTiming: repCountTiming,
+        repCountOffset: repOffset ?? repCountOffset,
+        endsCountedSet: endOfCountedSet ?? endsCountedSet,
+      );
 
   /// Index of the exercise occurrence in play order (for progress / skip).
   final int itemIndex;
@@ -143,6 +150,12 @@ class SessionPhase {
   /// of the upcoming work so its countdown can hand off on the beat.
   final RepCountTiming repCountTiming;
 
+  /// Earlier repetitions in adjacent segments of this same set and side.
+  final int repCountOffset;
+
+  /// False if another counted segment continues this same set and side.
+  final bool endsCountedSet;
+
   bool get isWork => kind == PhaseKind.work;
 
   /// Counted on the clock (the ring shows the rep, not seconds).
@@ -164,7 +177,7 @@ class SessionPhase {
           ((elapsed + SessionEngine.phaseEndTolerance) / repBeatSeconds)
               .floor() +
           1;
-      return k.clamp(1, n);
+      return repCountOffset + k.clamp(1, n);
     }
     if (r.derived) {
       final rep = repSeconds ?? 3;
@@ -314,6 +327,26 @@ class SessionBuilder {
     return _timingFor(dose, _segmentRhythm(segment, dose));
   }
 
+  double _countInGap(double seconds, RepCountTiming timing) =>
+      timing == RepCountTiming.beatStart && seconds < 3 ? 3 : seconds;
+
+  double _betweenSets(
+    int seconds,
+    RepCountTiming timing, {
+    required bool intoLastSet,
+    required List<String>? guideExit,
+  }) {
+    // A guide can ask for a spoken last-set call. Leave it a slot before
+    // the countdown even when the authored rest is zero or very short.
+    if (timing == RepCountTiming.beatStart &&
+        intoLastSet &&
+        seconds < 6 &&
+        guideExit?.contains('p.last_set') == true) {
+      return 6;
+    }
+    return _countInGap(seconds.toDouble(), timing);
+  }
+
   /// Seconds of one side of one set of [item] (both sides of an
   /// alternating pair).
   double workSeconds(PlanItem item, [Rhythm? rhythm]) {
@@ -374,6 +407,36 @@ class SessionBuilder {
     return out;
   }
 
+  /// Recompute rep positions after an app changes the generated phases,
+  /// especially when it inserts a side switch between counted segments.
+  static List<SessionPhase> reconcileCountedSets(Iterable<SessionPhase> input) {
+    final phases = input.toList();
+    bool sameCountedSet(SessionPhase a, SessionPhase b) =>
+        a.startsRepsOnBeat &&
+        b.startsRepsOnBeat &&
+        a.segmentId != null &&
+        b.segmentId != null &&
+        a.itemIndex == b.itemIndex &&
+        a.set == b.set &&
+        a.side == b.side;
+
+    for (var i = 0; i < phases.length; i++) {
+      final phase = phases[i];
+      if (!phase.startsRepsOnBeat || phase.segmentId == null) continue;
+      final previous = i > 0 ? phases[i - 1] : null;
+      final offset = previous != null && sameCountedSet(previous, phase)
+          ? previous.repCountOffset + previous.reps!
+          : 0;
+      final next = i + 1 < phases.length ? phases[i + 1] : null;
+      phases[i] = phase._copy(
+        phase.seconds,
+        repOffset: offset,
+        endOfCountedSet: next == null || !sameCountedSet(phase, next),
+      );
+    }
+    return phases;
+  }
+
   List<SessionPhase> phases(TrainingPlan plan) => _phases(plan, sizePrep: true);
 
   List<SessionPhase> _phases(TrainingPlan plan, {required bool sizePrep}) {
@@ -397,7 +460,7 @@ class SessionBuilder {
     out.add(
       SessionPhase(
         kind: PhaseKind.prep,
-        seconds: prep,
+        seconds: prep == 0 ? prep : _countInGap(prep, _firstTiming(f.item)),
         exerciseId:
             f.item.segments.firstOrNull?.exerciseId ?? f.item.exerciseId,
         segment: f.item.segments.firstOrNull,
@@ -433,7 +496,12 @@ class SessionBuilder {
           order.order.toSet().containsAll(['right', 'left']) &&
           !wholeRhythm.alternatePair) {
         out.addAll(
-          _guidedSidePhases(o, i, order.order.map(Side.values.byName).toList()),
+          _guidedSidePhases(
+            o,
+            i,
+            order.order.map(Side.values.byName).toList(),
+            guide!,
+          ),
         );
       } else {
         for (var s = 1; s <= o.sets; s++) {
@@ -502,7 +570,7 @@ class SessionBuilder {
                 out.add(
                   at(
                     PhaseKind.switchSide,
-                    widened > base ? widened : base,
+                    _countInGap(widened > base ? widened : base, timing),
                     side,
                   ),
                 );
@@ -525,7 +593,12 @@ class SessionBuilder {
             out.add(
               SessionPhase(
                 kind: PhaseKind.rest,
-                seconds: item.restSeconds.toDouble(),
+                seconds: _betweenSets(
+                  item.restSeconds,
+                  _firstTiming(item),
+                  intoLastSet: s + 1 == o.sets,
+                  guideExit: guide?.afterSet.moreSets,
+                ),
                 exerciseId:
                     item.segments.firstOrNull?.exerciseId ?? item.exerciseId,
                 segment: item.segments.firstOrNull,
@@ -558,7 +631,7 @@ class SessionBuilder {
         out.add(
           SessionPhase(
             kind: roundBoundary ? PhaseKind.roundRest : PhaseKind.rest,
-            seconds: restLen.toDouble(),
+            seconds: _countInGap(restLen.toDouble(), _firstTiming(n.item)),
             exerciseId:
                 n.item.segments.firstOrNull?.exerciseId ?? n.item.exerciseId,
             segment: n.item.segments.firstOrNull,
@@ -589,13 +662,14 @@ class SessionBuilder {
         afterGuidedSet: out.last.voiceGuideSetExit != null,
       ),
     );
-    return out;
+    return reconcileCountedSets(out);
   }
 
   Iterable<SessionPhase> _guidedSidePhases(
     _Occurrence occurrence,
     int itemIndex,
     List<Side> sides,
+    PoseHubVoiceGuide guide,
   ) sync* {
     final item = occurrence.item;
     final rhythm = rhythmOf(item);
@@ -642,7 +716,10 @@ class SessionBuilder {
         final widened = switchSecondsFor?.call(item, rhythm, side) ?? base;
         yield phase(
           PhaseKind.switchSide,
-          authored?.toDouble() ?? (widened > base ? widened : base),
+          _countInGap(
+            authored?.toDouble() ?? (widened > base ? widened : base),
+            timing,
+          ),
           1,
           afterSet: true,
         );
@@ -662,7 +739,14 @@ class SessionBuilder {
         if (more) {
           yield phase(
             PhaseKind.rest,
-            item.restSeconds.toDouble(),
+            _betweenSets(
+              item.restSeconds,
+              timing,
+              intoLastSet: set + 1 == occurrence.sets,
+              guideExit: guide.afterSet.moreSetsSameSide.isEmpty
+                  ? guide.afterSet.moreSets
+                  : guide.afterSet.moreSetsSameSide,
+            ),
             set + 1,
             afterSet: true,
           );

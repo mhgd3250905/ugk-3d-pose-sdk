@@ -179,6 +179,7 @@ abstract class VoiceSource {
             ?switch (key) {
               'p.ready' => call(VoiceCall.ready),
               'p.go' => call(VoiceCall.go),
+              'p.last_set' => call(VoiceCall.lastSet),
               'p.last_rep' => call(VoiceCall.lastRep),
               'p.again' => call(VoiceCall.again),
               'p.right_first' => call(VoiceCall.rightFirst),

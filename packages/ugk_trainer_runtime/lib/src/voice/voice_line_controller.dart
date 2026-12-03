@@ -140,10 +140,12 @@ class VoiceLineController {
   /// [asked] is when the line was really asked for (default: now); an
   /// output that had to wait before calling this passes it, so the
   /// [staleAfter] backlog rule counts that wait too.
+  /// [latestStart] applies even while the platform prepares a timed cue.
   Future<void> speak(
     List<String> assets, {
     void Function()? onStarted,
     DateTime? asked,
+    DateTime? latestStart,
   }) {
     if (!isActive()) return Future<void>.value();
     _release?.cancel();
@@ -159,6 +161,7 @@ class VoiceLineController {
       asked ?? clock.now(),
       assets,
       onStarted,
+      latestStart,
     );
     _line = line;
     return line;
@@ -171,6 +174,7 @@ class VoiceLineController {
     DateTime asked,
     List<String> assets,
     void Function()? onStarted,
+    DateTime? latestStart,
   ) async {
     if (prev != null) {
       // Wait for the line before (its load and its tail) instead of
@@ -180,12 +184,13 @@ class VoiceLineController {
       await prev.timeout(backlogLimit, onTimeout: () {});
     }
     if (!_alive(epoch)) return;
-    if (gen != _generation && clock.now().difference(asked) > staleAfter) {
+    if ((latestStart != null && clock.now().isAfter(latestStart)) ||
+        (gen != _generation && clock.now().difference(asked) > staleAfter)) {
       // Far behind and a newer line is waiting: skip the backlog.
       onSkip?.call(assets);
       return;
     }
-    await _play(gen, epoch, assets, onStarted);
+    await _play(gen, epoch, assets, onStarted, latestStart);
   }
 
   Future<void> _play(
@@ -193,15 +198,19 @@ class VoiceLineController {
     int epoch,
     List<String> assets,
     void Function()? onStarted,
+    DateTime? latestStart,
   ) async {
     Future<void>? playback;
+    bool mayStart() =>
+        _alive(epoch) &&
+        (latestStart == null || !clock.now().isAfter(latestStart));
     try {
       // Serialize preparation as well as focus: an old delayed load must
       // finish before a newer request reuses the same player.
       await serial(() async {
-        if (!_alive(epoch)) return;
+        if (!mayStart()) return;
         await _duck(true, current: () => _alive(epoch));
-        if (!_alive(epoch)) return;
+        if (!mayStart()) return;
         // Capture the value once: the slider can move while the platform
         // call is in flight, and the cache must record what was really
         // applied, or the newer value is never sent (PR #24 review F24-2).
@@ -210,9 +219,9 @@ class VoiceLineController {
           await p.setVoiceVolume(target);
           _lastVolume = target;
         }
-        if (!_alive(epoch)) return;
+        if (!mayStart()) return;
         await p.loadVoice(assets);
-        if (!_alive(epoch)) return;
+        if (!mayStart()) return;
         // Do not hold the operation queue during playback: stopSpeech and
         // interruptions must be able to stop a line before it finishes.
         // Attach error handling immediately, before the serial callback

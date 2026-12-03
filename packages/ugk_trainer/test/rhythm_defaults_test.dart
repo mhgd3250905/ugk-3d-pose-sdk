@@ -42,10 +42,10 @@ void main() {
     final counts = cues.where((c) => c.priority == CuePriority.count);
     expect(counts.map((c) => c.at), [0, 3, 6, 9]);
     expect(counts.map((c) => c.clips), [
-      ['chime.start', 'n.1'],
+      ['chime.start', 'p.go'],
       ['n.2'],
       ['n.3'],
-      ['n.4'],
+      ['chime.tick'],
     ]);
   });
 
@@ -129,7 +129,7 @@ void main() {
     }
   });
 
-  test('short App cadence says the first number on the beat', () {
+  test('short App cadence keeps a start chime when go cannot fit', () {
     final work = SessionBuilder(
       rhythmDefaults: const RhythmDefaults(defaultRepSeconds: .1),
     ).phases(planOf([reps('h-squat', 1)])).firstWhere((p) => p.isWork);
@@ -138,7 +138,7 @@ void main() {
     ).cues(work, planSeconds: .1);
     final count = cues.where((c) => c.priority == CuePriority.count).single;
     expect(count.at, 0);
-    expect(count.clips, ['chime.start', 'n.1']);
+    expect(count.clips, ['chime.start']);
     expect(cues.every((c) => c.at >= 0 && c.at <= .1), isTrue);
   });
 }

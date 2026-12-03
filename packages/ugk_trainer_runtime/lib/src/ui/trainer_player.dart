@@ -1019,7 +1019,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
           _phase.kind == PhaseKind.work &&
           f.cue.subtitle != null;
       if (guidedWork) _v1WorkCues[f.cue] = _engine.generation;
-      _queue.submit(f.cue, t);
+      _queue.submit(f.cue, t, scheduledAt: f.time);
       if (!v1Prep && !guidedWork && f.cue.subtitle != null) {
         _subtitle = f.cue.subtitle;
       }
@@ -1448,9 +1448,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
 
   int _countdownValue(SessionPhase p, double t) {
     if (!_usesBeatCountIn(p)) return _engine.secondsLeft(t);
-    // The first rep supplies the final "1" of the count-in at the handoff.
-    return (_engine.remainingIn(t) - SessionEngine.phaseEndTolerance).ceil() +
-        1;
+    return (_engine.remainingIn(t) - SessionEngine.phaseEndTolerance).ceil();
   }
 
   /// The big number in the ring follows the current phase's clock.
@@ -2257,6 +2255,10 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     duration: TrainerMotion.calm,
     switchInCurve: const Interval(.4, 1, curve: TrainerMotion.calmCurve),
     switchOutCurve: const Interval(.6, 1, curve: TrainerMotion.calmCurve),
+    // Rapid moves through a counted rest can revisit the same child key
+    // while a previous instance is still fading out.
+    transitionBuilder: (child, motion) =>
+        FadeTransition(key: ObjectKey(motion), opacity: motion, child: child),
     // [sizeToCurrent]: the outgoing child is laid out but takes no room,
     // so the slot is the new child's size from the first frame and does
     // not snap when the old one is removed at the end of the fade.
@@ -3450,8 +3452,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   Widget? _nextUp(SessionPhase p) {
     final d = _nextDrill(p);
     if (d == null) return null;
-    final poster =
-        d.thumbnailAsset ?? d.media?.posterFor(light: !_th.isDark);
+    final poster = d.thumbnailAsset ?? d.media?.posterFor(light: !_th.isDark);
     // Keep the thumbnail slot useful when a drill has no poster or a host's
     // asset is unavailable, rather than leaving an opaque empty circle.
     final placeholder = Icon(

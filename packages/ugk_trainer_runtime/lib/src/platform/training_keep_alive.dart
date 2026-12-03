@@ -3,8 +3,8 @@
 // Changes: the service is this package's Android plugin (android/,
 // com.ugk.trainer.TrainingSessionService) on channel
 // `ugk_trainer/training_session`; the notification texts come from the app
-// ([TrainingNotice]); iOS / web do nothing (iOS keeps the clock alive with
-// the silent audio loop of JustAudioVoiceOutput).
+// ([TrainingNotice]). iOS uses the same channel for Now Playing while
+// JustAudioVoiceOutput owns audio playback and the silent loop.
 import 'dart:async';
 import 'dart:io';
 
@@ -42,7 +42,7 @@ class TrainingNotice {
 
 enum TrainingMediaControl { previous, pause, resume, next }
 
-/// Data for the current guided training segment in Android media controls.
+/// Data for the current guided training segment in system media controls.
 /// [segmentId] stays stable while the segment's clock is running.
 class TrainingPlaybackNotice {
   const TrainingPlaybackNotice({
@@ -86,9 +86,8 @@ class TrainingPlaybackNotice {
   };
 }
 
-/// The channel to the Android training session foreground service
-/// (android/…/TrainingSessionService.kt). Pages use it through
-/// [TrainingHold].
+/// Shared channel to Android’s foreground service and iOS Now Playing.
+/// Pages use it through [TrainingHold].
 ///
 /// Android voice fix (2026-10-19): with the app in the background the
 /// process was an ordinary cached process – background CPU group, free to
@@ -102,8 +101,7 @@ class TrainingPlaybackNotice {
 /// leaving a page and quickly opening the next never ends the new session's
 /// keep-alive (F24-4).
 ///
-/// Errors are swallowed: in tests, on iOS / web and when the system refuses
-/// the start, the session simply runs as before.
+/// If the native service is absent or refuses the start, training still runs.
 class TrainingKeepAlive {
   TrainingKeepAlive._();
 
@@ -114,11 +112,20 @@ class TrainingKeepAlive {
   static bool Function() isAndroid = () =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  static bool get supportsMediaControls =>
+  static bool get supportsIOSMediaControls =>
       !kIsWeb &&
       (debugDefaultTargetPlatformOverride == null
-          ? Platform.isAndroid
-          : debugDefaultTargetPlatformOverride == TargetPlatform.android);
+          ? Platform.isIOS
+          : debugDefaultTargetPlatformOverride == TargetPlatform.iOS);
+
+  static bool get supportsMediaControls =>
+      supportsIOSMediaControls ||
+      (!kIsWeb &&
+          (debugDefaultTargetPlatformOverride == null
+              ? Platform.isAndroid
+              : debugDefaultTargetPlatformOverride == TargetPlatform.android));
+
+  static bool get _hasNativeSession => isAndroid() || supportsIOSMediaControls;
 
   static int _sequence = 0;
   static TrainingHold? _current;
@@ -130,7 +137,7 @@ class TrainingKeepAlive {
   static void _setCurrent(TrainingHold? hold) {
     final wasListening = _current?._onControl != null;
     _current = hold;
-    if (hold?._onControl != null && isAndroid()) {
+    if (hold?._onControl != null && _hasNativeSession) {
       channel.setMethodCallHandler(_handleControl);
     } else if (wasListening) {
       channel.setMethodCallHandler(null);
@@ -151,6 +158,8 @@ class TrainingKeepAlive {
       'previous' => TrainingMediaControl.previous,
       'pause' => TrainingMediaControl.pause,
       'resume' => TrainingMediaControl.resume,
+      'toggle' =>
+        hold._paused ? TrainingMediaControl.resume : TrainingMediaControl.pause,
       'next' => TrainingMediaControl.next,
       _ => null,
     };
@@ -162,7 +171,7 @@ class TrainingKeepAlive {
     Map<String, Object> args, {
     void Function(bool? ok)? then,
   }) {
-    if (!isAndroid()) return;
+    if (!_hasNativeSession) return;
     try {
       unawaited(
         channel
@@ -175,8 +184,8 @@ class TrainingKeepAlive {
   }
 }
 
-/// One training session's hold on the Android keep-alive (foreground
-/// service + CPU wake lock): taken when the training starts, released when
+/// One training session’s hold on the Android foreground service or iOS
+/// Now Playing: taken when the training starts, released when
 /// it is over – finished on its own (also in the background), stopped for
 /// pain, left, or the page disposed – whichever comes first (PR #24 review
 /// F24-3). Releasing twice is harmless.
@@ -228,7 +237,7 @@ class TrainingHold {
     TrainingPlaybackNotice? playback,
     void Function(TrainingMediaControl)? onControl,
   }) {
-    final useControls = mediaPlayback && TrainingKeepAlive.isAndroid();
+    final useControls = mediaPlayback && TrainingKeepAlive._hasNativeSession;
     final hold = TrainingHold._(
       ++TrainingKeepAlive._sequence,
       notice,
@@ -269,7 +278,7 @@ class TrainingHold {
   /// Re-arms the wake-lock timeout after a pause: [remaining] is what is
   /// left of the training.
   void renew(Duration remaining) {
-    if (active) _start(remaining);
+    if (active && TrainingKeepAlive.isAndroid()) _start(remaining);
   }
 
   /// Reports the real player state; a paused training never claims to be
@@ -289,7 +298,9 @@ class TrainingHold {
     TrainingPlaybackNotice playback, {
     bool discontinuity = false,
   }) {
-    if (!active || !mediaPlayback || !TrainingKeepAlive.isAndroid()) return;
+    if (!active || !mediaPlayback || !TrainingKeepAlive._hasNativeSession) {
+      return;
+    }
     final previous = _playback;
     if (!discontinuity &&
         previous?.segmentId == playback.segmentId &&

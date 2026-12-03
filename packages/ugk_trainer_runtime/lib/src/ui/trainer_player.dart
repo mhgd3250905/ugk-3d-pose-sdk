@@ -49,6 +49,7 @@ import '../pose_hub/pose_hub_pack_media.dart';
 import '../result/session_result.dart';
 import '../rhythm/rhythm.dart';
 import '../voice/catalog_voice_source.dart';
+import '../voice/just_audio_output.dart';
 import '../voice/session_runner.dart';
 import '../voice/session_script.dart';
 import '../voice/voice_cue.dart';
@@ -614,13 +615,13 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   TrainerTheme get _th => widget.theme;
 
   bool get _guidedPlayback => _voice.settings.voice || _voice.settings.chimes;
-  bool get _androidMediaControls =>
+  bool get _trainingMediaControls =>
       _guidedPlayback && TrainingKeepAlive.supportsMediaControls;
 
   void _startTrainingHold({bool paused = false}) {
     _noticeState = null;
     _noticeArtworkKey = '';
-    final playback = _androidMediaControls && !_engine.done
+    final playback = _trainingMediaControls && !_engine.done
         ? _trainingPlayback(_t, paused: paused)
         : null;
     final hold = _hold = TrainingHold.begin(
@@ -687,7 +688,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   void _syncTrainingNotice(double t, {bool? paused}) {
     final hold = _hold;
     if (hold == null || !hold.active || _engine.done) return;
-    if (!_androidMediaControls) {
+    if (!_trainingMediaControls) {
       if (paused != null) hold.setPlaybackState(paused: paused);
       return;
     }
@@ -855,6 +856,9 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     _startGate = widget.startGate ?? _experience?.control.startGate;
     _plan = widget.plan;
     _voice = widget.voice ?? TrainerVoice.silent;
+    if (_voice.output case final JustAudioVoiceOutput output) {
+      output.enableIOSNowPlaying = widget.keepAlive && _guidedPlayback;
+    }
     _soundEnabled = _voice.settings.voice || _voice.settings.chimes;
     _script =
         _voice.scriptBuilder?.call(_voice.source, _voice.settings.language) ??
@@ -1340,6 +1344,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     }
     _endedAt ??= t;
     _clock.stop();
+    if (TrainingKeepAlive.supportsIOSMediaControls) _hold?.release();
     // Keep the closing line (including queued tails) audible before ending
     // the silent loop and the foreground hold. A replay cancels this owner.
     if (!_exitingEarly) {
@@ -1758,7 +1763,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   void _previous() => _after(
     () => _navigateV1(
       -1,
-      () => _runner.previous(_t, restartFirstSegment: _androidMediaControls),
+      () => _runner.previous(_t, restartFirstSegment: _trainingMediaControls),
     ),
     settleVoice: true,
   );

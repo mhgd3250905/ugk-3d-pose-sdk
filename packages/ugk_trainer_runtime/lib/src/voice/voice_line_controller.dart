@@ -75,6 +75,7 @@ class VoiceLineController {
     this.maxTailWait = const Duration(milliseconds: 1200),
     this.staleAfter = const Duration(milliseconds: 3000),
     this.isActive = _always,
+    this.shouldDuck = _always,
     this.onSkip,
   });
 
@@ -94,6 +95,7 @@ class VoiceLineController {
   /// False after the session ended: a release then must not resume the
   /// keep-alive.
   final bool Function() isActive;
+  final bool Function() shouldDuck;
   static bool _always() => true;
 
   double volume = 1;
@@ -284,7 +286,7 @@ class VoiceLineController {
 
   Future<void> _duck(bool on, {bool Function()? current}) async {
     final valid = current ?? isActive;
-    if (!valid() || on == _ducking) return;
+    if (!valid() || on == _ducking || (on && !shouldDuck())) return;
     if (on) {
       // Adding duckOthers and (re-)activating lowers other apps' audio.
       await _step(() => p.configureSession(duck: true));

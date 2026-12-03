@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ugk_trainer_runtime/src/platform/training_keep_alive.dart';
@@ -142,4 +144,40 @@ void main() {
 
     expect(controls, TrainingMediaControl.values);
   });
+
+  test(
+    'iOS toggles the current training through the shared media channel',
+    () async {
+      final previousPlatform = debugDefaultTargetPlatformOverride;
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      TrainingKeepAlive.isAndroid = () => false;
+      TrainingHold? hold;
+      try {
+        final controls = <TrainingMediaControl>[];
+        final current = hold = begin(onControl: controls.add);
+        expect(TrainingKeepAlive.supportsMediaControls, isTrue);
+        expect(playbackOf(calls.single)['title'], 'Exercise 1');
+
+        await sendControl(current, 'toggle');
+        current.updatePlayback(segment(1, position: 2, paused: true));
+        await sendControl(current, 'toggle');
+        current.release();
+        await sendControl(current, 'next');
+        await pumpEventQueue();
+
+        expect(controls, [
+          TrainingMediaControl.pause,
+          TrainingMediaControl.resume,
+        ]);
+        expect(calls.map((call) => call.method), [
+          'start',
+          'setPlaybackState',
+          'stop',
+        ]);
+      } finally {
+        hold?.release();
+        debugDefaultTargetPlatformOverride = previousPlatform;
+      }
+    },
+  );
 }

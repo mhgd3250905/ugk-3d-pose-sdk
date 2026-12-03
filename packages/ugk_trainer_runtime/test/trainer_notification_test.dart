@@ -67,7 +67,7 @@ void main() {
     );
   });
 
-  testWidgets('Android commands use the player clock, voice and navigation', (
+  testWidgets('system commands use the player clock, voice and navigation', (
     tester,
   ) async {
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -164,9 +164,17 @@ void main() {
     await command('next');
     expect(saved, hasLength(1));
     expect(find.text('Session complete!'), findsOneWidget);
+    if (TrainingKeepAlive.supportsIOSMediaControls) {
+      expect(calls.where((call) => call.method == 'stop'), hasLength(1));
+    }
     await tester.pumpWidget(const SizedBox());
-  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+  }, variant: _mediaControlPlatforms);
 }
+
+const _mediaControlPlatforms = TargetPlatformVariant({
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+});
 
 const _plan = TrainingPlan(
   id: 'notification-training',

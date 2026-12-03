@@ -1,11 +1,13 @@
 import Flutter
 import Foundation
 
-/// iOS registers only packed video. Training keep-alive remains Android-only.
+/// Registers packed video and the training session’s iOS Now Playing controls.
 public final class UgkTrainerPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   private let registrar: FlutterPluginRegistrar
   private let methods: FlutterMethodChannel
   private let events: FlutterEventChannel
+  private let trainingChannel: FlutterMethodChannel
+  private let nowPlaying: TrainingNowPlaying
   private var players: [Int64: PackedAlphaPlayer] = [:]
   private var sink: FlutterEventSink?
   // Preserve event order and at most the last event of each type per player.
@@ -16,6 +18,10 @@ public final class UgkTrainerPlugin: NSObject, FlutterPlugin, FlutterStreamHandl
     let instance = UgkTrainerPlugin(registrar: registrar)
     registrar.addMethodCallDelegate(instance, channel: instance.methods)
     instance.events.setStreamHandler(instance)
+    instance.trainingChannel.setMethodCallHandler { [weak instance] call, result in
+      guard let instance else { result(FlutterMethodNotImplemented); return }
+      instance.nowPlaying.handle(call, result: result)
+    }
     // Flutter only calls detachFromEngine for a published plugin instance.
     registrar.publish(instance)
   }
@@ -26,6 +32,10 @@ public final class UgkTrainerPlugin: NSObject, FlutterPlugin, FlutterStreamHandl
       name: "ugk_trainer/packed_alpha", binaryMessenger: registrar.messenger())
     events = FlutterEventChannel(
       name: "ugk_trainer/packed_alpha/events", binaryMessenger: registrar.messenger())
+    let training = FlutterMethodChannel(
+      name: "ugk_trainer/training_session", binaryMessenger: registrar.messenger())
+    trainingChannel = training
+    nowPlaying = TrainingNowPlaying(channel: training)
     super.init()
   }
 
@@ -113,6 +123,8 @@ public final class UgkTrainerPlugin: NSObject, FlutterPlugin, FlutterStreamHandl
     pending.removeAll()
     sink = nil
     retired.forEach { $0.dispose() }
+    nowPlaying.stop()
+    trainingChannel.setMethodCallHandler(nil)
     methods.setMethodCallHandler(nil)
     events.setStreamHandler(nil)
   }

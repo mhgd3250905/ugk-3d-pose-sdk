@@ -6,6 +6,7 @@
 // ([TrainingNotice]); iOS / web do nothing (iOS keeps the clock alive with
 // the silent audio loop of JustAudioVoiceOutput).
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -39,6 +40,52 @@ class TrainingNotice {
   };
 }
 
+enum TrainingMediaControl { previous, pause, resume, next }
+
+/// Data for the current guided training segment in Android media controls.
+/// [segmentId] stays stable while the segment's clock is running.
+class TrainingPlaybackNotice {
+  const TrainingPlaybackNotice({
+    required this.segmentId,
+    required this.title,
+    required this.text,
+    required this.duration,
+    required this.position,
+    required this.paused,
+    required this.previousLabel,
+    required this.pauseLabel,
+    required this.playLabel,
+    required this.nextLabel,
+    this.artworkKey = '',
+  });
+
+  final Object segmentId;
+  final String title;
+  final String text;
+  final Duration duration;
+  final Duration position;
+  final bool paused;
+  final String previousLabel;
+  final String pauseLabel;
+  final String playLabel;
+  final String nextLabel;
+  final String artworkKey;
+
+  Map<String, Object> _toArgs(int revision) => {
+    'revision': revision,
+    'title': title,
+    'text': text,
+    'durationMs': duration.inMilliseconds,
+    'positionMs': position.inMilliseconds,
+    'paused': paused,
+    'previousLabel': previousLabel,
+    'pauseLabel': pauseLabel,
+    'playLabel': playLabel,
+    'nextLabel': nextLabel,
+    'artworkKey': artworkKey,
+  };
+}
+
 /// The channel to the Android training session foreground service
 /// (android/…/TrainingSessionService.kt). Pages use it through
 /// [TrainingHold].
@@ -47,8 +94,7 @@ class TrainingNotice {
 /// process was an ordinary cached process – background CPU group, free to
 /// suspend between voice lines, and on Android 15+ refused audio focus for
 /// every line. The service (type `mediaPlayback`, partial wake lock, one
-/// quiet notification) keeps the session clock and the voice on time. No
-/// plugin dependency: a plain method channel to MainActivity.
+/// quiet notification) keeps the session clock and the voice on time.
 ///
 /// PR #24 review (2026-10-19): every START / STOP carries the id of the
 /// training session it belongs to. Only the newest session is current; a
@@ -68,12 +114,48 @@ class TrainingKeepAlive {
   static bool Function() isAndroid = () =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  static bool get supportsMediaControls =>
+      !kIsWeb &&
+      (debugDefaultTargetPlatformOverride == null
+          ? Platform.isAndroid
+          : debugDefaultTargetPlatformOverride == TargetPlatform.android);
+
   static int _sequence = 0;
-  static int? _current;
+  static TrainingHold? _current;
 
   /// The session the service should be running for, if any.
   @visibleForTesting
-  static int? get currentSession => _current;
+  static int? get currentSession => _current?.session;
+
+  static void _setCurrent(TrainingHold? hold) {
+    final wasListening = _current?._onControl != null;
+    _current = hold;
+    if (hold?._onControl != null && isAndroid()) {
+      channel.setMethodCallHandler(_handleControl);
+    } else if (wasListening) {
+      channel.setMethodCallHandler(null);
+    }
+  }
+
+  static Future<void> _handleControl(MethodCall call) async {
+    final hold = _current;
+    final args = call.arguments;
+    if (call.method != 'mediaControl' ||
+        hold == null ||
+        !hold.active ||
+        args is! Map<Object?, Object?> ||
+        args['session'] != hold.session) {
+      return;
+    }
+    final control = switch (args['command']) {
+      'previous' => TrainingMediaControl.previous,
+      'pause' => TrainingMediaControl.pause,
+      'resume' => TrainingMediaControl.resume,
+      'next' => TrainingMediaControl.next,
+      _ => null,
+    };
+    if (control != null) hold._onControl?.call(control);
+  }
 
   static void _invoke(
     String method,
@@ -99,7 +181,14 @@ class TrainingKeepAlive {
 /// pain, left, or the page disposed – whichever comes first (PR #24 review
 /// F24-3). Releasing twice is harmless.
 class TrainingHold {
-  TrainingHold._(this.session, this.notice, this.mediaPlayback, this._duration);
+  TrainingHold._(
+    this.session,
+    this.notice,
+    this.mediaPlayback,
+    this._duration,
+    this._playback,
+    this._onControl,
+  ) : _paused = _playback?.paused ?? false;
 
   final int session;
   final TrainingNotice? notice;
@@ -108,7 +197,10 @@ class TrainingHold {
   /// service hold without advertising a media playback session.
   final bool mediaPlayback;
   final Duration _duration;
-  bool _paused = false;
+  final void Function(TrainingMediaControl)? _onControl;
+  TrainingPlaybackNotice? _playback;
+  int _playbackRevision = 0;
+  bool _paused;
   bool _released = false;
   Timer? _later;
 
@@ -133,20 +225,25 @@ class TrainingHold {
     Duration expected, {
     TrainingNotice? notice,
     bool mediaPlayback = false,
+    TrainingPlaybackNotice? playback,
+    void Function(TrainingMediaControl)? onControl,
   }) {
+    final useControls = mediaPlayback && TrainingKeepAlive.isAndroid();
     final hold = TrainingHold._(
       ++TrainingKeepAlive._sequence,
       notice,
       mediaPlayback,
       expected,
+      useControls ? playback : null,
+      useControls ? onControl : null,
     );
-    TrainingKeepAlive._current = hold.session;
+    TrainingKeepAlive._setCurrent(hold);
     hold._start(expected);
     return hold;
   }
 
   /// This hold still owns the keep-alive.
-  bool get active => !_released && TrainingKeepAlive._current == session;
+  bool get active => !_released && TrainingKeepAlive._current == this;
 
   void _start(Duration expected) {
     TrainingKeepAlive._invoke(
@@ -157,12 +254,13 @@ class TrainingHold {
         'mediaPlayback': mediaPlayback,
         'paused': _paused,
         'durationMs': _duration.inMilliseconds,
+        'playback': ?_playback?._toArgs(_playbackRevision),
         ...?notice?.toArgs(),
       },
       then: (ok) {
         // Refused (e.g. started from the background): nothing to stop.
-        if (ok == false && TrainingKeepAlive._current == session) {
-          TrainingKeepAlive._current = null;
+        if (ok == false && active) {
+          TrainingKeepAlive._setCurrent(null);
         }
       },
     );
@@ -185,6 +283,43 @@ class TrainingHold {
     });
   }
 
+  /// Sends a new clock anchor only when the segment changes, playback pauses
+  /// or resumes, or a jump changes its position within the same segment.
+  void updatePlayback(
+    TrainingPlaybackNotice playback, {
+    bool discontinuity = false,
+  }) {
+    if (!active || !mediaPlayback || !TrainingKeepAlive.isAndroid()) return;
+    final previous = _playback;
+    if (!discontinuity &&
+        previous?.segmentId == playback.segmentId &&
+        _paused == playback.paused) {
+      return;
+    }
+    _playback = playback;
+    _paused = playback.paused;
+    TrainingKeepAlive._invoke('setPlaybackState', {
+      'session': session,
+      'paused': _paused,
+      'playback': playback._toArgs(++_playbackRevision),
+    });
+  }
+
+  /// Ignores a cover that finished loading after its segment was replaced.
+  void updateArtwork(String artworkKey, Uint8List bytes) {
+    if (!active ||
+        artworkKey.isEmpty ||
+        _playback?.artworkKey != artworkKey ||
+        bytes.isEmpty) {
+      return;
+    }
+    TrainingKeepAlive._invoke('setArtwork', {
+      'session': session,
+      'artworkKey': artworkKey,
+      'artwork': bytes,
+    });
+  }
+
   /// Ends the hold. With [after], once that much time has passed – the
   /// closing line («训练完成») still plays with the screen locked; an
   /// immediate release (dispose) cuts the wait short.
@@ -197,8 +332,8 @@ class TrainingHold {
     _released = true;
     _later?.cancel();
     _later = null;
-    if (TrainingKeepAlive._current != session) return;
-    TrainingKeepAlive._current = null;
+    if (TrainingKeepAlive._current != this) return;
+    TrainingKeepAlive._setCurrent(null);
     TrainingKeepAlive._invoke('stop', {'session': session});
   }
 }

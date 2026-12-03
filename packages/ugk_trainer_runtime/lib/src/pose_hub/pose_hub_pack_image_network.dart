@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+ImageProvider<Object> packImageProvider(Uri uri) =>
+    NetworkImage(uri.toString());
+
 Widget packImage(
   Uri uri, {
   required BoxFit fit,

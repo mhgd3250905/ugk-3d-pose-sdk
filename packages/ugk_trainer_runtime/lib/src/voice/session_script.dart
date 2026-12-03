@@ -192,8 +192,9 @@ class SessionScript {
 
   VoiceCue? skippedPrepGo(SessionPhase phase) {
     if (phase.kind != PhaseKind.prep ||
-        phase.repCountTiming != RepCountTiming.beatStart)
+        phase.repCountTiming != RepCountTiming.beatStart) {
       return null;
+    }
     final clips = _countedGoClips(phase.exerciseId, double.infinity);
     return clips.isEmpty
         ? null

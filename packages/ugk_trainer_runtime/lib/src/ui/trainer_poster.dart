@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -44,6 +46,48 @@ abstract final class TrainingPosterImages {
       return await lease.ready.timeout(timeout, onTimeout: () => false);
     } finally {
       lease.dispose();
+    }
+  }
+
+  /// Decodes a bounded thumbnail for the Android notification channel.
+  static Future<Uint8List?> notificationBytes(
+    ImageProvider<Object> image,
+    ImageConfiguration configuration,
+  ) async {
+    try {
+      final stream = ResizeImage(
+        image,
+        width: 256,
+        height: 256,
+        policy: ResizeImagePolicy.fit,
+      ).resolve(configuration);
+      final ready = Completer<ImageInfo?>();
+      final listener = ImageStreamListener(
+        (info, _) {
+          if (ready.isCompleted) {
+            info.dispose();
+          } else {
+            ready.complete(info);
+          }
+        },
+        onError: (Object _, StackTrace? stack) {
+          if (!ready.isCompleted) ready.complete(null);
+        },
+      );
+      stream.addListener(listener);
+      final info = await ready.future;
+      stream.removeListener(listener);
+      if (info == null) return null;
+      try {
+        final data = await info.image.toByteData(
+          format: ui.ImageByteFormat.png,
+        );
+        return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      } finally {
+        info.dispose();
+      }
+    } catch (_) {
+      return null;
     }
   }
 }

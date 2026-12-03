@@ -44,6 +44,7 @@ import '../pose_hub/pose_hub_media_prefetcher.dart';
 import '../pose_hub/pose_hub_media_preparation.dart';
 import '../pose_hub/pose_hub_media_theme.dart';
 import '../pose_hub/pose_hub_pack_image.dart';
+import '../pose_hub/pose_hub_pack_image_platform.dart' as pack_image;
 import '../pose_hub/pose_hub_pack_media.dart';
 import '../result/session_result.dart';
 import '../rhythm/rhythm.dart';
@@ -503,6 +504,8 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   late ResultSaver _saver;
   late int _occurrences;
   TrainingHold? _hold;
+  (int, bool)? _noticeState;
+  String _noticeArtworkKey = '';
   Timer? _timer;
   Timer? _terminalAudio;
 
@@ -604,6 +607,179 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   SessionEngine get _engine => _runner.engine;
   SessionPhase get _phase => _engine.phase;
   TrainerTheme get _th => widget.theme;
+
+  bool get _guidedPlayback => _voice.settings.voice || _voice.settings.chimes;
+  bool get _androidMediaControls =>
+      _guidedPlayback && TrainingKeepAlive.supportsMediaControls;
+
+  void _startTrainingHold({bool paused = false}) {
+    _noticeState = null;
+    _noticeArtworkKey = '';
+    final playback = _androidMediaControls && !_engine.done
+        ? _trainingPlayback(_t, paused: paused)
+        : null;
+    final hold = _hold = TrainingHold.begin(
+      Duration(seconds: (_runner.planSeconds + _prepPhaseSeconds).round()),
+      mediaPlayback: _guidedPlayback,
+      playback: playback,
+      onControl: playback == null ? null : _onTrainingMediaControl,
+      notice: TrainingNotice(
+        channelName: _s.notificationChannel,
+        channelDescription: _s.notificationChannelDescription,
+        title: _s.notificationTitle,
+        text: _s.notificationText,
+        icon: widget.notificationIcon,
+      ),
+    );
+    if (playback != null) {
+      _noticeState = (_engine.generation, paused);
+      _loadTrainingArtwork(hold, playback.artworkKey);
+    }
+  }
+
+  TrainingPlaybackNotice _trainingPlayback(double t, {required bool paused}) {
+    final phase = _phase;
+    final resting =
+        phase.kind == PhaseKind.rest || phase.kind == PhaseKind.roundRest;
+    var actionId = phase.exerciseId;
+    if (resting) {
+      // Rest phases point at the upcoming drill for the app's preview.
+      // Keep the exercise just performed in the notification title/art.
+      for (final visit in _engine.visits.reversed) {
+        if (visit.phase case SessionPhase(
+          isWork: true,
+          :final exerciseId,
+        )) {
+          actionId = exerciseId;
+          break;
+        }
+      }
+    }
+    return TrainingPlaybackNotice(
+      segmentId: _engine.generation,
+      title:
+          (actionId == null ? null : widget.drillOf(actionId)?.name) ??
+          _s.notificationTitle,
+      text: _s.notificationSubtitle(
+        phase,
+        exerciseCount: _occurrences,
+        isPaused: paused,
+        nextExercise: resting && phase.exerciseId != null
+            ? widget.drillOf(phase.exerciseId!)?.name
+            : null,
+      ),
+      duration: Duration(microseconds: (phase.seconds * 1e6).round()),
+      position: Duration(microseconds: (_engine.elapsedIn(t) * 1e6).round()),
+      paused: paused,
+      previousLabel: _s.previous,
+      pauseLabel: _s.pause,
+      playLabel: _s.resume,
+      nextLabel: _s.next,
+      artworkKey: actionId ?? '',
+    );
+  }
+
+  void _syncTrainingNotice(double t, {bool? paused}) {
+    final hold = _hold;
+    if (hold == null || !hold.active || _engine.done) return;
+    if (!_androidMediaControls) {
+      if (paused != null) hold.setPlaybackState(paused: paused);
+      return;
+    }
+    final isPaused = paused ?? _paused;
+    final state = (_engine.generation, isPaused);
+    if (_noticeState == state) return;
+    _noticeState = state;
+    final playback = _trainingPlayback(t, paused: isPaused);
+    hold.updatePlayback(playback);
+    _loadTrainingArtwork(hold, playback.artworkKey);
+  }
+
+  void _loadTrainingArtwork(TrainingHold hold, String key) {
+    if (key == _noticeArtworkKey) return;
+    _noticeArtworkKey = key;
+    if (key.isEmpty) return;
+    bool current() =>
+        mounted && !_disposed && hold.active && _noticeArtworkKey == key;
+    // The first hold is created in initState. Image configuration may depend
+    // on inherited widgets, so resolve it after that synchronous setup.
+    unawaited(
+      Future<void>.microtask(() async {
+        if (!mounted || !current()) return;
+        final drill = widget.drillOf(key);
+        if (drill == null) return;
+        final bundle = _experience?.bundle ?? DefaultAssetBundle.of(context);
+        final configuration = createLocalImageConfiguration(context);
+        final media = drill.media;
+        final policy = TrainingMediaPolicyScope.read(context);
+        final actionId = media?.actionId ?? drill.id;
+        final assets = {
+          drill.thumbnailAsset,
+          if (key == _engine.phases.firstOrNull?.exerciseId)
+            widget.coverHeroAsset,
+          policy?.posterAssetFor(actionId),
+          media?.posterFor(light: !_th.isDark),
+        };
+        for (final asset in assets.whereType<String>().where(
+          (s) => s.isNotEmpty,
+        )) {
+          final bytes = await TrainingPosterImages.notificationBytes(
+            AssetImage(asset, bundle: bundle),
+            configuration,
+          );
+          if (!current()) return;
+          if (bytes != null) {
+            hold.updateArtwork(key, bytes);
+            return;
+          }
+        }
+        final action = policy?.actionFor(actionId) ?? _poseHubAction(drill.id);
+        if (action == null) return;
+        final cover = action.mediaFor(_mediaTheme).cover;
+        try {
+          final repository = policy?.repository;
+          final baseUri = widget.poseHubMediaBaseUri;
+          if (repository == null && baseUri == null) return;
+          final uri = await (repository != null
+              ? repository.ensureFile(cover)
+              : PoseHubImageCache.shared.ensureFile(
+                  cover,
+                  mediaBaseUri: baseUri,
+                ));
+          if (!current()) return;
+          final bytes = await TrainingPosterImages.notificationBytes(
+            pack_image.packImageProvider(uri),
+            configuration,
+          );
+          if (bytes != null && current()) hold.updateArtwork(key, bytes);
+        } catch (_) {
+          // The service keeps the app icon while there is no available cover.
+        }
+      }),
+    );
+  }
+
+  void _onTrainingMediaControl(TrainingMediaControl control) {
+    if (_disposed ||
+        !mounted ||
+        _engine.done ||
+        _closing ||
+        _preview ||
+        _waitingForStart ||
+        _audioRestarting) {
+      return;
+    }
+    switch (control) {
+      case TrainingMediaControl.previous:
+        _previous();
+      case TrainingMediaControl.pause:
+        if (!_paused) _togglePause();
+      case TrainingMediaControl.resume:
+        if (_paused) _togglePause();
+      case TrainingMediaControl.next:
+        _skip();
+    }
+  }
 
   final _materialScope = GlobalKey();
   BuildContext get _materialContext => _materialScope.currentContext ?? context;
@@ -729,17 +905,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       _screenAwakeHeld = true;
     }
     if (!_preview && !_waitingForStart && widget.keepAlive) {
-      _hold = TrainingHold.begin(
-        Duration(seconds: (_runner.planSeconds + _prepPhaseSeconds).round()),
-        mediaPlayback: _voice.settings.voice || _voice.settings.chimes,
-        notice: TrainingNotice(
-          channelName: _s.notificationChannel,
-          channelDescription: _s.notificationChannelDescription,
-          title: _s.notificationTitle,
-          text: _s.notificationText,
-          icon: widget.notificationIcon,
-        ),
-      );
+      _startTrainingHold();
     }
     if (!_preview && !_waitingForStart) {
       _trainingStarted = true;
@@ -796,17 +962,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     ScreenAwake.acquire();
     _screenAwakeHeld = true;
     if (widget.keepAlive) {
-      _hold = TrainingHold.begin(
-        Duration(seconds: (_runner.planSeconds + _prepPhaseSeconds).round()),
-        mediaPlayback: _voice.settings.voice || _voice.settings.chimes,
-        notice: TrainingNotice(
-          channelName: _s.notificationChannel,
-          channelDescription: _s.notificationChannelDescription,
-          title: _s.notificationTitle,
-          text: _s.notificationText,
-          icon: widget.notificationIcon,
-        ),
-      );
+      _startTrainingHold();
     }
     _clock.start();
     _prioritizeMedia();
@@ -919,19 +1075,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
           unawaited(_voice.output.begin());
         }
         if (widget.keepAlive) {
-          _hold = TrainingHold.begin(
-            Duration(
-              seconds: (_runner.planSeconds + _prepPhaseSeconds).round(),
-            ),
-            mediaPlayback: _voice.settings.voice || _voice.settings.chimes,
-            notice: TrainingNotice(
-              channelName: _s.notificationChannel,
-              channelDescription: _s.notificationChannelDescription,
-              title: _s.notificationTitle,
-              text: _s.notificationText,
-              icon: widget.notificationIcon,
-            ),
-          );
+          _startTrainingHold();
         }
         setState(() {
           _preview = false;
@@ -1045,6 +1189,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       _subtitle = null;
     }
     if (_engine.done) _onDone(t);
+    _syncTrainingNotice(t);
     _prepareVoiceForPhase();
     _prioritizeMedia();
     final p = _phase;
@@ -1334,17 +1479,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       unawaited(_voice.output.begin());
     }
     if (widget.keepAlive) {
-      _hold = TrainingHold.begin(
-        Duration(seconds: (_runner.planSeconds + _prepPhaseSeconds).round()),
-        mediaPlayback: _voice.settings.voice || _voice.settings.chimes,
-        notice: TrainingNotice(
-          channelName: _s.notificationChannel,
-          channelDescription: _s.notificationChannelDescription,
-          title: _s.notificationTitle,
-          text: _s.notificationText,
-          icon: widget.notificationIcon,
-        ),
-      );
+      _startTrainingHold(paused: _audioEnded);
     }
     if (_audioEnded) {
       // An earlier terminal end may still be stopping native players. Wait
@@ -1455,7 +1590,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     _interruptionActive = e == AudioInterruption.began;
     _queue.cancelAll(_t);
     _clock.stop();
-    _hold?.setPlaybackState(paused: true);
+    _syncTrainingNotice(_t, paused: true);
     setState(() {});
   }
 
@@ -1475,7 +1610,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         Duration(seconds: (_runner.planSeconds - _t).clamp(0, 1e6).round()),
       );
       _clock.start();
-      _hold?.setPlaybackState(paused: false);
+      _syncTrainingNotice(_t, paused: false);
       final resume = announce ? _script.call(VoiceCall.resume) : null;
       if (resume != null) {
         _queue.submit(VoiceCue(0, [resume], CuePriority.call), _t);
@@ -1488,7 +1623,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         _queue.submit(VoiceCue(0, [paused], CuePriority.call), _t);
       }
       _clock.stop();
-      _hold?.setPlaybackState(paused: true);
+      _syncTrainingNotice(_t, paused: true);
     }
     setState(() {});
   }
@@ -1536,6 +1671,9 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       _navigationLeadingTick = true;
     }
     _tick();
+    // A paused clock does not enter _tick, but navigation still replaces
+    // its current segment at position zero.
+    _syncTrainingNotice(_t);
     _navigationLeadingTick = false;
     if (record && _navigationAnnounced != null) {
       if (_paused || _engine.done) {
@@ -1601,7 +1739,10 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   void _skip() =>
       _after(() => _navigateV1(1, () => _runner.skip(_t)), settleVoice: true);
   void _previous() => _after(
-    () => _navigateV1(-1, () => _runner.previous(_t)),
+    () => _navigateV1(
+      -1,
+      () => _runner.previous(_t, restartFirstSegment: _androidMediaControls),
+    ),
     settleVoice: true,
   );
 
@@ -1616,6 +1757,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
           _engine.elapsedIn(_t);
       _hold?.renew(Duration(seconds: remaining.clamp(0, 1e6).ceil()));
       _syncProgress(_t);
+      _syncTrainingNotice(_t);
       setState(() {});
     }
   }
@@ -1947,7 +2089,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         awaitingCompletion: _engine.awaitingCompletion,
       );
       _exitingEarly = true;
-      _hold?.setPlaybackState(paused: true);
+      _syncTrainingNotice(t, paused: true);
       _navigationVoice?.cancel();
       _earlyExitProgressTimer = Timer(const Duration(milliseconds: 400), () {
         if (mounted && _exitingEarly && _closing) {

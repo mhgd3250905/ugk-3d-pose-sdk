@@ -104,8 +104,8 @@ class SessionRunner {
     _load();
   }
 
-  void previous(double t) {
-    engine.previous(t);
+  void previous(double t, {bool restartFirstSegment = false}) {
+    engine.previous(t, restartFirstSegment: restartFirstSegment);
     _load();
   }
 

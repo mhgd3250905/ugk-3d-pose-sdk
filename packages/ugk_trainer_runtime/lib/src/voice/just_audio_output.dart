@@ -46,6 +46,7 @@ class JustAudioVoiceOutput
     implements
         VoiceOutput,
         StartReportingVoiceOutput,
+        DeadlineVoiceOutput,
         InterruptibleVoiceOutput,
         VoicePlatform {
   /// [keepAliveAsset] overrides must contain truly silent samples. Android
@@ -358,7 +359,18 @@ class JustAudioVoiceOutput
     void Function() onStarted,
   ) => _speak(assets, onStarted);
 
-  Future<void> _speak(List<String> assets, void Function()? onStarted) async {
+  @override
+  Future<void> speakBefore(
+    List<String> assets,
+    Duration latestStartDelay, {
+    void Function()? onStarted,
+  }) => _speak(assets, onStarted, latestStartDelay: latestStartDelay);
+
+  Future<void> _speak(
+    List<String> assets,
+    void Function()? onStarted, {
+    Duration? latestStartDelay,
+  }) async {
     // Only a stop / interruption / end drops a line waiting here. A newer
     // line no longer supersedes it: two lines asked for in the same turn
     // (a tail let through by VoiceQueue.tailGrace) both play, in order, as
@@ -383,7 +395,14 @@ class JustAudioVoiceOutput
       _lines.onSkip?.call(assets);
       return;
     }
-    await _lines.speak(assets, onStarted: onStarted, asked: asked);
+    await _lines.speak(
+      assets,
+      onStarted: onStarted,
+      asked: asked,
+      latestStart: latestStartDelay == null
+          ? null
+          : asked.add(latestStartDelay),
+    );
   }
 
   @override

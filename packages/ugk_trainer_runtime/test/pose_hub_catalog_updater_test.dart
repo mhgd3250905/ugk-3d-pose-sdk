@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ugk_coach/ugk_coach.dart' as coach;
@@ -213,6 +215,161 @@ void main() {
     store = MemoryPoseHubCatalogStore();
     events = [];
     now = DateTime.utc(2026, 11, 4, 10);
+  });
+
+  test(
+    'activation completion waits for the app and reports parsed data',
+    () async {
+      const pack = 'r2-v44';
+      publish(pack, repack(pack));
+      final appEntered = Completer<coach.PoseHubAppTestCatalog>();
+      final appReady = Completer<void>();
+      final outcomes = <PoseHubCatalogUpdateOutcome>[];
+      final controller = PoseHubCatalogUpdateController(
+        updater: updater(),
+        activateCatalog: (catalog) {
+          appEntered.complete(catalog);
+          return appReady.future;
+        },
+        onOutcome: outcomes.add,
+      );
+      final progress = <PoseHubDisplayUpdateProgress>[];
+      final activations = <PoseHubCatalogActivation>[];
+      final progressSub = controller.displayProgress.listen(progress.add);
+      final activationSub = controller.activations.listen(activations.add);
+      addTearDown(controller.dispose);
+      addTearDown(progressSub.cancel);
+      addTearDown(activationSub.cancel);
+
+      final check = controller.maybeCheck();
+      final candidate = await appEntered.future;
+      expect(poseHubPackVersionOf(candidate), pack);
+      expect(progress.single.phase, PoseHubDisplayUpdatePhase.downloading);
+      expect(activations, isEmpty);
+      expect(outcomes, isEmpty);
+
+      final completed = controller.displayProgress.firstWhere(
+        (event) => event.phase == PoseHubDisplayUpdatePhase.completed,
+      );
+      final activated = controller.activations.first;
+      appReady.complete();
+      expect(await check, PoseHubCatalogUpdateOutcome.updated);
+      expect((await completed).version, pack);
+      final result = await activated;
+      expect(result.catalog, same(candidate));
+      expect(result.version, pack);
+      expect(result.count, bundled.allActions.length);
+      expect(outcomes, [PoseHubCatalogUpdateOutcome.updated]);
+    },
+  );
+
+  test(
+    'an app activation failure retries the verified catalogue offline',
+    () async {
+      const pack = 'r2-v44';
+      publish(pack, repack(pack));
+      final attempts = <coach.PoseHubAppTestCatalog>[];
+      final controller = PoseHubCatalogUpdateController(
+        updater: updater(),
+        activateCatalog: (catalog) async {
+          attempts.add(catalog);
+          if (attempts.length == 1) throw StateError('app is busy');
+        },
+      );
+      final progress = <PoseHubDisplayUpdateProgress>[];
+      final results = <PoseHubCatalogActivation>[];
+      final progressSub = controller.displayProgress.listen(progress.add);
+      final resultSub = controller.activations.listen(results.add);
+      addTearDown(controller.dispose);
+      addTearDown(progressSub.cancel);
+      addTearDown(resultSub.cancel);
+
+      final failed = controller.displayProgress.firstWhere(
+        (event) => event.phase == PoseHubDisplayUpdatePhase.failed,
+      );
+      expect(await controller.maybeCheck(), PoseHubCatalogUpdateOutcome.failed);
+      expect((await failed).version, pack);
+      expect(results, isEmpty);
+      expect(
+        await controller.maybeCheck(),
+        PoseHubCatalogUpdateOutcome.throttled,
+      );
+      expect(attempts, hasLength(1));
+
+      http.routes.clear();
+      http.requests.clear();
+      final activated = controller.activations.first;
+      expect(await controller.checkNow(), PoseHubCatalogUpdateOutcome.updated);
+      expect(http.requests, isEmpty);
+      expect(attempts.last, same(attempts.first));
+      expect((await activated).version, pack);
+    },
+  );
+
+  test(
+    'a cold start reuses the active cache without an update prompt',
+    () async {
+      const pack = 'r2-v44';
+      publish(pack, repack(pack));
+      expect(await updater().checkNow(), PoseHubCatalogUpdateOutcome.updated);
+      expect(await loadedPack(), pack);
+      http.requests.clear();
+      final controller = PoseHubCatalogUpdateController(
+        updater: updater(),
+        activateCatalog: (_) async => fail('the cache is already active'),
+      );
+      final progress = <PoseHubDisplayUpdateProgress>[];
+      final results = <PoseHubCatalogActivation>[];
+      final progressSub = controller.displayProgress.listen(progress.add);
+      final resultSub = controller.activations.listen(results.add);
+      addTearDown(controller.dispose);
+      addTearDown(progressSub.cancel);
+      addTearDown(resultSub.cancel);
+
+      expect(
+        await controller.maybeCheck(),
+        PoseHubCatalogUpdateOutcome.unchanged,
+      );
+      expect(http.requests, [_pointerUrl]);
+      expect(progress, isEmpty);
+      expect(results, isEmpty);
+    },
+  );
+
+  testWidgets('the default themed dialog retries a failed check', (
+    tester,
+  ) async {
+    const pack = 'r2-v44';
+    final controller = PoseHubCatalogUpdateController(
+      updater: updater(),
+      activateCatalog: (_) async {},
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PoseHubCatalogUpdatePresenter(
+          controller: controller,
+          theme: TrainerTheme.dark,
+          languageTag: 'zh-CN',
+          child: const Scaffold(body: Text('Library')),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('动作库更新未生效，仍可使用当前目录。'), findsOneWidget);
+    final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+    expect(dialog.backgroundColor, TrainerTheme.dark.surface);
+
+    publish(pack, repack(pack));
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(find.text('已更新到 r2-v44，共 249 个动作'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PoseHubCatalogUpdateDialog), findsNothing);
   });
 
   test(

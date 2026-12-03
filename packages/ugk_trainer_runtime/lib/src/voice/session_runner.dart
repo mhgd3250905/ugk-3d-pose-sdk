@@ -33,13 +33,16 @@ class SessionRunner {
   List<VoiceCue> _cues = const [];
   final Set<int> _fired = {};
   int _gen = -1;
+  VoiceCue? _skippedPrepGo;
 
-  static double tolerance(VoiceCue c) => switch (c.priority) {
-    CuePriority.count => .6,
-    CuePriority.call => 1.5,
-    CuePriority.info => 2.5,
-    CuePriority.coach => 2.0,
-  };
+  static double tolerance(VoiceCue c) => c.onBeat && c.speechWindow != null
+      ? VoiceCue.onBeatStartTolerance
+      : switch (c.priority) {
+          CuePriority.count => .6,
+          CuePriority.call => 1.5,
+          CuePriority.info => 2.5,
+          CuePriority.coach => 2.0,
+        };
 
   /// Cues of the phase on now.
   List<VoiceCue> get cues => _cues;
@@ -48,6 +51,8 @@ class SessionRunner {
     _gen = engine.generation;
     _cues = engine.endedEarly
         ? const []
+        : engine.inSkippedCountIn && _skippedPrepGo != null
+        ? [_skippedPrepGo!]
         : script.cues(
             engine.phase,
             planSeconds: planSeconds,
@@ -70,14 +75,21 @@ class SessionRunner {
       // The engine leaves the completed work before the next phase's cues
       // are collected. Preserve only the timely cues explicitly due at its
       // natural endpoint, including the last repetition's count.
-      return [
+      final exitCues = [
         for (final (i, cue) in previousCues.indexed)
           if (cue.atWorkEnd &&
               !_fired.contains(i) &&
               (cue.at - workSeconds).abs() <= SessionEngine.phaseEndTolerance &&
               t - workEnd <= tolerance(cue))
             FiredCue(workEnd, cue),
-        ..._due(t),
+      ];
+      final nextCues = _due(t);
+      final countdownStarted = nextCues.any(
+        (fired) => fired.cue.onBeat && fired.time <= workEnd + 1e-9,
+      );
+      return [
+        ...exitCues.where((fired) => !countdownStarted || !fired.cue.onBeat),
+        ...nextCues,
       ];
     }
     return _due(t);
@@ -99,8 +111,11 @@ class SessionRunner {
     return out;
   }
 
-  void skip(double t) {
-    engine.skip(t);
+  void skip(double t, {bool playCountedGo = true}) {
+    if (engine.inSkippedCountIn) return;
+    final go = playCountedGo ? script.skippedPrepGo(engine.phase) : null;
+    engine.skip(t, countedGoSeconds: go?.speechWindow ?? 0);
+    _skippedPrepGo = engine.inSkippedCountIn ? go : null;
     _load();
   }
 

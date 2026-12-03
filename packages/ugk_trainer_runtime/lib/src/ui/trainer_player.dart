@@ -312,6 +312,7 @@ class TrainerPlayer extends StatefulWidget {
     this.onExitStarted,
     this.rhythms = const {},
     this.rhythmDefaults = const RhythmDefaults(),
+    this.repCountTiming = RepCountTiming.beatStart,
     this.showExtendRest = false,
     this.showCompleteTimedPhase = false,
     this.showSoundToggle = false,
@@ -413,6 +414,10 @@ class TrainerPlayer extends StatefulWidget {
   /// Rhythm by exercise id ([rhythmsFromCatalog]); missing: by dose.
   final Map<String, Rhythm> rhythms;
   final RhythmDefaults rhythmDefaults;
+
+  /// When the default session builder speaks rep numbers. A supplied
+  /// [sessionBuilder] controls its own timing.
+  final RepCountTiming repCountTiming;
 
   /// Optional shared controls; existing App layouts retain their defaults.
   final bool showExtendRest;
@@ -683,6 +688,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         SessionBuilder(
           rhythms: widget.rhythms,
           rhythmDefaults: widget.rhythmDefaults,
+          repCountTiming: widget.repCountTiming,
           known: (id) => widget.drillOf(id) != null,
           prepSeconds: widget.prepSeconds,
           transitionSeconds: widget.transitionSeconds,
@@ -1013,7 +1019,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
           _phase.kind == PhaseKind.work &&
           f.cue.subtitle != null;
       if (guidedWork) _v1WorkCues[f.cue] = _engine.generation;
-      _queue.submit(f.cue, t);
+      _queue.submit(f.cue, t, scheduledAt: f.time);
       if (!v1Prep && !guidedWork && f.cue.subtitle != null) {
         _subtitle = f.cue.subtitle;
       }
@@ -1435,14 +1441,34 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     });
   }
 
-  /// The big number in the ring: the rep, the self-paced target or the
-  /// seconds left.
+  bool _usesBeatCountIn(SessionPhase p) =>
+      p.repCountTiming == RepCountTiming.beatStart &&
+      p.seconds > 0 &&
+      (p.kind == PhaseKind.prep ||
+          p.kind == PhaseKind.switchSide ||
+          p.kind == PhaseKind.rest ||
+          p.kind == PhaseKind.roundRest);
+
+  int _countdownValue(SessionPhase p, double t) {
+    if (!_usesBeatCountIn(p)) return _engine.secondsLeft(t);
+    return (_engine.remainingIn(t) -
+            _script.countedGoSeconds(p) -
+            SessionEngine.phaseEndTolerance)
+        .ceil()
+        .clamp(0, p.seconds.ceil());
+  }
+
+  /// The big number in the ring follows the current phase's clock.
   String _counterValue(SessionPhase p, double t) {
     if (_exitingEarly) return _earlyExitFrame!.counter;
     if (p.isWork && p.selfPaced) return '${p.reps ?? ''}';
     final rep = p.repAt(_engine.elapsedIn(t));
     if (rep != null) return '$rep';
-    return '${_engine.secondsLeft(t)}';
+    final digit = _countdownValue(p, t);
+    if (_engine.inSkippedCountIn || (_usesBeatCountIn(p) && digit == 0)) {
+      return '';
+    }
+    return '$digit';
   }
 
   void _onInterruption(AudioInterruption e) {
@@ -1598,8 +1624,21 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     }
   }
 
-  void _skip() =>
-      _after(() => _navigateV1(1, () => _runner.skip(_t)), settleVoice: true);
+  void _skip() {
+    if (_engine.inSkippedCountIn) return;
+    final countedPrep =
+        _phase.kind == PhaseKind.prep &&
+        _phase.repCountTiming == RepCountTiming.beatStart;
+    _after(
+      () => _navigateV1(
+        1,
+        () =>
+            _runner.skip(_t, playCountedGo: _voice.settings.voice && !_paused),
+      ),
+      settleVoice: !countedPrep,
+    );
+  }
+
   void _previous() => _after(
     () => _navigateV1(-1, () => _runner.previous(_t)),
     settleVoice: true,
@@ -2240,6 +2279,10 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     duration: TrainerMotion.calm,
     switchInCurve: const Interval(.4, 1, curve: TrainerMotion.calmCurve),
     switchOutCurve: const Interval(.6, 1, curve: TrainerMotion.calmCurve),
+    // Rapid moves through a counted rest can revisit the same child key
+    // while a previous instance is still fading out.
+    transitionBuilder: (child, motion) =>
+        FadeTransition(key: ObjectKey(motion), opacity: motion, child: child),
     // [sizeToCurrent]: the outgoing child is laid out but takes no room,
     // so the slot is the new child's size from the first frame and does
     // not snap when the old one is removed at the end of the fade.
@@ -3433,8 +3476,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   Widget? _nextUp(SessionPhase p) {
     final d = _nextDrill(p);
     if (d == null) return null;
-    final poster =
-        d.thumbnailAsset ?? d.media?.posterFor(light: !_th.isDark);
+    final poster = d.thumbnailAsset ?? d.media?.posterFor(light: !_th.isDark);
     // Keep the thumbnail slot useful when a drill has no poster or a host's
     // asset is unavailable, rather than leaving an opaque empty circle.
     final placeholder = Icon(
@@ -3508,10 +3550,8 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     );
   }
 
-  /// The number above the button: seconds left for timed moves, prep, rest
-  /// and side switches (the last three seconds of a timed move take the
-  /// accent and breathe); the rep on the clock with `/ 12 次` for counted
-  /// sets; the dose alone for self-paced sets. Screen readers get the same
+  /// The number above the button: the count-in, seconds left, the current
+  /// rep with `/ 12 次`, or the self-paced dose. Screen readers get the same
   /// reading as one label.
   Widget _digits(SessionPhase p, double t, {bool template = false}) {
     final counted = p.countedOnClock;
@@ -3547,22 +3587,30 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         left <= 3 &&
         !_paused;
     final value = _v1FinalPhase == null ? _counterValue(p, t) : '0';
+    final beatCountIn = _usesBeatCountIn(p);
     final unit = counted
         ? _s.repsCaption(p.reps!)
         : working
         ? _s.secondsCaption
+        : beatCountIn
+        ? null
         : _s.startsInCaption;
+    final spokenBoundary =
+        (beatCountIn && (value == '3' || value == '2' || value == '1')) ||
+        (p.startsRepsOnBeat && value == '1');
     final pulse =
         (working || _isPlayerV1Rest(p)) && !_paused && left >= 1 && left <= 3;
     return Semantics(
-      label: '$value $unit',
+      // Mount the new numeral immediately at the voice boundary.
+      key: spokenBoundary ? ValueKey((_engine.generation, value)) : null,
+      label: unit == null ? value : '$value $unit',
       excludeSemantics: true,
       child: template
           ? TrainerV1PhaseCountdown(
               phase: _engine.generation,
               theme: _th,
               value: value,
-              unit: unit,
+              unit: unit ?? '',
               numberKey: const ValueKey('counter'),
               restPulse: pulse,
               dim: _paused,

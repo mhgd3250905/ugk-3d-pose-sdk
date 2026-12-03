@@ -112,8 +112,9 @@ void main() {
           noOverlap('$name $w', source, cues);
           // Every count is still said, and still on its beat.
           for (var k = 1; k <= 6; k++) {
+            final key = 'n.$k';
             expect(
-              cues.where((c) => c.clips.contains('n.$k')),
+              cues.where((c) => c.clips.contains(key)),
               hasLength(1),
               reason: '$name set ${w.set}: count $k',
             );
@@ -193,6 +194,7 @@ void main() {
       final b = SessionBuilder(
         rhythms: {id: rhythm},
         switchSecondsFor: script.switchSecondsFor,
+        prepSecondsFor: script.prepSecondsFor,
       );
       final phases = b.phases(plan);
       final prep = phases.firstWhere((p) => p.kind == PhaseKind.prep);
@@ -205,7 +207,16 @@ void main() {
       );
       final guided = workCues.any((c) => keyPoint(id, c));
       var needsWorkCue = true;
-      if (kind == 'hold' && !guided) {
+      if (work.startsRepsOnBeat) {
+        final counts = workCues.where(
+          (c) => c.onBeat && c.priority == CuePriority.count,
+        );
+        expect(counts.map((c) => c.at), [
+          for (var k = 0; k < work.reps!; k++) k * work.repBeatSeconds,
+        ], reason: id);
+        needsWorkCue = hasRoomForBeatCoaching(script, work, workCues);
+        noOverlap(id, source, workCues);
+      } else if (kind == 'hold' && !guided) {
         // Short holds may only have room for the start call and countdown.
         final start = workCues.firstWhere(
           (c) => c.clips.contains('chime.start'),

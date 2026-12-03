@@ -117,6 +117,7 @@ Future<void> _pumpPlayer(
   Map<String, Rhythm> rhythms = const {},
   SessionScript Function(VoiceSource source, String lang)? scriptBuilder =
       _namedScript,
+  RepCountTiming repCountTiming = RepCountTiming.beatStart,
   bool showSoundToggle = false,
 }) async {
   await tester.pumpWidget(
@@ -129,6 +130,7 @@ Future<void> _pumpPlayer(
         transitionSeconds: 0,
         keepAlive: false,
         rhythms: rhythms,
+        repCountTiming: repCountTiming,
         showSoundToggle: showSoundToggle,
         voice: TrainerVoice(
           source: smartSource(),
@@ -194,6 +196,7 @@ void main() {
         items: [for (final id in _ids) reps(id, 10, rest: 0)],
         rhythms: {'w-dead-bug': _catalogRhythm},
         scriptBuilder: null,
+        repCountTiming: RepCountTiming.legacy,
       );
       final go = source.asset('p.go', lang: 'zh');
       final one = source.asset('n.1', lang: 'zh');
@@ -326,7 +329,7 @@ void _regressions(VoiceOutput Function() make) {
   });
 
   testWidgets(
-    'returning to the announced action keeps its first count (default script)',
+    'go follows a counted transition and expires during a navigation burst',
     (tester) async {
       final output = make();
       await _pumpPlayer(
@@ -336,23 +339,26 @@ void _regressions(VoiceOutput Function() make) {
         rhythms: {'w-dead-bug': _catalogRhythm},
         scriptBuilder: null,
       );
-      final one = smartSource().asset('n.1', lang: 'zh');
-      bool counted() => _heard(output).any((clips) => clips.contains(one));
-      await _tap(tester, 'skip'); // → w-dead-bug, leading announcement
-      await tester.pump(const Duration(milliseconds: 50));
+      final go = smartSource().asset('p.go', lang: 'zh');
+      int firstCounts() =>
+          _heard(output).where((clips) => clips.contains(go)).length;
+      await _tap(tester, 'skip'); // → the countdown before w-dead-bug
+      expect(firstCounts(), 0);
+      final goDuration = smartSource().seconds('p.go', lang: 'zh');
+      final goAt =
+          SessionBuilder.minimumCountedLeadInSeconds -
+          goDuration -
+          VoiceCue.onBeatStartTolerance;
+      await tester.pump(Duration(milliseconds: (goAt * 1000).ceil() + 50));
+      expect(firstCounts(), 1, reason: '${_heard(output)} at $goAt');
+      await tester.pump(Duration(milliseconds: ((4 - goAt) * 1000).ceil()));
       await _tap(tester, 'skip'); // → h-couch-stretch, merged
       await tester.pump(const Duration(milliseconds: 50));
-      await _tap(tester, 'prev'); // back to w-dead-bug
-      expect(counted(), isFalse);
-      // A serial output still finishes the call it starts on return first.
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(
-        counted(),
-        isTrue,
-        reason: 'the first count was never spoken and must not be dropped',
-      );
+      await _tap(tester, 'prev'); // restart w-dead-bug after the burst settles
+      expect(firstCounts(), 1);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(firstCounts(), 1);
       await _close(tester);
     },
   );

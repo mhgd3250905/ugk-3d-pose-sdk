@@ -8,7 +8,14 @@ void main() {
   test('long segment names never suppress default-paced counts', () {
     final source = ManifestVoiceSource.fromJson({
       'clips': {
-        'zh': {'drill.y': 5000, 'n.1': 250, 'n.2': 250, 'n.3': 250},
+        'zh': {
+          'drill.y': 5000,
+          'p.go': 250,
+          'n.1': 250,
+          'n.2': 250,
+          'n.3': 250,
+          'p.last_rep': 250,
+        },
       },
       'chimes': {'start': 100, 'tick': 100},
     });
@@ -35,7 +42,7 @@ void main() {
       final cues = script.cues(phase, planSeconds: phase.seconds);
       expect(
         cues.expand((cue) => cue.voiceClips),
-        containsAll(['n.1', 'n.2', 'n.3']),
+        containsAll(['n.1', 'n.2', 'p.last_rep', 'n.3']),
       );
       expect(cues.expand((cue) => cue.voiceClips), isNot(contains('drill.y')));
     }
@@ -97,15 +104,15 @@ void main() {
         prepSeconds: 0,
       ).phases(planOf([reps('a', 4)])).firstWhere((phase) => phase.isWork);
       final cues = script.cues(phase, planSeconds: phase.seconds);
-      expect(
-        cues.where((cue) => cue.priority == CuePriority.count),
-        hasLength(4),
-      );
+      final counts = cues.where((cue) => cue.priority == CuePriority.count);
+      expect(counts.map((cue) => cue.at), [0, 3, 6, 9]);
+      expect(counts.map((cue) => cue.clips), [
+        ['chime.start'],
+        ['chime.tick'],
+        ['chime.tick'],
+        ['chime.tick'],
+      ]);
       expect(cues.expand((cue) => cue.voiceClips), isEmpty);
-      expect(
-        cues.where((cue) => cue.clips.contains('chime.tick')),
-        hasLength(4),
-      );
     },
   );
 

@@ -39,15 +39,14 @@ void main() {
     final cues = SessionScript(
       source: smartSource(),
     ).cues(work, planSeconds: 12);
-    expect(
-      cues.where((c) => c.priority == CuePriority.count).map((c) => c.clips),
-      [
-        ['n.1'],
-        ['n.2'],
-        ['n.3'],
-        ['n.4'],
-      ],
-    );
+    final counts = cues.where((c) => c.priority == CuePriority.count);
+    expect(counts.map((c) => c.at), [0, 3, 6, 9]);
+    expect(counts.map((c) => c.clips), [
+      ['chime.start', 'n.1'],
+      ['n.2'],
+      ['n.3'],
+      ['n.4'],
+    ]);
   });
 
   test('category defaults are public overrides, loop length is ignored', () {
@@ -130,19 +129,16 @@ void main() {
     }
   });
 
-  test(
-    'short App cadence falls back to chimes without a negative timeline',
-    () {
-      final work = SessionBuilder(
-        rhythmDefaults: const RhythmDefaults(defaultRepSeconds: .1),
-      ).phases(planOf([reps('h-squat', 1)])).firstWhere((p) => p.isWork);
-      final cues = SessionScript(
-        source: smartSource(),
-      ).cues(work, planSeconds: .1);
-      expect(cues.where((c) => c.priority == CuePriority.count).single.clips, [
-        'chime.tick',
-      ]);
-      expect(cues.every((c) => c.at >= 0 && c.at <= .1), isTrue);
-    },
-  );
+  test('short App cadence keeps a start chime when go cannot fit', () {
+    final work = SessionBuilder(
+      rhythmDefaults: const RhythmDefaults(defaultRepSeconds: .1),
+    ).phases(planOf([reps('h-squat', 1)])).firstWhere((p) => p.isWork);
+    final cues = SessionScript(
+      source: smartSource(),
+    ).cues(work, planSeconds: .1);
+    final count = cues.where((c) => c.priority == CuePriority.count).single;
+    expect(count.at, 0);
+    expect(count.clips, ['chime.start']);
+    expect(cues.every((c) => c.at >= 0 && c.at <= .1), isTrue);
+  });
 }

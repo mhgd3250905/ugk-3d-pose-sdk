@@ -569,7 +569,7 @@ void main() {
       expect(reported?.resumePhase.exerciseId, 'b');
       expect(reported?.afterExercise, isTrue);
 
-      await tester.pump(const Duration(seconds: 13));
+      await tester.pump(const Duration(seconds: 15));
       expect(offered, {('a', Side.left, true), ('b', Side.left, true)});
       expect(find.text('Good').hitTestable(), findsOneWidget);
 

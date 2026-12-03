@@ -137,11 +137,13 @@ final class PoseHubVoiceGuide {
       final repSeconds = reps ? _seconds(value['repSeconds']) : null;
       final count = reps ? _object(value['count']) : const <Object?, Object?>{};
       final countKey = _nonempty(count['key']);
+      // Both catalog markers are supported. The runtime chooses when to count.
+      final countAt = count['at'];
       if (reps &&
           (repSeconds == 0 ||
               countKey == null ||
               !countKey.contains('{rep}') ||
-              count['at'] != 'rep-end')) {
+              (countAt != 'rep-end' && countAt != 'rep-start'))) {
         return null;
       }
       final isSteps = phaseCues == PoseHubVoiceGuidePhaseCues.steps;

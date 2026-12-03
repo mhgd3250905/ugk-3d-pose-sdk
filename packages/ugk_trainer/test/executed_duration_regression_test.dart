@@ -123,10 +123,12 @@ void main() {
       },
     ),
   );
+  // The captured HipLab timing tables and feasibility bounds include lead.
   final sessionBuilder = SessionBuilder(
     rhythms: rhythms,
     prepSeconds: 15,
     switchSecondsFor: script.switchSecondsFor,
+    repCountTiming: RepCountTiming.legacy,
   );
   final captured = const PlanCodec().decode(_json('captured-plan.json'));
 
@@ -600,7 +602,11 @@ void main() {
   test('335s includes prep5s and four real authored lead seconds', () {
     final phases = sessionBuilder.phases(captured);
     expect(phases.first.seconds - const PlanDuration().prepSeconds, 5);
-    final plain = SessionBuilder(rhythms: rhythms, prepSeconds: 15);
+    final plain = SessionBuilder(
+      rhythms: rhythms,
+      prepSeconds: 15,
+      repCountTiming: RepCountTiming.legacy,
+    );
     expect(_seconds(phases) - _seconds(plain.phases(captured)), 0);
     // Derive the comparison from each side's actual SessionBuilder phase;
     // the test never replaces authored lead values or supplies a calculator.
@@ -680,7 +686,7 @@ void main() {
     () {
       final manualBuilder = SessionBuilder(
         rhythms: {...rhythms, _ids.first: Rhythm.selfPacedReps},
-        prepSeconds: 20,
+        prepSeconds: 21,
         switchSecondsFor: script.switchSecondsFor,
       );
       final timing = manualBuilder.executionTiming(captured);

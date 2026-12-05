@@ -239,42 +239,13 @@ extension _VoiceGuideScript on SessionScript {
       }
     }
 
-    final exit = phase.voiceGuideSetExit;
-    final after = switch (exit) {
-      VoiceGuideSetExit.moreSets => guide.afterSet.moreSets,
-      VoiceGuideSetExit.moreSetsSameSide =>
-        guide.afterSet.moreSetsSameSide.isEmpty
-            ? guide.afterSet.moreSets
-            : guide.afterSet.moreSetsSameSide,
-      VoiceGuideSetExit.sideDone => guide.afterSet.sideDone,
-      VoiceGuideSetExit.allDone => guide.afterSet.allDone,
-      null => const <String>[],
-    };
-    final authoredRest = phase.item?.restSeconds;
-    final rest = authoredRest == null || !phase.startsRepsOnBeat
-        ? authoredRest
-        : math.max(
-            authoredRest,
-            SessionBuilder.minimumCountedLeadInSeconds.toInt() +
-                (phase.set + 1 == phase.sets && after.contains('p.last_set')
-                    ? 3
-                    : 0),
-          );
-    final sameExerciseRest =
-        exit == VoiceGuideSetExit.moreSets ||
-        exit == VoiceGuideSetExit.moreSetsSameSide;
-    final afterClips = [
-      for (final key in after)
-        if (!phase.startsRepsOnBeat ||
-            (key != 'p.go' && key != 'p.last_rep' && key != 'p.last_set'))
-          ..._guideCommon(
-            sameExerciseRest && key.startsWith('sec.') && rest != null
-                ? 'sec.$rest'
-                : key == 'p.switch_left' || key == 'p.switch_right'
-                ? (phase.side == Side.left ? 'p.switch_right' : 'p.switch_left')
-                : key,
-          ),
-    ];
+    final afterClips = _guidedAfterSetClips(
+      phase,
+      guide,
+      phase.voiceGuideSetExit,
+      beatStart: phase.startsRepsOnBeat,
+      completedSet: phase.set,
+    );
     add(
       phase.seconds,
       afterClips,
@@ -295,5 +266,82 @@ extension _VoiceGuideScript on SessionScript {
           })))
         entry.$2,
     ];
+  }
+
+  List<String> _guidedAfterSetClips(
+    SessionPhase phase,
+    PoseHubVoiceGuide guide,
+    VoiceGuideSetExit? exit, {
+    required bool beatStart,
+    required int completedSet,
+  }) {
+    final authoredRest = phase.item?.restSeconds;
+    List<String> restFallback() => [
+      'p.rest',
+      if (authoredRest != null && authoredRest > 0) 'sec.$authoredRest',
+    ];
+    final after = switch (exit) {
+      VoiceGuideSetExit.moreSets =>
+        guide.afterSet.moreSets.isNotEmpty
+            ? guide.afterSet.moreSets
+            : guide.afterSet.moreSetsSameSide.isNotEmpty
+            ? guide.afterSet.moreSetsSameSide
+            : restFallback(),
+      VoiceGuideSetExit.moreSetsSameSide =>
+        guide.afterSet.moreSetsSameSide.isNotEmpty
+            ? guide.afterSet.moreSetsSameSide
+            : guide.afterSet.moreSets.isNotEmpty
+            ? guide.afterSet.moreSets
+            : restFallback(),
+      VoiceGuideSetExit.sideDone =>
+        guide.afterSet.sideDone.isNotEmpty
+            ? guide.afterSet.sideDone
+            : [phase.side == Side.left ? 'p.switch_right' : 'p.switch_left'],
+      VoiceGuideSetExit.allDone => guide.afterSet.allDone,
+      null => const <String>[],
+    };
+    final rest = authoredRest == null || !beatStart
+        ? authoredRest
+        : math.max(
+            authoredRest,
+            SessionBuilder.minimumCountedLeadInSeconds.toInt() +
+                (completedSet + 1 == phase.sets && after.contains('p.last_set')
+                    ? 3
+                    : 0),
+          );
+    final sameExerciseRest =
+        exit == VoiceGuideSetExit.moreSets ||
+        exit == VoiceGuideSetExit.moreSetsSameSide;
+    return [
+      for (final key in after)
+        if (!beatStart ||
+            (key != 'p.go' && key != 'p.last_rep' && key != 'p.last_set'))
+          ..._guideCommon(
+            sameExerciseRest && key.startsWith('sec.') && rest != null
+                ? 'sec.$rest'
+                : key == 'p.switch_left' || key == 'p.switch_right'
+                ? (phase.side == Side.left ? 'p.switch_right' : 'p.switch_left')
+                : key,
+          ),
+    ];
+  }
+
+  double _guidedRestOpenerSeconds(SessionPhase restPhase) {
+    final id = restPhase.exerciseId;
+    if (id == null) return 0;
+    final guide = source.voiceGuide(id);
+    if (guide == null) return 0;
+    final exit =
+        restPhase.side != null && guide.sides?.eachSideSeparately == true
+        ? VoiceGuideSetExit.moreSetsSameSide
+        : VoiceGuideSetExit.moreSets;
+    final clips = _guidedAfterSetClips(
+      restPhase,
+      guide,
+      exit,
+      beatStart: restPhase.repCountTiming == RepCountTiming.beatStart,
+      completedSet: restPhase.set - 1,
+    );
+    return len(clips);
   }
 }

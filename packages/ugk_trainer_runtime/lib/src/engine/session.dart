@@ -552,6 +552,7 @@ class SessionBuilder {
               double seconds,
               Side? side, {
               VoiceGuideSetExit? guidance,
+              bool afterSet = false,
             }) => SessionPhase(
               kind: kind,
               seconds: seconds,
@@ -575,6 +576,7 @@ class SessionBuilder {
               rhythm: rhythm,
               selfPaced: kind == PhaseKind.work && rhythm.selfPaced,
               holdSeconds: kind == PhaseKind.work ? rhythm.holdSeconds : null,
+              afterGuidedSet: afterSet,
               voiceGuideSetExit: guidance,
               repCountTiming: timing,
             );
@@ -594,6 +596,7 @@ class SessionBuilder {
                     PhaseKind.switchSide,
                     _countInGap(widened > base ? widened : base, timing),
                     side,
+                    afterSet: out.last.voiceGuideSetExit != null,
                   ),
                 );
               }
@@ -604,6 +607,8 @@ class SessionBuilder {
                   sides[k],
                   guidance: guide == null || rhythm.selfPaced
                       ? null
+                      : k < sides.length - 1
+                      ? VoiceGuideSetExit.sideDone
                       : s < o.sets
                       ? VoiceGuideSetExit.moreSets
                       : VoiceGuideSetExit.allDone,

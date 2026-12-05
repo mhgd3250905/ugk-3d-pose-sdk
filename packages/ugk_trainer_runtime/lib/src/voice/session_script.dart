@@ -389,10 +389,10 @@ class SessionScript {
         return _guidedWork(p) ?? _work(p);
       case PhaseKind.switchSide:
         if (p.afterGuidedSet && !bySkip) {
-          return p.repCountTiming == RepCountTiming.beatStart
-              ? _countInTimeline(p, guided: true).cues
-              : const [];
+          return _queuedGuideCues(_countInTimeline(p, guided: true).cues);
         }
+        final guided =
+            p.exerciseId != null && source.voiceGuide(p.exerciseId!) != null;
         final item = p.item == null
             ? null
             : p.segment?.toPlanItem(p.item!) ?? p.item;
@@ -411,21 +411,21 @@ class SessionScript {
                 p.side ?? Side.left,
               );
         if (p.repCountTiming == RepCountTiming.beatStart) {
-          final t = _countInTimeline(p);
+          final t = _countInTimeline(p, guided: guided);
           t.place([
             clips,
             ['chime.end'],
           ], CuePriority.call);
-          return t.cues;
+          return guided ? _queuedGuideCues(t.cues) : t.cues;
         }
         return [
           if (clips.isNotEmpty) VoiceCue(0, clips, CuePriority.call),
-          ..._fixedCountdown(p.seconds),
+          ...(guided ? _guideCountdown(p.seconds) : _fixedCountdown(p.seconds)),
         ];
       case PhaseKind.rest:
       case PhaseKind.roundRest:
         if (p.afterGuidedSet && !bySkip) {
-          final t = _countInTimeline(p);
+          final t = _countInTimeline(p, guided: true);
           final next = p.exerciseId;
           final item = p.item;
           if (p.nextExerciseId != null && next != null && item != null) {
@@ -440,15 +440,28 @@ class SessionScript {
               next,
               counted: p.repCountTiming == RepCountTiming.beatStart,
             );
-          } else if (p.repCountTiming == RepCountTiming.beatStart &&
-              p.set > 1 &&
-              p.set == p.sets) {
-            t.place(
-              [_guideCommon('p.last_set')],
-              CuePriority.info,
-              from: 1.5,
-              onBeat: true,
-            );
+          } else if (p.set > 1 && p.sets > 1) {
+            final opener = _guidedRestOpenerSeconds(p);
+            final openerEnd = opener > 0 ? opener + lineGap : 0.0;
+            final from = math.max(1.5, openerEnd);
+            final prompts = _setPromptAlternatives(p, guided: true);
+            if (prompts.isNotEmpty) {
+              final onBeat = p.repCountTiming == RepCountTiming.beatStart;
+              final placed = t.place(
+                prompts,
+                CuePriority.info,
+                from: from,
+                onBeat: onBeat,
+              );
+              if (!placed && openerEnd < 1.5) {
+                t.place(
+                  prompts,
+                  CuePriority.info,
+                  from: openerEnd,
+                  onBeat: onBeat,
+                );
+              }
+            }
           }
           return _queuedGuideCues(t.cues);
         }
@@ -462,6 +475,40 @@ class SessionScript {
         final clips = _strip(['chime.finish', ?call(VoiceCall.finish)]);
         return [if (clips.isNotEmpty) VoiceCue(0, clips, CuePriority.call)];
     }
+  }
+
+  /// Candidate lines announcing the upcoming set during inter-set rest:
+  /// prefers the explicit ordinal ("第 2 组") / "最后一组", falling back to
+  /// "再来一组" (`p.again` / kit `nextSet`) when ordinal clips are not packed.
+  List<List<String>> _setPromptAlternatives(
+    SessionPhase p, {
+    required bool guided,
+  }) {
+    final ordinal = _phrase(source.ordinalSet(p.set, lang: lang));
+    final last = guided
+        ? _guideCommon('p.last_set')
+        : [?call(VoiceCall.lastSet)];
+    final kitNext = kit(p.exerciseId)?.nextSet;
+    final again = guided
+        ? _guideCommon('p.again')
+        : [
+            ?call(VoiceCall.again),
+            if (call(VoiceCall.again) == null &&
+                kitNext != null &&
+                _has(kitNext))
+              kitNext,
+          ];
+    return [
+      if (p.set == p.sets) ...[
+        if (ordinal.isNotEmpty && last.isNotEmpty) [...ordinal, ...last],
+        if (ordinal.isNotEmpty) ordinal,
+        if (last.isNotEmpty) last,
+        if (again.isNotEmpty) again,
+      ] else ...[
+        if (ordinal.isNotEmpty) ordinal,
+        if (again.isNotEmpty) again,
+      ],
+    ];
   }
 
   /// The switch phase carries no rhythm; a hold is any time dose here.
@@ -535,7 +582,7 @@ class SessionScript {
     final rest = p.seconds.round();
     final id = p.exerciseId;
     final next = p.nextExerciseId != null && id != null && p.item != null;
-    final guideNext = next && source.voiceGuide(id) != null;
+    final guideNext = id != null && source.voiceGuide(id) != null;
     final t = _countInTimeline(p, guided: guideNext);
     final r = call(VoiceCall.rest);
     final secs = _phrase(source.secondsPhrase(rest));
@@ -600,19 +647,16 @@ class SessionScript {
       }
     } else if (id != null) {
       // Between sets of the same move: which set, then the move's rest tip.
-      final last = call(VoiceCall.lastSet);
-      if (p.set == p.sets && p.sets > 1 && last != null) {
-        t.place(
-          [
-            [last],
-          ],
-          CuePriority.info,
-          onBeat: p.repCountTiming == RepCountTiming.beatStart,
-        );
-      } else if (p.sets > 1) {
-        t.place([
-          _phrase(source.ordinalSet(p.set, lang: lang)),
-        ], CuePriority.info);
+      if (p.set > 1 && p.sets > 1) {
+        final prompts = _setPromptAlternatives(p, guided: guideNext);
+        if (prompts.isNotEmpty) {
+          t.place(
+            prompts,
+            CuePriority.info,
+            onBeat:
+                p.repCountTiming == RepCountTiming.beatStart && p.set == p.sets,
+          );
+        }
       }
       final tip = own(id, DrillLine.rest);
       final cues = cueKeys(id);

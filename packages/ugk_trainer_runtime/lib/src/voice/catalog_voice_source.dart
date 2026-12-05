@@ -694,10 +694,50 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
   List<String> setsPhrase(int n) => primary.setsPhrase(n);
   @override
   List<String> repsPhrase(int n) => primary.repsPhrase(n);
+  List<String> _ordinalFromCommon(
+    int n, {
+    required String lang,
+    required String zhUnit,
+    required String enHead,
+  }) {
+    if (n <= 0) return const [];
+    final keys = lang == 'zh' ? ['p.di', 'n.$n', zhUnit] : [enHead, 'n.$n'];
+    final out = <String>[];
+    for (final k in keys) {
+      final resolved = voiceGuideCommonKeys(k, lang: lang);
+      if (resolved.isEmpty) return const [];
+      out.addAll(resolved);
+    }
+    return out;
+  }
+
   @override
-  List<String> ordinalSet(int n, {String lang = 'zh'}) =>
-      primary.ordinalSet(n, lang: lang);
+  List<String> ordinalSet(int n, {String lang = 'zh'}) {
+    final local = primary.ordinalSet(n, lang: lang);
+    if (local.isNotEmpty && local.every((k) => primary.has(k, lang: lang))) {
+      return local;
+    }
+    final common = _ordinalFromCommon(
+      n,
+      lang: lang,
+      zhUnit: 'u.sets',
+      enHead: 'p.set',
+    );
+    return common.isNotEmpty ? common : local;
+  }
+
   @override
-  List<String> ordinalRound(int n, {String lang = 'zh'}) =>
-      primary.ordinalRound(n, lang: lang);
+  List<String> ordinalRound(int n, {String lang = 'zh'}) {
+    final local = primary.ordinalRound(n, lang: lang);
+    if (local.isNotEmpty && local.every((k) => primary.has(k, lang: lang))) {
+      return local;
+    }
+    final common = _ordinalFromCommon(
+      n,
+      lang: lang,
+      zhUnit: 'u.rounds',
+      enHead: 'p.round',
+    );
+    return common.isNotEmpty ? common : local;
+  }
 }

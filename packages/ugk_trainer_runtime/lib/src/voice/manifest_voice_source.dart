@@ -143,7 +143,8 @@ class ManifestVoiceSource extends VoiceSource {
     VoiceCall.again => 'p.again',
     VoiceCall.paused => 'p.paused',
     VoiceCall.resume => 'p.resume',
-    VoiceCall.roundDone || VoiceCall.lastSet || VoiceCall.slow => null,
+    VoiceCall.lastSet => 'p.last_set',
+    VoiceCall.roundDone || VoiceCall.slow => null,
   };
 
   @override
@@ -158,4 +159,19 @@ class ManifestVoiceSource extends VoiceSource {
 
   @override
   List<String> minutesPhrase(int n) => ['min.$n'];
+
+  @override
+  List<String> ordinalSet(int n, {String lang = 'zh'}) =>
+      _ordinal(n, lang, 'u.sets', 'p.set');
+
+  @override
+  List<String> ordinalRound(int n, {String lang = 'zh'}) =>
+      _ordinal(n, lang, 'u.rounds', 'p.round');
+
+  List<String> _ordinal(int n, String lang, String unit, String noun) {
+    if (n <= 0) return const [];
+    final k = number(n);
+    if (k.isEmpty) return const [];
+    return lang == 'zh' ? ['p.di', ...k, unit] : [noun, ...k];
+  }
 }

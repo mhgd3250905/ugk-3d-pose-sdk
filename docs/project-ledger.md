@@ -1,8 +1,18 @@
 # 项目维护台账
 
-更新日期：2026-11-22。仓库：[mhgd3250905/ugk-3d-pose-sdk](https://github.com/mhgd3250905/ugk-3d-pose-sdk)。
+更新日期：2026-11-27。仓库：[mhgd3250905/ugk-3d-pose-sdk](https://github.com/mhgd3250905/ugk-3d-pose-sdk)。
 
 本台账统一记录维护状态、已合并成果、验证证据和待办。包版本、接口行为仍以对应清单和实现为准；发布历史保留在 CHANGELOG。表内 SHA 是核验快照，后续文档提交会推进 main，不能把快照当成永远最新的分支指针。
+
+## SDK 固定版本 ugk_trainer-v1.0.4 / Pose-Hub r2-v29（2026-11-27）
+
+| 项目 | 核对结果 |
+|---|---|
+| 固定版本 | 附注 tag `ugk_trainer-v1.0.4` 指向 `bc1055e8ef179110f014113dacee63657f9e0bc6`，与 Flare vc2111 锁定的提交一致 |
+| 合入范围 | [PR #37](https://github.com/mhgd3250905/ugk-3d-pose-sdk/pull/37)、[PR #38](https://github.com/mhgd3250905/ugk-3d-pose-sdk/pull/38)、[PR #39](https://github.com/mhgd3250905/ugk-3d-pose-sdk/pull/39) 依次快进到 main |
+| 包版本 | `ugk_coach`、`ugk_trainer`、`ugk_trainer_runtime`、`ugk_coach_ui` 和 `ugk_coach_chat` 的清单版本均为 `1.0.3` |
+| 内置资源 | 295 个动作及对应透明首帧，视频按需下载。主目录 6,193,373 字节，SHA-256 `a35c13e2b22ad7251c75b4c0f8491615c8d396dbdc5ecaec30388db7af86cd9b`。语义目录 383,237 字节，SHA-256 `4b363a72fe2608932ff204e3510f182be98262f17acf0b553cc9c3151f0772bb` |
+| 验证 | 2026-11-26 合并后在 main 重跑，2,841 项通过、0 项失败、4 项跳过。两个训练包静态分析和 `--pack r2-v29 --check` 通过。Flare vc2111 真机验收通过由任务卡确认 |
 
 ## 候选快照：SDK 1.0.2 / Pose-Hub r2-v23（2026-11-22）
 

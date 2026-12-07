@@ -12,6 +12,8 @@ extension _VoiceGuideScript on SessionScript {
         atWorkEnd: cue.atWorkEnd,
         onBeat: cue.onBeat,
         speechWindow: cue.speechWindow,
+        orderedOpening: cue.orderedOpening,
+        openingDigit: cue.openingDigit,
       ),
   ];
 

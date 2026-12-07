@@ -163,6 +163,8 @@ class SessionScript {
             CuePriority.count,
             onBeat: true,
             speechWindow: 1,
+            orderedOpening: true,
+            openingDigit: k,
           ),
       if (go.isNotEmpty) _countedGoCue(go, at: end - lead, lead: lead),
     ];
@@ -205,7 +207,14 @@ class SessionScript {
     List<String> clips, {
     double at = 0,
     required double lead,
-  }) => VoiceCue(at, clips, CuePriority.call, onBeat: true, speechWindow: lead);
+  }) => VoiceCue(
+    at,
+    clips,
+    CuePriority.call,
+    onBeat: true,
+    speechWindow: lead,
+    orderedOpening: true,
+  );
 
   List<String> _beatNumber(int rep, {bool guided = false}) {
     final count = guided ? _guideCommon('n.$rep') : const <String>[];
@@ -227,10 +236,14 @@ class SessionScript {
     bool withSets = true,
   }) {
     final l = call(lead);
-    if (l == null) return const [];
+    final name = own(id, DrillLine.name);
+    if (l == null) {
+      return [
+        if (name != null) [name],
+      ];
+    }
     final d = dose(item, withSets: withSets);
     final intro = own(id, DrillLine.intro);
-    final name = own(id, DrillLine.name);
     final first = item.perSide ? kit(id)?.firstSide : null;
     final side = first != null && _has(first) ? [first] : const <String>[];
     return [
@@ -238,7 +251,26 @@ class SessionScript {
       if (name != null && d.isNotEmpty) [l, name, ...d, ...side],
       if (intro != null) [l, intro, ...side],
       if (name != null) [l, name, ...side],
+      if (name != null) [name],
     ];
+  }
+
+  /// Minimum room to speak a new action's name before the opening count-in.
+  double openingNameSeconds(SessionPhase phase) {
+    final id = phase.exerciseId;
+    if (id == null ||
+        (phase.kind != PhaseKind.prep && phase.nextExerciseId == null)) {
+      return phase.seconds;
+    }
+    final name = own(id, DrillLine.name);
+    if (name == null) return phase.seconds;
+    final lead = phase.repCountTiming == RepCountTiming.beatStart
+        ? SessionBuilder.minimumCountedLeadInSeconds
+        : 3.0;
+    return math.max(
+      phase.seconds,
+      (lead + len([name]) + countdownMargin).ceilToDouble(),
+    );
   }
 
   /// Written intro of a move ("名字：要点") for the fallback when it has no
@@ -294,8 +326,7 @@ class SessionScript {
               ([cues.first], CuePriority.coach),
             ],
         ]);
-    if (!placed) t.place(previews, CuePriority.info, subtitle: cueText);
-    return placed;
+    return placed || t.place(previews, CuePriority.info, subtitle: cueText);
   }
 
   /// Seconds the prep phase before [item] ([id]) needs so the welcome, the
@@ -709,6 +740,8 @@ class SessionScript {
         subtitle: text,
         onBeat: first.onBeat,
         speechWindow: first.speechWindow,
+        orderedOpening: first.orderedOpening,
+        openingDigit: first.openingDigit,
       ),
       ...out.skip(1),
     ];
@@ -764,6 +797,7 @@ class SessionScript {
           CuePriority.count,
           onBeat: true,
           speechWindow: beat,
+          orderedOpening: number == 1,
         ),
       );
       final beforeFinal =
@@ -1147,6 +1181,8 @@ class _Timeline {
       atWorkEnd: c.atWorkEnd,
       onBeat: c.onBeat,
       speechWindow: c.speechWindow,
+      orderedOpening: c.orderedOpening,
+      openingDigit: c.openingDigit,
     );
     _cues.add(cue);
     _taken.add((cue.at, cue.at + script.len(clips)));

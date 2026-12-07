@@ -698,7 +698,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
           guideSideSwitchSecondsFor: _voice.source.sideSwitchSecondsFor,
         );
     _occurrences = _builder.occurrenceCount(_plan);
-    _runner = SessionRunner(SessionEngine(_builder.phases(_plan)), _script);
+    _runner = SessionRunner(SessionEngine(_sessionPhases()), _script);
     _prepareVoiceForPhase();
     if (_engine.done) _preview = false;
     _waitingForStart =
@@ -721,6 +721,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       lib: _voice.source,
       settings: _soundSettings,
       onStarted: _onCueStarted,
+      bundledCountIn: true,
     );
     if (!_preview &&
         !_waitingForStart &&
@@ -832,6 +833,19 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
 
   // Warm the selected action as soon as its prep or rest screen opens. The
   // training clock continues while the source checks or fetches its clips.
+  List<SessionPhase> _sessionPhases() {
+    final phases = _builder.phases(_plan);
+    if (!_voice.settings.voice) return phases;
+    return [
+      for (final phase in phases)
+        if (_script.openingNameSeconds(phase) case final seconds
+            when seconds > phase.seconds)
+          phase.withSeconds(seconds)
+        else
+          phase,
+    ];
+  }
+
   void _prepareVoiceForPhase() {
     final source = _voice.source;
     final id = _phase.exerciseId;
@@ -1302,7 +1316,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         _voice.scriptBuilder?.call(_voice.source, _voice.settings.language) ??
         SessionScript(source: _voice.source, lang: _voice.settings.language);
     _occurrences = _builder.occurrenceCount(_plan);
-    _runner = SessionRunner(SessionEngine(_builder.phases(_plan)), _script);
+    _runner = SessionRunner(SessionEngine(_sessionPhases()), _script);
     _voicePrepareAction = null;
     _prepareVoiceForPhase();
     _recorder = SessionRecorder(plan: _plan, totalExercises: _occurrences);
@@ -1319,6 +1333,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       lib: _voice.source,
       settings: _soundSettings,
       onStarted: _onCueStarted,
+      bundledCountIn: true,
     );
     _endedAt = null;
     _subtitle = null;
@@ -1742,7 +1757,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
               ),
     ];
     _plan = _plan.copyWith(blocks: blocks);
-    _after(() => _runner.restartWith(_builder.phases(_plan), _t));
+    _after(() => _runner.restartWith(_sessionPhases(), _t));
   }
 
   Future<void> _discomfort({SessionPhase? completedPhase}) async {

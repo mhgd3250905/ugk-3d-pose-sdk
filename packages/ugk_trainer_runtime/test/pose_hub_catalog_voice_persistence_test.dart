@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ugk_coach/ugk_coach.dart';
 import 'package:ugk_trainer_runtime/ugk_trainer_runtime.dart';
@@ -78,6 +78,8 @@ Future<LayeredVoiceSource> _open(
         as LayeredVoiceSource;
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late Directory root;
   late String support;
   const shared = [1, 2];
@@ -171,6 +173,37 @@ void main() {
         expect(await afterStart.cache.ensure(clip), isTrue);
         expect(await File(afterStart.cache.path(clip)).exists(), isTrue);
       }
+    },
+  );
+
+  test(
+    'the exact bundled action name plays before the voice cache warms',
+    () async {
+      const nameSha =
+          '75e68fd03bec1553c049c897723e91bbca8337e8c7129b569c94ead89f1f77b3';
+      const asset =
+          'packages/ugk_trainer_runtime/assets/catalog_voice_names/'
+          'zh/name.$nameSha.m4a';
+      const path = 'voice/abs-A/r2-v14/zh/name.m4a';
+      final bytes = await rootBundle.load(asset);
+      final data = bytes.buffer.asUint8List(
+        bytes.offsetInBytes,
+        bytes.lengthInBytes,
+      );
+      expect(sha256.convert(data).toString(), nameSha);
+      final available = _catalog('r2-v44', [_clip(path, data)]);
+      final id = available.allActions.first.id;
+      final voices = await _open(available, support);
+      final name = voices.voiceGuideClipKey(id, 'name', lang: 'zh');
+      expect(name, LayeredVoiceSource.keyOf(id, 'name'));
+      expect(voices.asset(name!, lang: 'zh'), asset);
+      expect(voices.cache.isReady(voices.catalog.allClips.single), isFalse);
+
+      final changed = _catalog('r2-v45', [
+        _clip(path, [1, 2, 3]),
+      ]);
+      final next = await _open(changed, support);
+      expect(next.voiceGuideClipKey(id, 'name', lang: 'zh'), isNull);
     },
   );
 

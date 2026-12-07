@@ -1,10 +1,16 @@
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:ugk_coach/ugk_coach.dart';
 
+import '../media/runtime_assets.dart';
 import '../voice/catalog_voice_source.dart';
+import '../voice/manifest_voice_source.dart';
 import '../voice/voice_source.dart';
 import 'pose_hub_action_library.dart';
 import 'pose_hub_catalog_io_types.dart';
+
+const _bundledNameRoot =
+    '${TrainerRuntimeAssets.runtimePrefix}assets/catalog_voice_names';
 
 Future<String> _voiceDirectory(String? assetRootDirectory) async {
   final root =
@@ -56,8 +62,9 @@ Future<void> prunePoseHubCatalogVoice(
 }
 
 /// The app's own voice ([primary]) with the active Pose-Hub catalogue's
-/// recorded lines behind it. Opening an action lets the player verify and
-/// reuse the clips in application support or fetch the missing recordings.
+/// recorded lines behind it. Included action names can play before cache
+/// preparation when they match the active catalogue's recording. Opening an
+/// action verifies or fetches other recordings in application support.
 ///
 /// [catalog] defaults to [PoseHubActionLibrary.load]. If the updater uses
 /// a custom application support root, pass the same [assetRootDirectory].
@@ -75,6 +82,11 @@ Future<VoiceSource> withPoseHubCatalogVoice(
       primary: primary,
       catalog: _voiceIndex(c),
       cache: CatalogVoiceCache.files(dir),
+      bundledNames: await ManifestVoiceSource.load(
+        rootBundle.loadString,
+        root: _bundledNameRoot,
+        asset: '$_bundledNameRoot/manifest.json',
+      ),
     );
   } catch (_) {
     return primary;

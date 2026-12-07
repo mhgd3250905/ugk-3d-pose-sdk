@@ -508,13 +508,15 @@ abstract interface class PreparableVoiceSource {
 
 /// The app's own voice ([primary], bundled packs) with the catalogue's
 /// recorded lines behind it. Local pack first, line by line; then the
-/// catalogue (`name` → name, `primaryCue` → the first key point); an action
-/// with neither keeps the generic calls and its written intro.
+/// catalogue (`name` → name, `primaryCue` → the first key point). A bundled
+/// name can back the catalogue clip while its exact recording is unavailable
+/// in the cache. An action with no recording keeps its written intro.
 class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
   LayeredVoiceSource({
     required this.primary,
     required this.catalog,
     required this.cache,
+    this.bundledNames,
   }) {
     cache._retain(this);
   }
@@ -522,6 +524,7 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
   final VoiceSource primary;
   final CatalogVoiceIndex catalog;
   final CatalogVoiceCache cache;
+  final VoiceSource? bundledNames;
 
   static const _prefix = 'catalog:';
 
@@ -545,6 +548,17 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
         : catalog.clip(p.$1, p.$2, lang);
   }
 
+  String? _bundledNameKey(CatalogVoiceClip clip) {
+    final names = bundledNames;
+    if (names == null || clip.clipId != 'name') return null;
+    final hostName = primary.drill(clip.actionId, DrillLine.name);
+    if (hostName != null && primary.has(hostName, lang: clip.language)) {
+      return null;
+    }
+    final key = 'name.${clip.sha256}';
+    return names.has(key, lang: clip.language) ? key : null;
+  }
+
   static String? _clipIdOf(DrillLine line) => switch (line) {
     DrillLine.name => 'name',
     DrillLine.cue1 => 'primaryCue',
@@ -557,7 +571,7 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
   @override
   bool has(String key, {required String lang}) {
     final c = _clip(key, lang);
-    if (c != null) return cache.isReady(c);
+    if (c != null) return cache.isReady(c) || _bundledNameKey(c) != null;
     return !key.startsWith(_prefix) && primary.has(key, lang: lang);
   }
 
@@ -572,7 +586,10 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
   @override
   String asset(String key, {required String lang}) {
     final c = _clip(key, lang);
-    return c != null ? cache.path(c) : primary.asset(key, lang: lang);
+    if (c == null) return primary.asset(key, lang: lang);
+    if (cache.isReady(c)) return cache.path(c);
+    final name = _bundledNameKey(c);
+    return name == null ? cache.path(c) : bundledNames!.asset(name, lang: lang);
   }
 
   @override
@@ -606,7 +623,11 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
     String clipId, {
     required String lang,
   }) {
-    if (catalog.guide(exerciseId) == null) return null;
+    if (catalog.guide(exerciseId) == null) {
+      if (clipId != 'name') return null;
+      final hostName = primary.drill(exerciseId, DrillLine.name);
+      if (hostName != null && primary.has(hostName, lang: lang)) return null;
+    }
     final key = keyOf(exerciseId, clipId);
     return has(key, lang: lang) ? key : null;
   }
@@ -667,13 +688,16 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
       if (hasGuide) ...catalog.commonClipsOf(lang),
       for (final id in ids)
         for (final c in catalog.clipsOf(id, lang))
-          if (catalog.guide(id) != null ||
-              ((c.clipId == 'name' || c.clipId == 'primaryCue') &&
-                  drill(
-                        id,
-                        c.clipId == 'name' ? DrillLine.name : DrillLine.cue1,
-                      ) ==
-                      keyOf(id, c.clipId)))
+          if (_bundledNameKey(c) == null &&
+              (catalog.guide(id) != null ||
+                  ((c.clipId == 'name' || c.clipId == 'primaryCue') &&
+                      drill(
+                            id,
+                            c.clipId == 'name'
+                                ? DrillLine.name
+                                : DrillLine.cue1,
+                          ) ==
+                          keyOf(id, c.clipId))))
             c,
     ]);
   }

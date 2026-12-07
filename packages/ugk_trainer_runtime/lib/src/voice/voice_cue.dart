@@ -23,6 +23,8 @@ class VoiceCue {
     this.atWorkEnd = false,
     this.onBeat = false,
     this.speechWindow,
+    this.orderedOpening = false,
+    this.openingDigit,
   });
   final double at;
   final List<String> clips;
@@ -43,6 +45,13 @@ class VoiceCue {
   /// Seconds after [at] by which this speech must fit. If it cannot
   /// finish within the window it is dropped, while chimes remain separate.
   final double? speechWindow;
+
+  /// Part of the countdown, Go, and first repetition handoff. Preserve the
+  /// spoken order even when starting the audio takes longer than one tick.
+  final bool orderedOpening;
+
+  /// Countdown digit before work. The player can speak 3–2–1 as one track.
+  final int? openingDigit;
 
   List<String> get voiceClips =>
       clips.where((c) => !c.startsWith('chime.')).toList();

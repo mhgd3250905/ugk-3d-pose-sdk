@@ -1,7 +1,7 @@
 name: ugk_trainer_runtime
 description: >-
-  Asset-free shared training runtime: one execution engine, media and voice
-  implementation, player UI and native plugin, without action-specific assets.
+  Shared training runtime with an execution engine, media and voice playback,
+  player UI, and a native plugin.
 version: 1.0.3
 repository: https://github.com/mhgd3250905/ugk-3d-pose-sdk
 publish_to: none
@@ -49,3 +49,7 @@ flutter:
     - assets/silence.m4a
     - assets/media_player/
     - assets/pose_hub_player/
+    - assets/catalog_voice_names/manifest.json
+    - assets/catalog_voice_names/en/
+    - assets/catalog_voice_names/zh/
+    - assets/countdown/

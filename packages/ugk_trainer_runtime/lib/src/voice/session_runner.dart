@@ -35,7 +35,8 @@ class SessionRunner {
   int _gen = -1;
   VoiceCue? _skippedPrepGo;
 
-  static double tolerance(VoiceCue c) => c.onBeat && c.speechWindow != null
+  static double tolerance(VoiceCue c) =>
+      c.onBeat && c.speechWindow != null && !c.orderedOpening
       ? VoiceCue.onBeatStartTolerance
       : switch (c.priority) {
           CuePriority.count => .6,

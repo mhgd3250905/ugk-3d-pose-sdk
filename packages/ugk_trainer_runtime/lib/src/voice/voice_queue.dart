@@ -178,10 +178,12 @@ class VoiceQueue {
     required this.lib,
     required this.settings,
     this.onStarted,
+    this.bundledCountIn = false,
   });
 
   final VoiceOutput output;
   final VoiceSource lib;
+  final bool bundledCountIn;
   VoiceSettings settings;
   final List<SpokenLine> log = [];
   final List<(double, String)> chimeLog = [];
@@ -191,6 +193,11 @@ class VoiceQueue {
   Future<void>? _speaking;
   Completer<void>? _guidedIdle;
   double _guidedTime = 0;
+  bool _openingSpeaking = false;
+  bool _inBundledCountdown = false;
+
+  static const _countdownKey = 'sdk.countdown.321';
+  static const _countdownSeconds = 2.6;
 
   /// Called with a submitted cue (as passed to [submit]) when [output]
   /// confirms its speech really started (see [StartReportingVoiceOutput]).
@@ -221,7 +228,13 @@ class VoiceQueue {
   bool _busy(double now) => _current != null && now < _current!.end - .02;
 
   void submit(VoiceCue cue, double now, {double? scheduledAt}) {
-    if (cue.onBeat) {
+    final useTrack = bundledCountIn && (lang == 'zh' || lang == 'en');
+    final ordered = cue.orderedOpening && useTrack;
+    final onBeat = cue.onBeat && !ordered;
+    final openingPending =
+        _openingSpeaking ||
+        (useTrack && _guidedPending.any((entry) => entry.$2.orderedOpening));
+    if (onBeat && !openingPending) {
       _pending.clear();
       _guidedPending.clear();
       _completeGuided();
@@ -235,12 +248,32 @@ class VoiceQueue {
         }
       }
     }
-    if (!settings.voice) return;
+    if (!settings.voice || (onBeat && openingPending)) return;
+
+    if ((ordered, cue.openingDigit) case (true, final digit?)) {
+      if (digit == 3) {
+        _inBundledCountdown = true;
+        _enqueueGuided(
+          VoiceCue(cue.at, const [_countdownKey], CuePriority.call),
+          cue,
+          now,
+        );
+        return;
+      }
+      if (_inBundledCountdown) {
+        if (digit == 1) _inBundledCountdown = false;
+        return;
+      }
+    }
     final expected = cue.voiceClips;
     final clips = expected.where((c) => lib.has(c, lang: lang)).toList();
     if (clips.isEmpty) return;
-    final trimmed = VoiceCue(cue.at, clips, cue.priority);
-    if (cue.onBeat) {
+    final trimmed = VoiceCue(
+      cue.at,
+      clips,
+      ordered ? CuePriority.call : cue.priority,
+    );
+    if (onBeat) {
       Duration? maxStartDelay;
       if (cue.speechWindow case final window?) {
         if (clips.length != expected.length) return;
@@ -257,10 +290,8 @@ class VoiceQueue {
       _start(trimmed, now, cue, maxStartDelay: maxStartDelay);
       return;
     }
-    if (cue.queueWithoutCutting || _guidedIdle != null) {
-      _guidedIdle ??= Completer<void>();
-      _guidedPending.add((trimmed, cue));
-      _guidedTime = now;
+    if (ordered || cue.queueWithoutCutting || _guidedIdle != null) {
+      _enqueueGuided(trimmed, cue, now);
       return;
     }
     if (!_busy(now)) {
@@ -290,6 +321,12 @@ class VoiceQueue {
       return;
     }
     _pending.add(_Pending(trimmed, now + _wait(trimmed.priority), cue));
+  }
+
+  void _enqueueGuided(VoiceCue cue, VoiceCue source, double now) {
+    _guidedIdle ??= Completer<void>();
+    _guidedPending.add((cue, source));
+    _guidedTime = now;
   }
 
   /// Call often (every timer tick): starts a waiting line when the air is free.
@@ -340,15 +377,23 @@ class VoiceQueue {
     VoiceCue source, {
     Duration? maxStartDelay,
   }) {
+    final countdown =
+        cue.clips.length == 1 && cue.clips.single == _countdownKey;
     final line = SpokenLine(
       now,
       cue.clips,
       cue.priority,
-      lib.total(cue.clips, lang: lang),
+      countdown ? _countdownSeconds : lib.total(cue.clips, lang: lang),
     );
     _current = line;
     log.add(line);
-    final assets = [for (final c in cue.clips) lib.asset(c, lang: lang)];
+    final assets = countdown
+        ? ['packages/ugk_trainer_runtime/assets/countdown/$lang.wav']
+        : [for (final c in cue.clips) lib.asset(c, lang: lang)];
+    _openingSpeaking =
+        bundledCountIn &&
+        (lang == 'zh' || lang == 'en') &&
+        source.orderedOpening;
     final out = output;
     final report = onStarted;
     final epoch = _stopEpoch;
@@ -384,6 +429,7 @@ class VoiceQueue {
   void _finished(Future<void> playing, SpokenLine line) {
     if (!identical(_speaking, playing)) return;
     _speaking = null;
+    _openingSpeaking = false;
     if (_guidedIdle == null) return;
     _drainGuided(_guidedTime > line.end ? _guidedTime : line.end);
   }
@@ -393,6 +439,7 @@ class VoiceQueue {
     if (cur != null && now < cur.end) cur.cutAt = now;
     _current = null;
     _speaking = null;
+    _openingSpeaking = false;
     _stopEpoch++;
     output.stopSpeech();
   }
@@ -407,6 +454,8 @@ class VoiceQueue {
   /// output's stop drops every line asked for before it (PR #24 review
   /// F24-1). The tail grace applies to a normal takeover only, never here.
   void cancelAll(double now) {
+    _inBundledCountdown = false;
+    _openingSpeaking = false;
     _pending.clear();
     _guidedPending.clear();
     _completeGuided();

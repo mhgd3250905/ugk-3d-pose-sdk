@@ -47,15 +47,17 @@ void main() {
     'runtime ships only the explicit playback and fallback voice assets',
     () async {
       const nameIndex = 'assets/catalog_voice_names/manifest.json';
-      final names =
-          jsonDecode(File(nameIndex).readAsStringSync())['clips'] as Map;
+      final index =
+          jsonDecode(File(nameIndex).readAsStringSync())
+              as Map<String, Object?>;
+      final names = index['clips'] as Map<String, Object?>;
       final expected = {
         ..._commonAssets,
         'assets/countdown/en.wav',
         'assets/countdown/zh.wav',
         nameIndex,
         for (final lang in ['en', 'zh'])
-          for (final key in (names[lang] as Map).keys)
+          for (final key in (names[lang] as Map<String, Object?>).keys)
             'assets/catalog_voice_names/$lang/$key.m4a',
       };
       final actual = Directory('assets')

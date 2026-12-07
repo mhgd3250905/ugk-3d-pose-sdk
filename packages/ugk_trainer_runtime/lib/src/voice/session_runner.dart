@@ -20,7 +20,7 @@ class FiredCue {
 /// stale when the clock gets there (after a long background stretch) are
 /// dropped instead of read out late.
 class SessionRunner {
-  SessionRunner(this.engine, this.script)
+  SessionRunner(this.engine, this.script, {this.bundledCountIn = false})
     : planSeconds = engine.phases
           .where((p) => p.kind != PhaseKind.prep)
           .fold(0.0, (s, p) => s + p.seconds) {
@@ -30,13 +30,16 @@ class SessionRunner {
   final SessionEngine engine;
   final SessionScript script;
   final double planSeconds;
+  final bool bundledCountIn;
   List<VoiceCue> _cues = const [];
   final Set<int> _fired = {};
   int _gen = -1;
   VoiceCue? _skippedPrepGo;
 
-  static double tolerance(VoiceCue c) =>
-      c.onBeat && c.speechWindow != null && !c.orderedOpening
+  static double tolerance(VoiceCue c, {bool bundledCountIn = false}) =>
+      c.onBeat &&
+          c.speechWindow != null &&
+          !(bundledCountIn && c.orderedOpening)
       ? VoiceCue.onBeatStartTolerance
       : switch (c.priority) {
           CuePriority.count => .6,
@@ -44,6 +47,12 @@ class SessionRunner {
           CuePriority.info => 2.5,
           CuePriority.coach => 2.0,
         };
+
+  double _tolerance(VoiceCue cue) => tolerance(
+    cue,
+    bundledCountIn:
+        bundledCountIn && (script.lang == 'zh' || script.lang == 'en'),
+  );
 
   /// Cues of the phase on now.
   List<VoiceCue> get cues => _cues;
@@ -81,7 +90,7 @@ class SessionRunner {
           if (cue.atWorkEnd &&
               !_fired.contains(i) &&
               (cue.at - workSeconds).abs() <= SessionEngine.phaseEndTolerance &&
-              t - workEnd <= tolerance(cue))
+              t - workEnd <= _tolerance(cue))
             FiredCue(workEnd, cue),
       ];
       final nextCues = _due(t);
@@ -105,7 +114,7 @@ class SessionRunner {
       final c = _cues[i];
       if (c.atWorkEnd || _fired.contains(i) || c.at > local + 1e-9) continue;
       _fired.add(i);
-      if (local - c.at <= tolerance(c)) {
+      if (local - c.at <= _tolerance(c)) {
         out.add(FiredCue(engine.phaseStart + c.at, c));
       }
     }

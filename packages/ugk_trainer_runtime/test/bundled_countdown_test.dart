@@ -60,7 +60,7 @@ void main() {
         ),
         const SessionPhase(kind: PhaseKind.done, seconds: 0),
       ]);
-      final runner = SessionRunner(engine, script);
+      final runner = SessionRunner(engine, script, bundledCountIn: true);
       final player = _BufferedOutput();
       final queue = VoiceQueue(
         output: player,
@@ -96,7 +96,113 @@ void main() {
       expect(queue.guidedSpeechPending, isFalse);
     });
   }
+
+  testWidgets('a first rep without a count-in keeps its beat deadline', (
+    tester,
+  ) async {
+    final lib = _testVoice();
+    final player = _BufferedOutput();
+    final queue = _testQueue(lib, player);
+
+    queue.submit(
+      const VoiceCue(
+        0,
+        ['n.1'],
+        CuePriority.count,
+        onBeat: true,
+        speechWindow: 1,
+        orderedOpening: true,
+      ),
+      0,
+    );
+    queue.tick(0);
+    queue.submit(
+      const VoiceCue(
+        1,
+        ['n.2'],
+        CuePriority.count,
+        onBeat: true,
+        speechWindow: 1,
+      ),
+      1,
+    );
+    queue.tick(1);
+
+    expect(player.started, [
+      lib.asset('n.1', lang: 'zh'),
+      lib.asset('n.2', lang: 'zh'),
+    ]);
+    expect(player.deadlineCalls, 2);
+    expect(player.stops, 1);
+    player.finish();
+    await tester.pump();
+  });
+
+  testWidgets('late count-in does not retain expired ordinary coaching', (
+    tester,
+  ) async {
+    final lib = _testVoice();
+    final player = _BufferedOutput();
+    final queue = _testQueue(lib, player);
+
+    queue.submit(_digit(3, 0), 0, scheduledAt: 0);
+    queue.tick(0);
+    queue.submit(const VoiceCue(1, ['coach'], CuePriority.coach), 1);
+    queue.tick(3);
+    player.finish();
+    await tester.pump();
+    queue.tick(3);
+
+    expect(player.started, [_asset('zh')]);
+  });
+
+  testWidgets('a missed digit cannot suppress a later count-in', (
+    tester,
+  ) async {
+    final lib = _testVoice();
+    final player = _BufferedOutput();
+    final queue = _testQueue(lib, player);
+
+    queue.submit(_digit(3, 0), 0, scheduledAt: 0);
+    queue.tick(0);
+    player.finish();
+    await tester.pump();
+    // The previous phase ended before its remaining cues were dispatched.
+    queue.submit(_digit(2, 1), 6, scheduledAt: 6);
+    queue.tick(6);
+
+    expect(player.started, [_asset('zh'), lib.asset('n.2', lang: 'zh')]);
+    player.finish();
+    await tester.pump();
+  });
 }
+
+ManifestVoiceSource _testVoice() => ManifestVoiceSource(
+  const {
+    'zh': {'n.1': 400, 'n.2': 400, 'coach': 600},
+  },
+  const {},
+  const {},
+  const {},
+);
+
+VoiceQueue _testQueue(ManifestVoiceSource lib, _BufferedOutput output) =>
+    VoiceQueue(
+      output: output,
+      lib: lib,
+      settings: const VoiceSettings(),
+      bundledCountIn: true,
+    );
+
+VoiceCue _digit(int digit, double at) => VoiceCue(
+  at,
+  ['n.$digit'],
+  CuePriority.count,
+  onBeat: true,
+  speechWindow: 1,
+  orderedOpening: true,
+  openingDigit: digit,
+);
 
 String _asset(String lang) =>
     'packages/ugk_trainer_runtime/assets/countdown/$lang.wav';

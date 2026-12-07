@@ -698,7 +698,11 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
           guideSideSwitchSecondsFor: _voice.source.sideSwitchSecondsFor,
         );
     _occurrences = _builder.occurrenceCount(_plan);
-    _runner = SessionRunner(SessionEngine(_sessionPhases()), _script);
+    _runner = SessionRunner(
+      SessionEngine(_sessionPhases()),
+      _script,
+      bundledCountIn: true,
+    );
     _prepareVoiceForPhase();
     if (_engine.done) _preview = false;
     _waitingForStart =
@@ -831,21 +835,26 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         : widget.prepSeconds.toDouble();
   }
 
-  // Warm the selected action as soon as its prep or rest screen opens. The
-  // training clock continues while the source checks or fetches its clips.
   List<SessionPhase> _sessionPhases() {
     final phases = _builder.phases(_plan);
     if (!_voice.settings.voice) return phases;
+    // With transitions disabled, the builder may still reserve a minimum
+    // count-in for the next move. That time is not a rest to extend.
+    final padTransitions = _builder.transitionSeconds > 0;
     return [
       for (final phase in phases)
         if (_script.openingNameSeconds(phase) case final seconds
-            when seconds > phase.seconds)
+            when phase.seconds > 0 &&
+                (phase.kind != PhaseKind.rest || padTransitions) &&
+                seconds > phase.seconds)
           phase.withSeconds(seconds)
         else
           phase,
     ];
   }
 
+  // Warm the selected action as soon as its prep or rest screen opens. The
+  // training clock continues while the source checks or fetches its clips.
   void _prepareVoiceForPhase() {
     final source = _voice.source;
     final id = _phase.exerciseId;
@@ -1316,7 +1325,11 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         _voice.scriptBuilder?.call(_voice.source, _voice.settings.language) ??
         SessionScript(source: _voice.source, lang: _voice.settings.language);
     _occurrences = _builder.occurrenceCount(_plan);
-    _runner = SessionRunner(SessionEngine(_sessionPhases()), _script);
+    _runner = SessionRunner(
+      SessionEngine(_sessionPhases()),
+      _script,
+      bundledCountIn: true,
+    );
     _voicePrepareAction = null;
     _prepareVoiceForPhase();
     _recorder = SessionRecorder(plan: _plan, totalExercises: _occurrences);

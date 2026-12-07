@@ -326,7 +326,15 @@ class SessionScript {
               ([cues.first], CuePriority.coach),
             ],
         ]);
-    return placed || t.place(previews, CuePriority.info, subtitle: cueText);
+    if (placed) return true;
+    final previewPlaced = t.place(
+      previews,
+      CuePriority.info,
+      subtitle: cueText,
+    );
+    // An available key point is part of the full intro. If it could not fit,
+    // let rest try again with a shorter opener.
+    return cues.isEmpty && previewPlaced;
   }
 
   /// Seconds the prep phase before [item] ([id]) needs so the welcome, the

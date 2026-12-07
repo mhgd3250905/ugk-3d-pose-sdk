@@ -207,6 +207,36 @@ void main() {
     },
   );
 
+  test(
+    'a host name in English does not block a new Chinese recording',
+    () async {
+      const path = 'voice/abs-A/r2-v45/zh/name.m4a';
+      final published = _catalog('r2-v45', [_clip(path, changed)]);
+      final id = published.allActions.first.id;
+      final index = CatalogVoiceIndex.fromCatalogJson(published.raw);
+      final host = ManifestVoiceSource.fromJson({
+        'clips': {
+          'en': {'drill.$id': 400},
+        },
+      });
+      final http = _Http({path: changed});
+      final voices = LayeredVoiceSource(
+        primary: host,
+        catalog: index,
+        cache: CatalogVoiceCache.files(support, http: http),
+      );
+
+      expect(index.guide(id), isNull);
+      expect(voices.voiceGuideClipKey(id, 'name', lang: 'zh'), isNull);
+      await voices.prepare([id], lang: 'zh');
+
+      expect(http.requested, [path]);
+      final key = voices.voiceGuideClipKey(id, 'name', lang: 'zh');
+      expect(key, LayeredVoiceSource.keyOf(id, 'name'));
+      expect(await File(voices.asset(key!, lang: 'zh')).readAsBytes(), changed);
+    },
+  );
+
   test('invalid next voice size leaves verified old bytes in place', () async {
     final old = _catalog('r2-v16', [_clip(oldName, shared)]);
     await preparePoseHubCatalogVoice(

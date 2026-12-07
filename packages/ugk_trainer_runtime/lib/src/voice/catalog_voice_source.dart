@@ -550,13 +550,18 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
 
   String? _bundledNameKey(CatalogVoiceClip clip) {
     final names = bundledNames;
-    if (names == null || clip.clipId != 'name') return null;
-    final hostName = primary.drill(clip.actionId, DrillLine.name);
-    if (hostName != null && primary.has(hostName, lang: clip.language)) {
+    if (names == null ||
+        clip.clipId != 'name' ||
+        _hasHostName(clip.actionId, clip.language)) {
       return null;
     }
     final key = 'name.${clip.sha256}';
     return names.has(key, lang: clip.language) ? key : null;
+  }
+
+  bool _hasHostName(String exerciseId, String lang) {
+    final key = primary.drill(exerciseId, DrillLine.name);
+    return key != null && primary.has(key, lang: lang);
   }
 
   static String? _clipIdOf(DrillLine line) => switch (line) {
@@ -623,10 +628,9 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
     String clipId, {
     required String lang,
   }) {
-    if (catalog.guide(exerciseId) == null) {
-      if (clipId != 'name') return null;
-      final hostName = primary.drill(exerciseId, DrillLine.name);
-      if (hostName != null && primary.has(hostName, lang: lang)) return null;
+    if (catalog.guide(exerciseId) == null &&
+        (clipId != 'name' || _hasHostName(exerciseId, lang))) {
+      return null;
     }
     final key = keyOf(exerciseId, clipId);
     return has(key, lang: lang) ? key : null;
@@ -673,6 +677,17 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
         _ => null,
       };
 
+  bool _shouldPrepare(CatalogVoiceClip clip) {
+    if (_bundledNameKey(clip) != null) return false;
+    final id = clip.actionId;
+    if (catalog.guide(id) != null) return true;
+    return switch (clip.clipId) {
+      'name' => !_hasHostName(id, clip.language),
+      'primaryCue' => drill(id, DrillLine.cue1) == keyOf(id, clip.clipId),
+      _ => false,
+    };
+  }
+
   @override
   Future<void> prepare(
     Iterable<String> exerciseIds, {
@@ -688,17 +703,7 @@ class LayeredVoiceSource extends VoiceSource implements PreparableVoiceSource {
       if (hasGuide) ...catalog.commonClipsOf(lang),
       for (final id in ids)
         for (final c in catalog.clipsOf(id, lang))
-          if (_bundledNameKey(c) == null &&
-              (catalog.guide(id) != null ||
-                  ((c.clipId == 'name' || c.clipId == 'primaryCue') &&
-                      drill(
-                            id,
-                            c.clipId == 'name'
-                                ? DrillLine.name
-                                : DrillLine.cue1,
-                          ) ==
-                          keyOf(id, c.clipId))))
-            c,
+          if (_shouldPrepare(c)) c,
     ]);
   }
 

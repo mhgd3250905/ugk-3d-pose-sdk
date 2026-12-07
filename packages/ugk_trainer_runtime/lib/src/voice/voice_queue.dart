@@ -189,12 +189,13 @@ class VoiceQueue {
   final List<(double, String)> chimeLog = [];
   SpokenLine? _current;
   final List<_Pending> _pending = [];
-  final List<(VoiceCue, VoiceCue)> _guidedPending = [];
+  final List<({VoiceCue cue, VoiceCue source, bool ordered})> _guidedPending =
+      [];
   Future<void>? _speaking;
   Completer<void>? _guidedIdle;
   double _guidedTime = 0;
   bool _openingSpeaking = false;
-  bool _inBundledCountdown = false;
+  double? _bundledCountdownAt;
 
   static const _countdownKey = 'sdk.countdown.321';
   static const _countdownSeconds = 2.6;
@@ -229,11 +230,15 @@ class VoiceQueue {
 
   void submit(VoiceCue cue, double now, {double? scheduledAt}) {
     final useTrack = bundledCountIn && (lang == 'zh' || lang == 'en');
-    final ordered = cue.orderedOpening && useTrack;
-    final onBeat = cue.onBeat && !ordered;
     final openingPending =
-        _openingSpeaking ||
-        (useTrack && _guidedPending.any((entry) => entry.$2.orderedOpening));
+        _openingSpeaking || _guidedPending.any((entry) => entry.ordered);
+    final firstRep =
+        cue.priority == CuePriority.count && cue.openingDigit == null;
+    // Only the first rep waiting behind a real count-in or Go needs the
+    // opening queue. A standalone first rep still starts on its own beat.
+    final ordered =
+        useTrack && cue.orderedOpening && (!firstRep || openingPending);
+    final onBeat = cue.onBeat && !ordered;
     if (onBeat && !openingPending) {
       _pending.clear();
       _guidedPending.clear();
@@ -251,18 +256,23 @@ class VoiceQueue {
     if (!settings.voice || (onBeat && openingPending)) return;
 
     if ((ordered, cue.openingDigit) case (true, final digit?)) {
+      final at = scheduledAt ?? now;
       if (digit == 3) {
-        _inBundledCountdown = true;
+        _bundledCountdownAt = at;
         _enqueueGuided(
           VoiceCue(cue.at, const [_countdownKey], CuePriority.call),
           cue,
           now,
+          ordered: true,
         );
         return;
       }
-      if (_inBundledCountdown) {
-        if (digit == 1) _inBundledCountdown = false;
-        return;
+      if (_bundledCountdownAt case final start?) {
+        // The engine can miss digit one when it advances across a phase.
+        // Only silence the digits belonging to the track we asked to play.
+        final covered = (at - start - (3 - digit)).abs() <= 1e-9;
+        if (digit == 1 || !covered) _bundledCountdownAt = null;
+        if (covered) return;
       }
     }
     final expected = cue.voiceClips;
@@ -290,8 +300,14 @@ class VoiceQueue {
       _start(trimmed, now, cue, maxStartDelay: maxStartDelay);
       return;
     }
-    if (ordered || cue.queueWithoutCutting || _guidedIdle != null) {
-      _enqueueGuided(trimmed, cue, now);
+    if (ordered ||
+        cue.queueWithoutCutting ||
+        (_guidedIdle != null && !openingPending)) {
+      _enqueueGuided(trimmed, cue, now, ordered: ordered);
+      return;
+    }
+    if (openingPending) {
+      _pending.add(_Pending(trimmed, now + _wait(trimmed.priority), cue));
       return;
     }
     if (!_busy(now)) {
@@ -323,9 +339,14 @@ class VoiceQueue {
     _pending.add(_Pending(trimmed, now + _wait(trimmed.priority), cue));
   }
 
-  void _enqueueGuided(VoiceCue cue, VoiceCue source, double now) {
+  void _enqueueGuided(
+    VoiceCue cue,
+    VoiceCue source,
+    double now, {
+    required bool ordered,
+  }) {
     _guidedIdle ??= Completer<void>();
-    _guidedPending.add((cue, source));
+    _guidedPending.add((cue: cue, source: source, ordered: ordered));
     _guidedTime = now;
   }
 
@@ -357,12 +378,12 @@ class VoiceQueue {
       return;
     }
     final firstCount = _guidedPending.indexWhere(
-      (entry) => entry.$1.priority == CuePriority.count,
+      (entry) => entry.cue.priority == CuePriority.count,
     );
-    final (cue, source) = _guidedPending.removeAt(
+    final (:cue, :source, :ordered) = _guidedPending.removeAt(
       firstCount < 0 ? 0 : firstCount,
     );
-    _start(cue, now, source);
+    _start(cue, now, source, ordered: ordered);
   }
 
   void _completeGuided() {
@@ -376,6 +397,7 @@ class VoiceQueue {
     double now,
     VoiceCue source, {
     Duration? maxStartDelay,
+    bool ordered = false,
   }) {
     final countdown =
         cue.clips.length == 1 && cue.clips.single == _countdownKey;
@@ -390,10 +412,7 @@ class VoiceQueue {
     final assets = countdown
         ? ['packages/ugk_trainer_runtime/assets/countdown/$lang.wav']
         : [for (final c in cue.clips) lib.asset(c, lang: lang)];
-    _openingSpeaking =
-        bundledCountIn &&
-        (lang == 'zh' || lang == 'en') &&
-        source.orderedOpening;
+    _openingSpeaking = ordered;
     final out = output;
     final report = onStarted;
     final epoch = _stopEpoch;
@@ -454,7 +473,7 @@ class VoiceQueue {
   /// output's stop drops every line asked for before it (PR #24 review
   /// F24-1). The tail grace applies to a normal takeover only, never here.
   void cancelAll(double now) {
-    _inBundledCountdown = false;
+    _bundledCountdownAt = null;
     _openingSpeaking = false;
     _pending.clear();
     _guidedPending.clear();

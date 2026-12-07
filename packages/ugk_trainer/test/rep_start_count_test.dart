@@ -551,7 +551,7 @@ void main() {
   });
 
   for (final phase in [PhaseKind.prep, PhaseKind.switchSide]) {
-    testWidgets('${phase.name} shows 3, 2, 1 on the frame each is spoken', (
+    testWidgets('${phase.name} shows 3, 2, 1 with one count-in track', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -571,10 +571,11 @@ void main() {
       final dock = find.byKey(const ValueKey('counter'));
       final mark = find.byKey(const ValueKey('player-v1-prep-digit'));
 
-      List<String> spokenNumbers() => [
+      const track = 'packages/ugk_trainer_runtime/assets/countdown/zh.wav';
+      List<String> countdownAudio() => [
         for (final line in output.spoken)
           for (final key in line)
-            if (key.startsWith('n.')) key,
+            if (key == track || key.startsWith('n.')) key,
       ];
 
       await tester.pumpWidget(
@@ -606,7 +607,7 @@ void main() {
           milliseconds: ((countIn.seconds - 3 - _goLead) * 1000).round() - 1,
         ),
       );
-      expect(spokenNumbers(), isEmpty);
+      expect(countdownAudio(), isEmpty);
       expect(
         tester
             .widget<TrainerV1PhaseCountdown>(
@@ -623,7 +624,7 @@ void main() {
           tester.widgetList<Text>(dock).map((widget) => widget.data),
           contains('$number'),
         );
-        expect(spokenNumbers(), [for (var n = 3; n >= number; n--) 'n.$n']);
+        expect(countdownAudio(), [track]);
         if (!isSwitch) {
           expect(
             tester.widgetList<Text>(mark).map((widget) => widget.data),

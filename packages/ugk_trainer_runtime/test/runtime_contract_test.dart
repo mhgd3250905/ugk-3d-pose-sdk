@@ -43,32 +43,47 @@ class _Bundle extends CachingAssetBundle {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('runtime ships only the explicit generic playback asset set', () async {
-    final actual = Directory('assets')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .map((file) => file.path.replaceAll(r'\', '/'))
-        .toSet();
-    expect(actual, _commonAssets);
-    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-    // Flutter treats a package under test as the root application. Its own
-    // assets therefore have root keys; dependency-host keys are covered by the
-    // legacy compatibility suite and the standalone runtime host build gate.
-    final runtimeAssets = manifest
-        .listAssets()
-        .where((asset) => asset.startsWith('assets/'))
-        .toSet();
-    expect(runtimeAssets, _commonAssets);
-    expect(
-      manifest.listAssets().where(
-        (asset) => asset.startsWith('packages/ugk_trainer/assets/pose_hub/'),
-      ),
-      isEmpty,
-    );
-    for (final key in runtimeAssets) {
-      expect(await rootBundle.load(key), isNotNull);
-    }
-  });
+  test(
+    'runtime ships only the explicit playback and fallback voice assets',
+    () async {
+      const nameIndex = 'assets/catalog_voice_names/manifest.json';
+      final names =
+          jsonDecode(File(nameIndex).readAsStringSync())['clips'] as Map;
+      final expected = {
+        ..._commonAssets,
+        'assets/countdown/en.wav',
+        'assets/countdown/zh.wav',
+        nameIndex,
+        for (final lang in ['en', 'zh'])
+          for (final key in (names[lang] as Map).keys)
+            'assets/catalog_voice_names/$lang/$key.m4a',
+      };
+      final actual = Directory('assets')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .map((file) => file.path.replaceAll(r'\', '/'))
+          .toSet();
+      expect(actual, expected);
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      // Flutter treats a package under test as the root application. Its own
+      // assets therefore have root keys; dependency-host keys are covered by the
+      // legacy compatibility suite and the standalone runtime host build gate.
+      final runtimeAssets = manifest
+          .listAssets()
+          .where((asset) => asset.startsWith('assets/'))
+          .toSet();
+      expect(runtimeAssets, expected);
+      expect(
+        manifest.listAssets().where(
+          (asset) => asset.startsWith('packages/ugk_trainer/assets/pose_hub/'),
+        ),
+        isEmpty,
+      );
+      for (final key in runtimeAssets) {
+        expect(await rootBundle.load(key), isNotNull);
+      }
+    },
+  );
 
   test('only runtime registers the native plugins and Android service', () {
     final runtimePubspec = File('pubspec.yaml').readAsStringSync();

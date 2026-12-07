@@ -32,7 +32,7 @@ flutter:
   assets:
     - assets/silence.m4a
     - assets/media_player/
-    - assets/pose_hub/app-pack-r2-v40/catalog.json
-    - assets/pose_hub/app-pack-r2-v40/catalog/catalog.json
-    - assets/pose_hub/app-pack-r2-v40/standing/
+    - assets/pose_hub/app-pack-r2-v44/catalog.json
+    - assets/pose_hub/app-pack-r2-v44/catalog/catalog.json
+    - assets/pose_hub/app-pack-r2-v44/standing/
     - assets/pose_hub_player/

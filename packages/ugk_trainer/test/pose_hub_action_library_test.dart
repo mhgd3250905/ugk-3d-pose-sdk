@@ -96,9 +96,7 @@ void main() {
   test(
     'bundled audit digest records this release without gating future data',
     () async {
-      final source = await File(
-        '${_bundledRoot}catalog.json',
-      ).readAsBytes();
+      final source = await File('${_bundledRoot}catalog.json').readAsBytes();
       expect(
         sha256.convert(source).toString(),
         PoseHubActionLibrary.catalogSha256,
@@ -106,13 +104,13 @@ void main() {
     },
   );
 
-  test('bundled r2-v40 catalogue has 300 entries and 299 training actions', () {
-    expect(catalog.raw['pack'], 'r2-v40');
-    expect(catalog.allActions, hasLength(300));
-    expect(catalog.semanticCompleteActions, hasLength(299));
+  test('bundled r2-v44 catalogue has 340 entries and 339 training actions', () {
+    expect(catalog.raw['pack'], 'r2-v44');
+    expect(catalog.allActions, hasLength(340));
+    expect(catalog.semanticCompleteActions, hasLength(339));
     expect(
       catalog.allActions.where((a) => a.availableForTraining),
-      hasLength(299),
+      hasLength(339),
     );
     expect(catalog.pendingActions.map((a) => a.id), ['breaking-airflare']);
     expect(
@@ -133,6 +131,35 @@ void main() {
     expect(ai.drills, hasLength(catalog.semanticCompleteActions.length));
     expect(ai['breaking-airflare'], isNull);
   });
+
+  test(
+    'bundled name recordings match 243 trainable actions in both languages',
+    () async {
+      const root =
+          '${TrainerRuntimeAssets.runtimePrefix}assets/catalog_voice_names';
+      const manifestAsset = '$root/manifest.json';
+      final manifest =
+          jsonDecode(await rootBundle.loadString(manifestAsset))
+              as Map<String, Object?>;
+      expect(manifest['catalogSha256'], PoseHubActionLibrary.catalogSha256);
+      final voices = engine.CatalogVoiceIndex.fromCatalogJson(catalog.raw);
+      final names = engine.ManifestVoiceSource.fromJson(manifest, root: root);
+      bool hasName(String id, String lang) {
+        final clip = voices.clip(id, 'name', lang);
+        return clip != null && names.has('name.${clip.sha256}', lang: lang);
+      }
+
+      expect(
+        catalog.allActions.where(
+          (action) =>
+              action.availableForTraining &&
+              hasName(action.id, 'zh') &&
+              hasName(action.id, 'en'),
+        ),
+        hasLength(243),
+      );
+    },
+  );
 
   test('AI catalog delivers every trainable execution rhythm', () {
     final ai = catalog.toAiCatalog();
@@ -161,11 +188,7 @@ void main() {
 
   test('media rhythm is not delivered as a pace', () {
     final source =
-        jsonDecode(
-              File(
-                '${_bundledRoot}catalog.json',
-              ).readAsStringSync(),
-            )
+        jsonDecode(File('${_bundledRoot}catalog.json').readAsStringSync())
             as Map<String, Object?>;
     final first = (source['actions']! as List).first as Map<String, Object?>;
     final rhythm = Map<String, Object?>.from(first['rhythm']! as Map)

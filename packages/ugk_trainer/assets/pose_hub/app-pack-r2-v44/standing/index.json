@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "pack": "r2-v40",
+  "pack": "r2-v44",
   "frame": 0,
   "width": 640,
   "height": 640,
@@ -167,6 +167,12 @@
       "imageSha256": "0b2033c5596e881c6c5c8796da87769ba73b8581cc8c518303824d857eb43c38",
       "imageBytes": 18968
     },
+    "h-anchored-nordic-eccentric-pause": {
+      "videoPath": "media/h-anchored-nordic-eccentric-pause/r2-v41/h-anchored-nordic-eccentric-pause.rgb-alpha.mp4",
+      "videoSha256": "b80cb8d68dc72ec4a032daca7090ccdd93ebdcf6b65806a61da152bc22222d48",
+      "imageSha256": "1931effb47fbc03de70728b346772d4027f316312025530e4e8d53ccbc6fed21",
+      "imageBytes": 21808
+    },
     "h-banana": {
       "videoPath": "media/h-banana/r2-v18/h-banana.rgb-alpha.mp4",
       "videoSha256": "ceabaebc9a8354ea9a4141babc69462b8bf347e73109fa554012bbb00a0284a8",
@@ -293,6 +299,12 @@
       "imageSha256": "71bdb80f9a265b196489be403ff7a1c49c1b38ca2acea9f23acfbd8520655977",
       "imageBytes": 17178
     },
+    "h-breaking-six-step-slow": {
+      "videoPath": "media/h-breaking-six-step-slow/r2-v41/h-breaking-six-step-slow.rgb-alpha.mp4",
+      "videoSha256": "f225f9cb3da3205eb74fc146a6e400175301cb65971b52762ac29081f62dcca7",
+      "imageSha256": "be8430c56d6b30d4b383e6d668f769041b4d3915caff95d00796df354238f3fe",
+      "imageBytes": 11348
+    },
     "h-bridge-march": {
       "videoPath": "media/h-bridge-march/r2-v18/h-bridge-march.rgb-alpha.mp4",
       "videoSha256": "5526b09105ca5397eb27a1079395b075f01322b99ee0c33fe30529b8d2bf93ec",
@@ -400,6 +412,12 @@
       "videoSha256": "df215b69b6dda99dda651f01622720c09ecd4634bf300e259a6a4b3a6869724a",
       "imageSha256": "70ed5ba995a20eee6e4bed443316b96c1b3a203a5ca1d37fedf7e75365fd9634",
       "imageBytes": 27962
+    },
+    "h-countertop-wrist-weight-shift": {
+      "videoPath": "media/h-countertop-wrist-weight-shift/r2-v41/h-countertop-wrist-weight-shift.rgb-alpha.mp4",
+      "videoSha256": "e0229181d28c5defc2bd70f44d5fb3055be743be68f02b2cb7ee0986218eeb97",
+      "imageSha256": "c65effa9100c409205dfb97a517d318e0a19274d59dd725386597679aa322f59",
+      "imageBytes": 30488
     },
     "h-crossbody": {
       "videoPath": "media/h-crossbody/r2-v18/h-crossbody.rgb-alpha.mp4",
@@ -539,11 +557,41 @@
       "imageSha256": "dce18090bf90ef8690dd39d8bd0dbf85ad3bf1bd24b46ee45a24931ded7f81b3",
       "imageBytes": 18630
     },
+    "h-doorframe-assisted-pistol-squat": {
+      "videoPath": "media/h-doorframe-assisted-pistol-squat/r2-v41/h-doorframe-assisted-pistol-squat.rgb-alpha.mp4",
+      "videoSha256": "88cc1a86cd42062871436839a2ec87249002b3ef8aeac65d3c06d34833ed7376",
+      "imageSha256": "2208a0dd6c98c7b7c3248200021d1dd06f1c48a7e4c819175dd3c1562392faa4",
+      "imageBytes": 21920
+    },
     "h-doorframe-forearms-pec-native-r3": {
       "videoPath": "media/h-doorframe-forearms-pec-native-r3/r2-v18/h-doorframe-forearms-pec-native-r3.rgb-alpha.mp4",
       "videoSha256": "98e3077e20414789eff247ceaef29242227e9d4e04aec76dbdf39400399dadfa",
       "imageSha256": "5bc05e10365aa1ddfd15cb50ae076d75eda95b313e1b681182322a3c8e105baf",
       "imageBytes": 25126
+    },
+    "h-doorway-bar-foot-assisted-full-pull-up": {
+      "videoPath": "media/h-doorway-bar-foot-assisted-full-pull-up/r2-v43/h-doorway-bar-foot-assisted-full-pull-up.rgb-alpha.mp4",
+      "videoSha256": "2095dcf967470a6c75f97460b7c8eba1f714a5a3f5b8a7e660989ee251106256",
+      "imageSha256": "76b41844bbada6bd569235e055b0841e5068fb50f40347beacce5ce0b37f349e",
+      "imageBytes": 23274
+    },
+    "h-doorway-bar-full-chin-up": {
+      "videoPath": "media/h-doorway-bar-full-chin-up/r2-v43/h-doorway-bar-full-chin-up.rgb-alpha.mp4",
+      "videoSha256": "e8e400e669bdaf11619fd47be629fcc6743568cdc51e1cbcd2d3645236f885d2",
+      "imageSha256": "ddd2b222733eb56dd53c6c3fbc3dfd6283f753e86e1261e6901d76ae69f4b599",
+      "imageBytes": 21498
+    },
+    "h-doorway-bar-negative-pull-up": {
+      "videoPath": "media/h-doorway-bar-negative-pull-up/r2-v41/h-doorway-bar-negative-pull-up.rgb-alpha.mp4",
+      "videoSha256": "316da3651bed1477073a313cce56fa45a6d4bd2b12e9f9a8bb992c5e640e9115",
+      "imageSha256": "8b9913439f9128982957c1d361c5d4631e8f8feb8df29068a6e2ba4b0c569eca",
+      "imageBytes": 29146
+    },
+    "h-feet-elevated-pike-pushup": {
+      "videoPath": "media/h-feet-elevated-pike-pushup/r2-v41/h-feet-elevated-pike-pushup.rgb-alpha.mp4",
+      "videoSha256": "2206050e1bd2ac93ee191f186d20e7fa58d5cb7c09520ac08b4af3321ae3abc3",
+      "imageSha256": "2ad867f445a49642e2c2105f741b58d358bed8fb5dec4e6e1bf2a224869777c4",
+      "imageBytes": 27616
     },
     "h-fixed-bar-vertical-pull": {
       "videoPath": "media/h-fixed-bar-vertical-pull/r2-v24/h-fixed-bar-vertical-pull.rgb-alpha.mp4",
@@ -569,6 +617,12 @@
       "imageSha256": "f920047fdf415240f84b4c2992d20fc3e095a695e1b712d13e213b5b87486291",
       "imageBytes": 17374
     },
+    "h-full-bridge-controlled-hold": {
+      "videoPath": "media/h-full-bridge-controlled-hold/r2-v41/h-full-bridge-controlled-hold.rgb-alpha.mp4",
+      "videoSha256": "31dd0f79b6235b164c19fb97367dce59182405dd01869286c588601489117b8a",
+      "imageSha256": "8de5febf8ed24894998d0107fe9f54bfe951f4a402a90adceb82b36b29a0f0eb",
+      "imageBytes": 14464
+    },
     "h-goblet-squat": {
       "videoPath": "media/h-goblet-squat/r2-v24/h-goblet-squat.rgb-alpha.mp4",
       "videoSha256": "def75e9a1b8c06c74e1676fbdba29168ae71505b0f409cb0b897fef37946ef22",
@@ -586,6 +640,18 @@
       "videoSha256": "25890d482a0b93e8cb3c481a40b1a4d54c98ab31bfc5c4d4f8b1d748e5719510",
       "imageSha256": "80b458b124d63f4fd913613c14b5dc9af99f137f20f2087e5b3a6cd4a35d094d",
       "imageBytes": 25392
+    },
+    "h-half-kneeling-single-arm-band-pulldown": {
+      "videoPath": "media/h-half-kneeling-single-arm-band-pulldown/r2-v41/h-half-kneeling-single-arm-band-pulldown.rgb-alpha.mp4",
+      "videoSha256": "4a97e44c079e3ac8407f0216f1062ab811cf054afe0113565808a0d96d255411",
+      "imageSha256": "eb010701dc5026e3b05b044df6f5b0565b7e37f987b3856c81b5d1364a586ab0",
+      "imageBytes": 27252
+    },
+    "h-hands-free-active-9090-transfer": {
+      "videoPath": "media/h-hands-free-active-9090-transfer/r2-v41/h-hands-free-active-9090-transfer.rgb-alpha.mp4",
+      "videoSha256": "92951cd115d3d37b008d9eccf356d55d02400254ee547b6bc4aac2b3977b2d30",
+      "imageSha256": "66d420037fd4a2d4b3228a1a90dc9ed1d0126cb90db954a761a4c7627d27772a",
+      "imageBytes": 15980
     },
     "h-hip-gate": {
       "videoPath": "media/h-hip-gate/r2-v24/h-hip-gate.rgb-alpha.mp4",
@@ -623,6 +689,12 @@
       "imageSha256": "ce7b5003c5dea8ed2f98dd241acd6da58fe54585ea0e1de5b937f914a65eacc7",
       "imageBytes": 18514
     },
+    "h-kneeling-ab-wheel-rollout": {
+      "videoPath": "media/h-kneeling-ab-wheel-rollout/r2-v41/h-kneeling-ab-wheel-rollout.rgb-alpha.mp4",
+      "videoSha256": "19d747c0a926ca6fe7b5e5fe4f20c2234f7f9a9d3950dac700ab40deb032bc8a",
+      "imageSha256": "a1380f8e550c95f744b3b104a4277f574c0aaa7344c3cace0aaf589bdc2a9fb4",
+      "imageBytes": 15720
+    },
     "h-kneeling-instep-stretch": {
       "videoPath": "media/h-kneeling-instep-stretch/r2-v25/h-kneeling-instep-stretch.rgb-alpha.mp4",
       "videoSha256": "349f900cdbb18b800897c1f727cc55e1c3e005e2ea8c56409282365b9f0dd690",
@@ -646,6 +718,18 @@
       "videoSha256": "f24cf1d75f312cb7bad93e6bc8aba323c772c1d45329557ac43a9ab4393ebe71",
       "imageSha256": "a3d383bae74fdfcf5663852288cd34dcb301f09f54cd4dc24a043d1f6138a365",
       "imageBytes": 23224
+    },
+    "h-long-lever-copenhagen-hold": {
+      "videoPath": "media/h-long-lever-copenhagen-hold/r2-v41/h-long-lever-copenhagen-hold.rgb-alpha.mp4",
+      "videoSha256": "ca5b014ea01277bc9d4debc84e2345c8263fd9e4fe6d8eefc36aec5230582a77",
+      "imageSha256": "3fca02660383952cd2e21c87649958383c863079533be7278186a53d940e0678",
+      "imageBytes": 25036
+    },
+    "h-low-foot-assisted-elbow-support-shift": {
+      "videoPath": "media/h-low-foot-assisted-elbow-support-shift/r2-v41/h-low-foot-assisted-elbow-support-shift.rgb-alpha.mp4",
+      "videoSha256": "bfde8b7f18153321594f74285ca0caba8d30593b0a19e95116e8d2d4947280b6",
+      "imageSha256": "4414086c1f090220131770df1e8c24e2dba0a02c4c25b72bc85962d6a8d17168",
+      "imageBytes": 18548
     },
     "h-mountain-climber": {
       "videoPath": "media/h-mountain-climber/r2-v23/h-mountain-climber.rgb-alpha.mp4",
@@ -683,6 +767,24 @@
       "imageSha256": "6a985f22f33883e4c45c2a160008f1cd753f3efd943aab951770e4b1f39c6326",
       "imageBytes": 16300
     },
+    "h-prone-hand-behind-back-lift-off": {
+      "videoPath": "media/h-prone-hand-behind-back-lift-off/r2-v43/h-prone-hand-behind-back-lift-off.rgb-alpha.mp4",
+      "videoSha256": "2af4f537090493ec6bde4967b5e3175c9f6c4f7ea9d2f53c9da4f31b5f300f6e",
+      "imageSha256": "daa820bee1ca4b9c976d2274fcc107296fbbd95a0f97f8f28f855ed4ab74ff70",
+      "imageBytes": 12884
+    },
+    "h-prone-lat-pulldown": {
+      "videoPath": "media/h-prone-lat-pulldown/r2-v41/h-prone-lat-pulldown.rgb-alpha.mp4",
+      "videoSha256": "ffd4846720f2eaf9bea1979a91aa0deba53ae1f01711f346e140ea8c19b81f10",
+      "imageSha256": "834b70a84004166063431cfcdc286c1ca2c66ed3fcd8f872ae67e5d8cd7e9abd",
+      "imageBytes": 17816
+    },
+    "h-prone-y-back-extension-hold": {
+      "videoPath": "media/h-prone-y-back-extension-hold/r2-v41/h-prone-y-back-extension-hold.rgb-alpha.mp4",
+      "videoSha256": "c22273d1a08e543c8970acf622fd919b39730508aa24a993d2119c8981759afc",
+      "imageSha256": "43b67ee2c9b808ffba47f2ef229cf6b31031e0efeaf31bbc307337f97f1680ea",
+      "imageBytes": 14314
+    },
     "h-quad-cars": {
       "videoPath": "media/h-quad-cars/r2-v23/h-quad-cars.rgb-alpha.mp4",
       "videoSha256": "cd2fac9563dd5cd9ec00a6ef590629cb0f9e4428c05c911b29ca9584cb1e588d",
@@ -694,6 +796,12 @@
       "videoSha256": "c3efb8a8bd77c0a8c6b7c7cb8e89a4281ce4ef4b55950af21aff7cfcc1c02187",
       "imageSha256": "fd056f47a8d52931c96aea7d7a82db3fe559f5193a2796bab1ee41593ef498d1",
       "imageBytes": 19720
+    },
+    "h-quadruped-palm-lift": {
+      "videoPath": "media/h-quadruped-palm-lift/r2-v43/h-quadruped-palm-lift.rgb-alpha.mp4",
+      "videoSha256": "c67d50a6d73b734d250eca1037823ed6e4905b2a868507d7a94779bfa1a54bc8",
+      "imageSha256": "afb232e33e02f72e3e897c7ba53fdde22d1f3ed681e27aa0d63964c516401f5e",
+      "imageBytes": 21518
     },
     "h-quadruped-rockback": {
       "videoPath": "media/h-quadruped-rockback/r2-v24/h-quadruped-rockback.rgb-alpha.mp4",
@@ -725,6 +833,18 @@
       "imageSha256": "b711af739522f785a4cbc8d96e5e9544132e1112492054639d08f0f3c3da014c",
       "imageBytes": 21830
     },
+    "h-seated-band-ankle-eversion": {
+      "videoPath": "media/h-seated-band-ankle-eversion/r2-v43/h-seated-band-ankle-eversion.rgb-alpha.mp4",
+      "videoSha256": "3410a5fd8bc35427f617742b3eed979a2f88f42c7f9997c62283083241087df6",
+      "imageSha256": "4ef116830bd6f019739208cb51022e5f758663b7e314338725652419bc7609a9",
+      "imageBytes": 25258
+    },
+    "h-seated-band-hip-external-rotation": {
+      "videoPath": "media/h-seated-band-hip-external-rotation/r2-v43/h-seated-band-hip-external-rotation.rgb-alpha.mp4",
+      "videoSha256": "aceb4dee31a5c402a55c5ca31d6ed396768774791a34dc1fd000a3e00a1f4d15",
+      "imageSha256": "028bfce83885458e1663347592742f122f365e966e4ff0fab30ff7441d45862e",
+      "imageBytes": 26642
+    },
     "h-seated-reachback": {
       "videoPath": "media/h-seated-reachback/r2-v23/h-seated-reachback.rgb-alpha.mp4",
       "videoSha256": "06c2948618267448d0c5376171ad2ded00cdb871e105161fe9231d2747ccf7fd",
@@ -736,6 +856,12 @@
       "videoSha256": "c54eab266411ed168bde14840c689b483e1b9e404e8c293148aff33be52af6b7",
       "imageSha256": "7cdf1688eb8e6b5a109e5a7e768b00d9f7285a3009663c53aa177e8966a83d7a",
       "imageBytes": 15736
+    },
+    "h-shoulder-height-band-external-rotation": {
+      "videoPath": "media/h-shoulder-height-band-external-rotation/r2-v41/h-shoulder-height-band-external-rotation.rgb-alpha.mp4",
+      "videoSha256": "daee140a69901e85d3b4490f5fbd2cb1901aac7375869d683cb4ac2eaa59e639",
+      "imageSha256": "747b406bb0612bcedfb742eb33bc2f189750211704ef2fad333409b8ec89c102",
+      "imageBytes": 21914
     },
     "h-side-er": {
       "videoPath": "media/h-side-er/r2-v18/h-side-er.rgb-alpha.mp4",
@@ -749,11 +875,23 @@
       "imageSha256": "377dbbbcc0d3d6f11e15dd0f790e1ab88baddd50ec12f608299ff3207dc8cc74",
       "imageBytes": 20524
     },
+    "h-single-leg-towel-slider-curl": {
+      "videoPath": "media/h-single-leg-towel-slider-curl/r2-v41/h-single-leg-towel-slider-curl.rgb-alpha.mp4",
+      "videoSha256": "22e7b7ff45daf47eeee9505eddc861ef55ca3077f6e8240da456648b6446738f",
+      "imageSha256": "df0398f0e875fbbf69a6e32c4588017d16473dff358386daeda80c3d9d2af4e5",
+      "imageBytes": 18190
+    },
     "h-slider-body-saw": {
       "videoPath": "media/h-slider-body-saw/r2-v18/h-slider-body-saw.rgb-alpha.mp4",
       "videoSha256": "5072fd3a7c33cad756865a8f78568158e708c4f7522c46c2f056f2d5248f071a",
       "imageSha256": "e882abc7d11e14a6bd0982dc05ae14dd7fec5714b91d9b8ad8ff74f74ee68ebc",
       "imageBytes": 14716
+    },
+    "h-split-stance-single-arm-band-row": {
+      "videoPath": "media/h-split-stance-single-arm-band-row/r2-v41/h-split-stance-single-arm-band-row.rgb-alpha.mp4",
+      "videoSha256": "2a573fa5c60c6ff8fbac15e2db206ef4b7e30dea054f9f805e44d7cef9dd02fb",
+      "imageSha256": "f29847b61fd985c88a0a3735e2c0ed97fe34e989968e805d547160f01e37e82e",
+      "imageBytes": 24110
     },
     "h-squat": {
       "videoPath": "media/h-squat/r2-v23/h-squat.rgb-alpha.mp4",
@@ -761,17 +899,35 @@
       "imageSha256": "0fe94482131a44cca3ada21d047975514086049f92b286376ef79cf0cecb7ef4",
       "imageBytes": 18102
     },
+    "h-stair-single-leg-full-range-calf-raise": {
+      "videoPath": "media/h-stair-single-leg-full-range-calf-raise/r2-v43/h-stair-single-leg-full-range-calf-raise.rgb-alpha.mp4",
+      "videoSha256": "db534ff530e8b9e507ad85485e4e6a5e0ac0c70aaa42b104004437a67f6cec4f",
+      "imageSha256": "028caca91281ca5afad49a71ea84d6aec8e50f05404e077023bbf3ba78cc5bc6",
+      "imageBytes": 21106
+    },
     "h-standing-arm-extension-stretch": {
       "videoPath": "media/h-standing-arm-extension-stretch/r2-v18/h-standing-arm-extension-stretch.rgb-alpha.mp4",
       "videoSha256": "9312547d8cc14462ae775278783e996c339f6298774c9c90db5f326597eb0c99",
       "imageSha256": "4332e7a8a71ae10c0f5e4c04771d7fb974b20c5bea93be6074761981d2adb869",
       "imageBytes": 15716
     },
+    "h-standing-band-hip-adduction": {
+      "videoPath": "media/h-standing-band-hip-adduction/r2-v41/h-standing-band-hip-adduction.rgb-alpha.mp4",
+      "videoSha256": "50098938e106ae5468d3ea792489e17397367d962816235ed74cd162dc2ccc1a",
+      "imageSha256": "11813bdae98e9915a2e03b54ad8e754252845d27b5dfb7eef37d0506c11ba18e",
+      "imageBytes": 29354
+    },
     "h-standing-forearm-rotation": {
       "videoPath": "media/h-standing-forearm-rotation/r2-v18/h-standing-forearm-rotation.rgb-alpha.mp4",
       "videoSha256": "c1085a60e38590cf904cbfb97c3bea1654950814746f92504fa9f1d7ea3b913b",
       "imageSha256": "6563990fd84cfcc7e587873d91bf07cd4370263306fefeb81661cf2c678ad292",
       "imageBytes": 19414
+    },
+    "h-standing-single-arm-band-curl": {
+      "videoPath": "media/h-standing-single-arm-band-curl/r2-v41/h-standing-single-arm-band-curl.rgb-alpha.mp4",
+      "videoSha256": "03ebeec164fe077f42d9a217d6930ae5fb5e1e791e5e2d3a2a3842da2c7ba904",
+      "imageSha256": "2ce0913118a902f0a99a46c4d2e3a481f393283ec7e18da5bafa59b8c05739d3",
+      "imageBytes": 20354
     },
     "h-standing-wrist-deviation": {
       "videoPath": "media/h-standing-wrist-deviation/r2-v18/h-standing-wrist-deviation.rgb-alpha.mp4",
@@ -797,6 +953,12 @@
       "imageSha256": "3871dea486f02fa9dc48666ad99ba57dc1e4859857f76e75be1a4c48fbd6f5ce",
       "imageBytes": 23592
     },
+    "h-straight-leg-table-inverted-row": {
+      "videoPath": "media/h-straight-leg-table-inverted-row/r2-v41/h-straight-leg-table-inverted-row.rgb-alpha.mp4",
+      "videoSha256": "921d52fc8c7976d393691d523a085aea7c6bb78abbdc5a4e7ea59fb00e9398e5",
+      "imageSha256": "731bd20f7b72df2b1067ea0704001d647a566de4ed5f72ca4f6f7f3bd3f6c516",
+      "imageBytes": 20756
+    },
     "h-suitcase-hold": {
       "videoPath": "media/h-suitcase-hold/r2-v24/h-suitcase-hold.rgb-alpha.mp4",
       "videoSha256": "a38ebb42df5a10214f2ec0e391d967959f3db09c0b391c8162f0fe57a112bdb2",
@@ -821,6 +983,12 @@
       "imageSha256": "4285a815c36779f739a95dadc4565e4953dd1ff165b5afdf2e256eef4651f834",
       "imageBytes": 14306
     },
+    "h-supine-active-straight-leg-raise": {
+      "videoPath": "media/h-supine-active-straight-leg-raise/r2-v41/h-supine-active-straight-leg-raise.rgb-alpha.mp4",
+      "videoSha256": "22c38bc5e08f158883e817654b824479dbcda4fa717a3763570a2dc087be9b91",
+      "imageSha256": "311cec17c068b5cc3c1f9ae3a8fc5355dbddf4625306a3b763be098c060288c8",
+      "imageBytes": 12812
+    },
     "h-supine-bilateral-leg-raise": {
       "videoPath": "media/h-supine-bilateral-leg-raise/r2-v25/h-supine-bilateral-leg-raise.rgb-alpha.mp4",
       "videoSha256": "7ccefdc3f88e8d1a8505a3bab2a393fa2bbcaa06e52a691f5b264c5e45776f2c",
@@ -839,11 +1007,23 @@
       "imageSha256": "7cf10d5252a36c070a0fdeb0e88621269188eafc40ec32171f1ed39556ff281c",
       "imageBytes": 12274
     },
+    "h-supine-straddle-upper-back-shift": {
+      "videoPath": "media/h-supine-straddle-upper-back-shift/r2-v41/h-supine-straddle-upper-back-shift.rgb-alpha.mp4",
+      "videoSha256": "65675243309cb9e359d972f109a09cf67c7f04822363a4217c75d6da2068ed56",
+      "imageSha256": "618983f0b844028d22511e31ba050536853b16d3b57d4ecbb7214a38c17fe328",
+      "imageBytes": 13674
+    },
     "h-supine-twist": {
       "videoPath": "media/h-supine-twist/r2-v24/h-supine-twist.rgb-alpha.mp4",
       "videoSha256": "a109a5178d4a3b34ea5023b34605c8af5d2c1892e9eef67d5963954007805a40",
       "imageSha256": "6969c7e48c81bac42183114c1eafa5872d04d030810ce0812e9819fec6290ec1",
       "imageBytes": 16816
+    },
+    "h-supported-dumbbell-wrist-ulnar-deviation": {
+      "videoPath": "media/h-supported-dumbbell-wrist-ulnar-deviation/r2-v43/h-supported-dumbbell-wrist-ulnar-deviation.rgb-alpha.mp4",
+      "videoSha256": "3a4d90ddc87570be8189d5093f253e3eb02e64bdfe326cae5f70e18e75523e30",
+      "imageSha256": "8a09fb2f910d0595a67f5270ec71b1668d9fe0ce989b72f86d83392a1735d001",
+      "imageBytes": 29822
     },
     "h-supported-single-leg-calf": {
       "videoPath": "media/h-supported-single-leg-calf/r2-v18/h-supported-single-leg-calf.rgb-alpha.mp4",
@@ -917,6 +1097,18 @@
       "imageSha256": "e0a8616a2edce0e8720ca8e7df9d7bdc508605320856fdbf538c4e6f833506df",
       "imageBytes": 20112
     },
+    "h-wall-forearm-slide-lift-off": {
+      "videoPath": "media/h-wall-forearm-slide-lift-off/r2-v43/h-wall-forearm-slide-lift-off.rgb-alpha.mp4",
+      "videoSha256": "223364f8a50775cebaf377b8c44467af9ae92487494314e6a9587200bea3caf0",
+      "imageSha256": "0b31bf666b9c185d6b54360859b4b8d0e5241f77bbc0039ecd702b25484fabb1",
+      "imageBytes": 18198
+    },
+    "h-wall-half-kneeling-thoracic-sweep": {
+      "videoPath": "media/h-wall-half-kneeling-thoracic-sweep/r2-v43/h-wall-half-kneeling-thoracic-sweep.rgb-alpha.mp4",
+      "videoSha256": "55509554bfbbb97095b63228caebc382ee2161be8c1119220ce238c60e673820",
+      "imageSha256": "d011f83b0eedd7c145270c00fdd4651165e1475b7e5a385e40ac10822f4147e7",
+      "imageBytes": 15068
+    },
     "h-wall-palm-lift": {
       "videoPath": "media/h-wall-palm-lift/r2-v18/h-wall-palm-lift.rgb-alpha.mp4",
       "videoSha256": "832362c310c31311dacbf6dc187c7f00389f2bbb8c0c682570508a47be166687",
@@ -929,11 +1121,23 @@
       "imageSha256": "bdd70f154626fcc1029965a4caaaeed6745e1ed5ef87866c5b053b3f17e7f96a",
       "imageBytes": 23444
     },
+    "h-wall-single-leg-tibialis-long-hold": {
+      "videoPath": "media/h-wall-single-leg-tibialis-long-hold/r2-v41/h-wall-single-leg-tibialis-long-hold.rgb-alpha.mp4",
+      "videoSha256": "43dfbd833a6f158b696a6c0f70a218b36cf62f664324bf7c233daadea68cf4c5",
+      "imageSha256": "3b0f2584b1e75ce4ae460fd675e6de4576cf6782d73782d1011bbffe6e780202",
+      "imageBytes": 17974
+    },
     "h-wall-straddle": {
       "videoPath": "media/h-wall-straddle/r2-v40/h-wall-straddle.rgb-alpha.mp4",
       "videoSha256": "c089002cd13eeb53b9d8d48b690a7be9450352a48f56e8e1d33e4f62df48bdf9",
       "imageSha256": "2ace595e9809149dcde86a4108d61c5cf4de8f9b11e16cbf0e7eeda8a2143594",
       "imageBytes": 21652
+    },
+    "h-wall-supported-bent-knee-single-leg-calf-raise": {
+      "videoPath": "media/h-wall-supported-bent-knee-single-leg-calf-raise/r2-v41/h-wall-supported-bent-knee-single-leg-calf-raise.rgb-alpha.mp4",
+      "videoSha256": "5887f5d1834edebb530d84540792a52e79e37941f322cf0fe22b5f869d4635e2",
+      "imageSha256": "8f960243c727dd33b4a3e4d3d18cc28f8bc0d1f210d58914b94c65c7762f369c",
+      "imageBytes": 17516
     },
     "h-wall-wrist-flexor-stretch": {
       "videoPath": "media/h-wall-wrist-flexor-stretch/r2-v18/h-wall-wrist-flexor-stretch.rgb-alpha.mp4",
@@ -1066,6 +1270,12 @@
       "videoSha256": "21b58a58cb5ca278c74baf1d4560156e52ba189d3b00281f0991e40d6820792b",
       "imageSha256": "36c9cc86c31151d8d6798406edb1c14d34fc57a193c19da4ffbb9ef07c0eacc8",
       "imageBytes": 26430
+    },
+    "n-seated-straddle-active-fold": {
+      "videoPath": "media/n-seated-straddle-active-fold/r2-v43/n-seated-straddle-active-fold.rgb-alpha.mp4",
+      "videoSha256": "c1823f8134917f483342aa048fc007ab6405717487ae0e3c3fad6581422cc8a7",
+      "imageSha256": "f8deea56a32ce51cc7a596a27cd2d04594c1ad1b609318c6b91a1162b0fdfe50",
+      "imageBytes": 19280
     },
     "n-slider-lateral": {
       "videoPath": "media/n-slider-lateral/r2-v24/n-slider-lateral.rgb-alpha.mp4",
@@ -1445,6 +1655,18 @@
       "imageSha256": "9c71f7d97713fa80e2696a02a0dd7702f97df2b904387e596759945d99161bfa",
       "imageBytes": 16856
     },
+    "t-hollow-flutter-kick": {
+      "videoPath": "media/t-hollow-flutter-kick/r2-v41/t-hollow-flutter-kick.rgb-alpha.mp4",
+      "videoSha256": "a5b4dd8adcc20dbfcd268657600bce09222f91025c38f38fcf0f3951c53eb1d7",
+      "imageSha256": "c1266e28b4a6869141d9437626d2a59e829602701707f6e0d1999dda95d68e5e",
+      "imageBytes": 21060
+    },
+    "t-hollow-rock": {
+      "videoPath": "media/t-hollow-rock/r2-v41/t-hollow-rock.rgb-alpha.mp4",
+      "videoSha256": "3860fb75d1bcfdb3c75a9df1cf6a12a4fca9f150c162296de528b8b19e00d815",
+      "imageSha256": "8cb49da09dbdda53dd82d94ae63aa497d84b4673f202cc8ab6a40a3e9ffdedf1",
+      "imageBytes": 20238
+    },
     "t-kneeling-fist-plank": {
       "videoPath": "media/t-kneeling-fist-plank/r2-v22/t-kneeling-fist-plank.rgb-alpha.mp4",
       "videoSha256": "feddca23e9f5dc2003f39c4890a3f95366410f7ccbc0a4de3b72d211b24936f2",
@@ -1480,6 +1702,12 @@
       "videoSha256": "c38afab40a913871b7e46e82b9a6ef21a4f17d88eb87f95e8e4fb916eca4ad7a",
       "imageSha256": "1e4edc68237b5270a5500df08e7bdde313cbdb5f956c7d00221045798bf04d0f",
       "imageBytes": 23850
+    },
+    "t-lsit-tuck-planche-switch": {
+      "videoPath": "media/t-lsit-tuck-planche-switch/r2-v41/t-lsit-tuck-planche-switch.rgb-alpha.mp4",
+      "videoSha256": "7c1992cf94d9ad50c604628d43a440e05f7c258a41985d6170148ed083b7d1b1",
+      "imageSha256": "882ae857b13a510bf280a60c11e91bdba8243de269c0f9388f3d2c4966893c74",
+      "imageBytes": 15846
     },
     "t-lsit-vsit-circles": {
       "videoPath": "media/t-lsit-vsit-circles/r2-v25/t-lsit-vsit-circles.rgb-alpha.mp4",
@@ -1643,6 +1871,12 @@
       "imageSha256": "4f9865997a83db1f286eb708f5d50bbb0044e8d1aa8f80023d9d31a5c1bd4eeb",
       "imageBytes": 14980
     },
+    "t-standing-neck-isometric": {
+      "videoPath": "media/t-standing-neck-isometric/r2-v43/t-standing-neck-isometric.rgb-alpha.mp4",
+      "videoSha256": "f390c404329027d7070d519bec23188317c26015afe72163ce189a8eb47917ba",
+      "imageSha256": "00aa3fd2b2ea10fdbe8906f54c6a9a19f54dc8b0ee59d18061c407cb63391443",
+      "imageBytes": 16870
+    },
     "t-standing-neck-side-stretch": {
       "videoPath": "media/t-standing-neck-side-stretch/r2-v21/t-standing-neck-side-stretch.rgb-alpha.mp4",
       "videoSha256": "5aee07026197da45b7dfda6bb59152cd238cad21006c911951570723ce2e6d4a",
@@ -1726,6 +1960,12 @@
       "videoSha256": "d61a14c6d3805a770997c5c8f46d79d0f9b81fb2aee89217cdb1d0830f45f13f",
       "imageSha256": "0ad57705c9e665e324e266e99f441a93a8cde83a008150202592bba2b03acac8",
       "imageBytes": 12242
+    },
+    "t-wall-handstand-straddle-lower": {
+      "videoPath": "media/t-wall-handstand-straddle-lower/r2-v41/t-wall-handstand-straddle-lower.rgb-alpha.mp4",
+      "videoSha256": "10ec47704adadf6e5c7ff6cf8ad802c0ae41df56eeaf4bb3b1eccbacc4a18bf8",
+      "imageSha256": "27b6aa60329b06d1cc0c511062b3b5b806c3741f5e2f45e8ed3aa3c71362a30d",
+      "imageBytes": 15300
     },
     "t-wall-leg-arc-swing": {
       "videoPath": "media/t-wall-leg-arc-swing/r2-v40/t-wall-leg-arc-swing.rgb-alpha.mp4",

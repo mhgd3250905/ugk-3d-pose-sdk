@@ -2,13 +2,13 @@
  "format": "pose-hub-catalog",
  "formatVersion": 1,
  "version": "2.1.0",
- "generatedAt": "2026-11-29T03:50:22+08:00",
+ "generatedAt": "2026-12-03T18:45:43+08:00",
  "source": {
-  "pack": "r2-v32",
+  "pack": "r2-v44",
   "catalogSha256": "22b2a391e327bc9eee775988315cd96651e0f623c76dae10c00284686dfe804e",
   "text": "catalog/production/v3-text",
-  "commit": "c0234a50279ba6815e7342a9f808a47f66d722d2",
-  "previousPack": "r2-v31",
+  "commit": "059a9ec9e4069cc492cccbae346dd4d59ec1971b",
+  "previousPack": "r2-v43",
   "legacyFixText": "catalog/production/legacy-fix-r1/text"
  },
  "taxonomy": {
@@ -32,6 +32,10 @@
    "stretch": {
     "zh": "拉伸",
     "en": "Stretch"
+   },
+   "stability": {
+    "zh": "稳定性",
+    "en": "Stability"
    }
   },
   "muscleGroups": {
@@ -97,6 +101,15 @@
    },
    "neck": {
     "zh": "颈部"
+   },
+   "upper-back": {
+    "zh": "上背部"
+   },
+   "hip-rotators": {
+    "zh": "髋旋转肌群"
+   },
+   "peroneals": {
+    "zh": "腓骨长短肌"
    }
   },
   "equipment": {
@@ -258,6 +271,54 @@
     "zh": "杠铃",
     "scenes": [
      "gym"
+    ]
+   },
+   "door-anchor": {
+    "zh": "门锚",
+    "scenes": [
+     "home"
+    ]
+   },
+   "ankle-strap": {
+    "zh": "脚踝绑带",
+    "scenes": [
+     "home"
+    ]
+   },
+   "countertop": {
+    "zh": "稳固台面",
+    "scenes": [
+     "home"
+    ]
+   },
+   "ab-wheel": {
+    "zh": "健腹轮",
+    "scenes": [
+     "home"
+    ]
+   },
+   "stable-table": {
+    "zh": "稳固桌子",
+    "scenes": [
+     "home"
+    ]
+   },
+   "sofa-bed-anchor": {
+    "zh": "稳固沙发或床的固定点",
+    "scenes": [
+     "home"
+    ]
+   },
+   "stairs": {
+    "zh": "台阶",
+    "scenes": [
+     "home"
+    ]
+   },
+   "table": {
+    "zh": "桌子/台面",
+    "scenes": [
+     "home"
     ]
    }
   },
@@ -20878,6 +20939,2635 @@
    "review": {
     "status": "draft-ai-needs-user-review"
    }
+  },
+  {
+   "id": "h-anchored-nordic-eccentric-pause",
+   "name": {
+    "zh": "进阶北欧挺（低位停顿）",
+    "en": "Anchored Nordic Low Pause"
+   },
+   "purpose": "固定脚踝，练大腿后侧让身体从膝盖处缓缓前倾。",
+   "category": "strength",
+   "muscles": [
+    "腘绳肌"
+   ],
+   "muscleGroups": [
+    "hamstrings"
+   ],
+   "equipment": [
+    "mat",
+    "sofa-bed-anchor"
+   ],
+   "position": "kneeling",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 3,
+    "restSeconds": 90
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     3,
+     3
+    ],
+    "restSeconds": [
+     90,
+     90
+    ]
+   },
+   "cues": {
+    "zh": [
+     "慢慢前倒和低位停留时，从膝盖到头保持一条线。",
+     "低位短暂停留，双手接触缓冲垫，再用手协助恢复跪姿。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "固定脚踝支点，在胸口前方另放一块稳固防滑的缓冲垫来接双手。"
+   ],
+   "contraindications": [],
+   "alternative": "h-floor-nordic-hand-reset",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-breaking-six-step-slow",
+   "name": {
+    "zh": "Breaking 六步慢练",
+    "en": "Slow Breaking Six-Step"
+   },
+   "purpose": "熟悉 Breaking 六步的顺序，练习低位绕步时的手脚换重。",
+   "category": "stability",
+   "muscles": [
+    "三角肌",
+    "腹斜肌",
+    "股四头肌"
+   ],
+   "muscleGroups": [
+    "deltoids",
+    "obliques",
+    "quadriceps"
+   ],
+   "equipment": [],
+   "position": "prone",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 4,
+    "restSeconds": 30
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     4,
+     4
+    ],
+    "restSeconds": [
+     30,
+     30
+    ]
+   },
+   "cues": {
+    "zh": [
+     "从双掌前撑开始。数六拍，依次换右、左、右、左、右、左脚。",
+     "右脚先向对侧绕，左脚收进来，右脚再收回。双掌撑地，进入开膝低蹲。",
+     "右掌保持撑地。左手贴近地面绕过鞋尖再落掌，左脚穿向另一侧，随后依次撤右脚、左脚，回到前撑。",
+     "每次只换一只脚。踩稳再换重，熟悉路线后再加快。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "留出手脚能绕步的空间，在平整防滑的地面练。"
+   ],
+   "contraindications": [],
+   "alternative": null,
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-countertop-wrist-weight-shift",
+   "name": {
+    "zh": "扶稳台直臂左右移重",
+    "en": "Countertop Straight-Arm Weight Shift"
+   },
+   "purpose": "让手腕在轻度承重下适应左右换重。",
+   "category": "mobility",
+   "muscles": [
+    "前臂 · 腕屈伸肌"
+   ],
+   "muscleGroups": [
+    "forearms"
+   ],
+   "equipment": [
+    "countertop"
+   ],
+   "position": "standing",
+   "unilateral": false,
+   "level": 1,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 8,
+    "restSeconds": 20
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     8,
+     8
+    ],
+    "restSeconds": [
+     20,
+     20
+    ]
+   },
+   "cues": {
+    "zh": [
+     "双掌和双脚不动，胸口和髋一起向左、向右移。",
+     "双掌平贴髋高的稳固台面，手指朝前，两脚分开踩实。",
+     "双臂保持伸直，手肘微松。移向一侧后回到中间，再向另一侧移。",
+     "移向一侧再回到中间算一次，左右交替。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "用不会移动或倾倒的台面。手腕一有刺痛就停。"
+   ],
+   "contraindications": [],
+   "alternative": "t-quadruped-wrist-shift",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-doorframe-assisted-pistol-squat",
+   "name": {
+    "zh": "扶稳手枪蹲",
+    "en": "Assisted Pistol Squat"
+   },
+   "purpose": "练单腿蹲低和站起的力量，用门框帮助保持平衡。",
+   "category": "strength",
+   "muscles": [
+    "股四头肌",
+    "臀大肌"
+   ],
+   "muscleGroups": [
+    "quadriceps",
+    "glute-max"
+   ],
+   "equipment": [
+    "doorframe"
+   ],
+   "position": "standing",
+   "unilateral": true,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 5,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     5,
+     5
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "握住稳固门框，单脚踩实，另一条腿往前举。",
+     "扶框一侧的膝盖顺着脚尖，髋往后坐，空腿向前伸长，脚跟留在空中。",
+     "靠踩地腿站起来，再把空脚落地。左右分别做。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "选稳固的门框，蹲到还能站回来的深度。"
+   ],
+   "contraindications": [],
+   "alternative": "h-squat",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-doorway-bar-negative-pull-up",
+   "name": {
+    "zh": "门框单杠负向引体",
+    "en": "Doorway Bar Eccentric Pull-Up"
+   },
+   "purpose": "用椅子到达高位，练习把自己从杠上放低。",
+   "category": "strength",
+   "muscles": [
+    "背阔肌",
+    "肱二头肌"
+   ],
+   "muscleGroups": [
+    "lats",
+    "biceps"
+   ],
+   "equipment": [
+    "pullup-bar",
+    "chair"
+   ],
+   "position": "hanging",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 3,
+    "restSeconds": 90
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     3,
+     3
+    ],
+    "restSeconds": [
+     90,
+     90
+    ]
+   },
+   "cues": {
+    "zh": [
+     "下巴过杠后，身体不摆，双肘逐渐伸直。",
+     "踩稳椅子到高位，双脚离椅慢放。先用一脚踩回椅面，再依次落地，双脚站稳后松手。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "单杠须牢固安装，椅子应无轮且稳固。"
+   ],
+   "contraindications": [],
+   "alternative": "h-fixed-bar-vertical-pull",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-feet-elevated-pike-pushup",
+   "name": {
+    "zh": "脚垫高派克俯卧撑",
+    "en": "Feet-Elevated Pike Push-Up"
+   },
+   "purpose": "把脚垫高，练肩膀向上推的劲。",
+   "category": "strength",
+   "muscles": [
+    "三角肌",
+    "肱三头肌"
+   ],
+   "muscleGroups": [
+    "deltoids",
+    "triceps"
+   ],
+   "equipment": [
+    "chair"
+   ],
+   "position": "support",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 5,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     5,
+     5
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "胯抬高，弯肘让头靠近两手前方，再推起。",
+     "双脚前掌踩稳椅面，两手与肩同宽，身体成倒 V 字。",
+     "用两手撑住重量，头在离地处停一下，再把手臂撑直。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "用靠墙固定、不会滑动的椅子。手腕或肩膀痛就停。"
+   ],
+   "contraindications": [],
+   "alternative": "h-pike-pushup",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-full-bridge-controlled-hold",
+   "name": {
+    "zh": "全桥后弯（停 3 秒）",
+    "en": "Full Bridge, Three-Second Hold"
+   },
+   "purpose": "用双脚和双掌推成全桥，练肩部、背部和髋前的活动范围。",
+   "category": "mobility",
+   "muscles": [
+    "臀大肌",
+    "肱三头肌",
+    "竖脊肌"
+   ],
+   "muscleGroups": [
+    "glute-max",
+    "triceps",
+    "erectors"
+   ],
+   "equipment": [],
+   "position": "supine",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 3,
+    "restSeconds": 90
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     3,
+     3
+    ],
+    "restSeconds": [
+     90,
+     90
+    ]
+   },
+   "cues": {
+    "zh": [
+     "推起时头顶掠过地面，停留时头离地。",
+     "重量由双脚和双掌支撑。双脚平行，膝盖对准脚踝。退出时收下巴，上背、下背和臀部依次贴地。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "肩、手腕或颈部不舒服时停下。"
+   ],
+   "contraindications": [],
+   "alternative": "h-bridge-overhead",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-half-kneeling-single-arm-band-pulldown",
+   "name": {
+    "zh": "半跪单臂屈肘弹力带下拉",
+    "en": "Half-Kneeling Single-Arm Band Pulldown"
+   },
+   "purpose": "半跪时用一只手把弹力带拉下来，练后背和手臂。",
+   "category": "strength",
+   "muscles": [
+    "背阔肌",
+    "肱二头肌"
+   ],
+   "muscleGroups": [
+    "lats",
+    "biceps"
+   ],
+   "equipment": [
+    "band",
+    "door-anchor"
+   ],
+   "position": "kneeling",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 8,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     8,
+     8
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "右肘贴近肋骨往下拉，胸口保持朝前。",
+     "面向关牢的门，右脚踩实，左膝跪地。右手握带，左手叉腰。",
+     "拉到右肘在肩下方、略靠后，右手停在右肩前下方。",
+     "慢慢把手送回高处。做完一组再换手和腿。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "使用专用门锚，把门关牢。肩或肘疼就停。"
+   ],
+   "contraindications": [],
+   "alternative": "lats-B",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-hands-free-active-9090-transfer",
+   "name": {
+    "zh": "90/90 髋主动转换",
+    "en": "Hands-Free Active 90/90 Hip Transfer"
+   },
+   "purpose": "不靠手支撑，练双髋主动把膝盖从一侧转向另一侧。",
+   "category": "mobility",
+   "muscles": [
+    "髋旋转肌群"
+   ],
+   "muscleGroups": [
+    "hip-rotators"
+   ],
+   "equipment": [],
+   "position": "seated",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 4,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     4,
+     4
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "脚跟留在原处，坐直，让两膝一起转。",
+     "双手抱胸或向前伸。两端的前后腿都弯成约直角，中间别后仰。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "膝盖不舒服时先减少转动范围。"
+   ],
+   "contraindications": [],
+   "alternative": "t-9090-hip-switch-planted",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-kneeling-ab-wheel-rollout",
+   "name": {
+    "zh": "跪姿健腹轮前滚",
+    "en": "Kneeling Ab-Wheel Rollout"
+   },
+   "purpose": "双膝固定，胸和髋一起前移，练习把轮滚出去时腰不下塌。",
+   "category": "strength",
+   "muscles": [
+    "腹直肌（含深层腹横肌）"
+   ],
+   "muscleGroups": [
+    "abs"
+   ],
+   "equipment": [
+    "mat",
+    "ab-wheel"
+   ],
+   "position": "kneeling",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 5,
+    "restSeconds": 75
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     5,
+     5
+    ],
+    "restSeconds": [
+     75,
+     75
+    ]
+   },
+   "cues": {
+    "zh": [
+     "肋骨别往前翻，腰别往下掉。",
+     "双手握轮把，双膝贴垫，轮子顺着前方直线滚动。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "腰背不舒服时缩短前滚距离。"
+   ],
+   "contraindications": [],
+   "alternative": "h-slider-body-saw",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-long-lever-copenhagen-hold",
+   "name": {
+    "zh": "长力臂哥本哈根侧撑",
+    "en": "Long-Lever Copenhagen Plank"
+   },
+   "purpose": "练大腿内侧和侧腰的力量，让胯在侧撑时不往下掉。",
+   "category": "strength",
+   "muscles": [
+    "内收肌群",
+    "腹斜肌"
+   ],
+   "muscleGroups": [
+    "adductors",
+    "obliques"
+   ],
+   "equipment": [
+    "chair"
+   ],
+   "position": "side_lying",
+   "unilateral": true,
+   "level": 3,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "time",
+    "sets": 2,
+    "seconds": 8,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "seconds": [
+     8,
+     8
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "上侧脚踝搭凳面，前臂撑地，把胯抬平。",
+     "撑地的手肘放在肩膀正下方。上腿伸长，下腿悬空。",
+     "让肩、胯和上腿差不多成一条线。撑稳后放低胯和下腿，再练另一侧。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "选稳固的矮凳或椅子。可以先练屈膝版。"
+   ],
+   "contraindications": [],
+   "alternative": "adductors-B",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-low-foot-assisted-elbow-support-shift",
+   "name": {
+    "zh": "低位双脚辅助肘撑移重",
+    "en": "Feet-Assisted Low Elbow Support Shift"
+   },
+   "purpose": "练双脚仍在地面时的低位前移，为街舞龟撑定格打基础。",
+   "category": "stability",
+   "muscles": [
+    "三角肌",
+    "肱三头肌",
+    "腹斜肌"
+   ],
+   "muscleGroups": [
+    "deltoids",
+    "triceps",
+    "obliques"
+   ],
+   "equipment": [],
+   "position": "prone",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 3,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     3,
+     3
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "双掌撑地，慢慢把肩向前移，双肘贴近腰腹。",
+     "双手约肩宽，指尖朝斜前方。双脚尖留地，眼睛看手前方。",
+     "肘弯到接近直角，在肚脐两侧稳住。头颈保持悬空，再慢慢退回。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "用不打滑的平地，头颈保持离地。手腕或肩膀疼就停。"
+   ],
+   "contraindications": [],
+   "alternative": "t-straight-arm-side-plank-switch",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-prone-lat-pulldown",
+   "name": {
+    "zh": "俯卧屈肘下拉",
+    "en": "Prone Bent-Elbow Pulldown"
+   },
+   "purpose": "趴着把手肘拉向肋骨，练背部两侧和上背。",
+   "category": "strength",
+   "muscles": [
+    "背阔肌",
+    "上背部"
+   ],
+   "muscleGroups": [
+    "lats",
+    "upper-back"
+   ],
+   "equipment": [],
+   "position": "prone",
+   "unilateral": false,
+   "level": 1,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 8,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     8,
+     8
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "胸口贴近地面，弯肘拉向肋骨旁。",
+     "趴好朝下看，双手掌心朝下，伸向头顶前方。",
+     "双手稍离地，肘到肋骨旁后沿原路伸回。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "肩膀不舒服时手肘少往后拉，疼痛就停。"
+   ],
+   "contraindications": [],
+   "alternative": null,
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-prone-y-back-extension-hold",
+   "name": {
+    "zh": "俯卧 Y 字背伸停顿",
+    "en": "Prone Y Back Extension Hold"
+   },
+   "purpose": "趴着同时抬胸和伸成 Y 字的双臂，练背部和肩胛。",
+   "category": "strength",
+   "muscles": [
+    "竖脊肌",
+    "斜方肌中下部 · 菱形肌"
+   ],
+   "muscleGroups": [
+    "erectors",
+    "scapular"
+   ],
+   "equipment": [],
+   "position": "prone",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 5,
+    "restSeconds": 50
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     5,
+     5
+    ],
+    "restSeconds": [
+     50,
+     50
+    ]
+   },
+   "cues": {
+    "zh": [
+     "腿还贴地，胸口和双手一起轻抬。",
+     "双臂斜向头顶，身后腰部别用力折弯；最高点停两秒。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "腰或肩不舒服时先减小抬胸高度。"
+   ],
+   "contraindications": [],
+   "alternative": "w-prone-swimmer",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-shoulder-height-band-external-rotation",
+   "name": {
+    "zh": "肩高 90/90 弹力带外旋",
+    "en": "Shoulder-Height 90/90 Band External Rotation"
+   },
+   "purpose": "练手臂抬高时让肩膀稳住的力量。",
+   "category": "strength",
+   "muscles": [
+    "肩袖肌群"
+   ],
+   "muscleGroups": [
+    "rotator-cuff"
+   ],
+   "equipment": [
+    "band",
+    "door-anchor"
+   ],
+   "position": "standing",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 8,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     8,
+     8
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "右大臂向右平举，肘与肩同高、弯成直角。",
+     "面向关牢的门。门锚在右手正前方，略低于肩。",
+     "手腕伸直，小臂从水平向前转到竖直。慢慢转回，做完换手。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "用专用门锚，站在拉力会把门拉紧的一侧，先轻拉确认门锚固定。",
+    "从轻一点的弹力带开始，肩膀疼就停。"
+   ],
+   "contraindications": [],
+   "alternative": "rotator-cuff-B",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-single-leg-towel-slider-curl",
+   "name": {
+    "zh": "单腿毛巾滑行腿弯举",
+    "en": "Single-Leg Towel Slider Curl"
+   },
+   "purpose": "用一只脚跟滑动毛巾，练大腿后侧在臀桥里的力量。",
+   "category": "strength",
+   "muscles": [
+    "腘绳肌"
+   ],
+   "muscleGroups": [
+    "hamstrings"
+   ],
+   "equipment": [
+    "towel"
+   ],
+   "position": "supine",
+   "unilateral": true,
+   "level": 3,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 6,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     6,
+     6
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "胯抬着，一只脚跟压毛巾滑出去再拉回。",
+     "肩背和双掌贴地，空腿弯着悬在上方。用踩毛巾的那只脚跟发力。",
+     "滑远时胯可以低一点，整个动作都要离地。脚跟拉回时，肩、胯和支撑膝差不多成一条线。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "找平整光滑的地面，让折起来的小毛巾能顺畅滑动。先试短一点的距离。"
+   ],
+   "contraindications": [],
+   "alternative": "hamstrings-B",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-split-stance-single-arm-band-row",
+   "name": {
+    "zh": "分腿站姿单臂弹力带划船",
+    "en": "Split-Stance Single-Arm Band Row"
+   },
+   "purpose": "单臂向后拉弹力带，练背和手臂。",
+   "category": "strength",
+   "muscles": [
+    "背阔肌",
+    "上背部"
+   ],
+   "muscleGroups": [
+    "lats",
+    "upper-back"
+   ],
+   "equipment": [
+    "band",
+    "door-anchor"
+   ],
+   "position": "standing",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 10,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     10,
+     10
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "右肘贴近身体向后拉，胸口保持朝前。",
+     "面向关牢的门，左脚在前、右脚在后，两脚踩实。",
+     "右手握带，掌心朝内。把手拉到肋骨旁，再慢慢送回。",
+     "做完一组再换手和前脚。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "用专用门锚把弹力带固定在下胸高度，确认门已关牢。"
+   ],
+   "contraindications": [],
+   "alternative": "h-band-row",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-standing-band-hip-adduction",
+   "name": {
+    "zh": "低位门锚站姿弹力带髋内收",
+    "en": "Low-Anchor Standing Band Hip Adduction"
+   },
+   "purpose": "用弹力带练大腿内侧，同时练单腿站稳。",
+   "category": "strength",
+   "muscles": [
+    "内收肌群"
+   ],
+   "muscleGroups": [
+    "adductors"
+   ],
+   "equipment": [
+    "band",
+    "door-anchor",
+    "ankle-strap"
+   ],
+   "position": "standing",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 10,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     10,
+     10
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "左脚站稳，右腿从身体外侧往里带，脚尖大致朝前。",
+     "门关牢，把弹力带接在门铰侧低位和右脚踝绑带上。",
+     "两边胯一样高，右脚从左脚前方经过，再慢慢放回。做完换边。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "用专用门锚，扣好脚踝绑带，先拉一下确认门和带子固定。"
+   ],
+   "contraindications": [],
+   "alternative": "h-band-standing-adduction",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-standing-single-arm-band-curl",
+   "name": {
+    "zh": "站姿单臂踩带弯举",
+    "en": "Standing Single-Arm Band Curl"
+   },
+   "purpose": "一只手拉弹力带，练大臂前侧。",
+   "category": "strength",
+   "muscles": [
+    "肱二头肌"
+   ],
+   "muscleGroups": [
+    "biceps"
+   ],
+   "equipment": [
+    "band"
+   ],
+   "position": "standing",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 10,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     10,
+     10
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "右肘靠近身体，弯肘把拳头带向右肩。",
+     "双脚踩稳弹力带，右手掌心朝前握带，左手自然垂下。",
+     "慢慢放回起点。做完一组再换手。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "先踩牢弹力带，再慢慢加力。手肘或手腕疼就停。"
+   ],
+   "contraindications": [],
+   "alternative": "h-band-biceps-curl",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-straight-leg-table-inverted-row",
+   "name": {
+    "zh": "桌沿直腿反向划船",
+    "en": "Straight-Leg Table Inverted Row"
+   },
+   "purpose": "脚跟着地、双腿伸直做水平拉，练背和手臂。",
+   "category": "strength",
+   "muscles": [
+    "背阔肌",
+    "斜方肌中下部 · 菱形肌"
+   ],
+   "muscleGroups": [
+    "lats",
+    "scapular"
+   ],
+   "equipment": [
+    "stable-table"
+   ],
+   "position": "supine",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 5,
+    "restSeconds": 75
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     5,
+     5
+    ],
+    "restSeconds": [
+     75,
+     75
+    ]
+   },
+   "cues": {
+    "zh": [
+     "脚跟踩地，肩到脚跟成一直线。",
+     "双手正握能承重的桌沿，胸口朝桌沿拉近，再沿原路放低。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "先检查桌子承重且固定，桌沿不能滑动或翻倒。"
+   ],
+   "contraindications": [],
+   "alternative": null,
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-supine-active-straight-leg-raise",
+   "name": {
+    "zh": "仰卧主动直腿上抬",
+    "en": "Supine Active Straight-Leg Raise"
+   },
+   "purpose": "练不用手帮忙就能把腿抬高，让大腿后侧在抬腿时逐渐拉开。",
+   "category": "mobility",
+   "muscles": [
+    "髋屈肌"
+   ],
+   "muscleGroups": [
+    "hip-flexors"
+   ],
+   "equipment": [],
+   "position": "supine",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 6,
+    "restSeconds": 30
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     6,
+     6
+    ],
+    "restSeconds": [
+     30,
+     30
+    ]
+   },
+   "cues": {
+    "zh": [
+     "一边脚跟贴地，另一条腿伸直慢慢抬高。",
+     "仰卧，两手放在身侧。抬腿时头颈放松，背和另一条腿留在地面。",
+     "抬到大腿后侧有一点拉感就停一下，再慢慢落回。两侧分开练。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "只抬到能慢慢放回的高度。腿发麻或疼痛就停。"
+   ],
+   "contraindications": [],
+   "alternative": "n-leg-circles",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-supine-straddle-upper-back-shift",
+   "name": {
+    "zh": "仰卧分腿上背慢移重",
+    "en": "Supine Straddle Upper-Back Shift"
+   },
+   "purpose": "练双腿大幅打开时从一侧肩背移到另一侧，为风车打基础。",
+   "category": "stability",
+   "muscles": [
+    "腹直肌（含深层腹横肌）",
+    "腹斜肌"
+   ],
+   "muscleGroups": [
+    "abs",
+    "obliques"
+   ],
+   "equipment": [],
+   "position": "supine",
+   "unilateral": true,
+   "level": 3,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 4,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     4,
+     4
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "大幅分腿伸直，只在上背两侧移，头颈离地。",
+     "双肘屈起贴近肋骨，下巴轻收。腿一直抬高并张开，别靠甩动换边。",
+     "从一边肩背移到两块肩胛骨之间，再移向另一边。两边各一次算一轮。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "只移到头和后颈都能离地的位置。脖子或肩膀疼就停。"
+   ],
+   "contraindications": [],
+   "alternative": "t-supine-straddle-open-close",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-wall-single-leg-tibialis-long-hold",
+   "name": {
+    "zh": "靠墙单腿抬脚尖长停",
+    "en": "Wall Single-Leg Tibialis Hold"
+   },
+   "purpose": "用一只脚抬脚尖并停留，练小腿前侧。",
+   "category": "strength",
+   "muscles": [
+    "胫骨前肌"
+   ],
+   "muscleGroups": [
+    "tibialis"
+   ],
+   "equipment": [
+    "wall"
+   ],
+   "position": "standing",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 6,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     6,
+     6
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "背靠墙，抬脚尖时脚跟留在地上。",
+     "工作脚跟离墙约一脚半，另一侧脚尖轻点地。工作脚脚尖抬到最高处停两秒，再慢慢放低。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "小腿前侧或脚踝痛时先减小脚尖高度。"
+   ],
+   "contraindications": [],
+   "alternative": "h-tib-raise",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-wall-supported-bent-knee-single-leg-calf-raise",
+   "name": {
+    "zh": "扶墙屈膝单腿提踵",
+    "en": "Wall-Supported Bent-Knee Single-Leg Calf Raise"
+   },
+   "purpose": "练屈着膝盖时用一只脚踮起的力量，让 Breaking 低位换步更稳。",
+   "category": "strength",
+   "muscles": [
+    "小腿三头肌"
+   ],
+   "muscleGroups": [
+    "calves"
+   ],
+   "equipment": [
+    "wall"
+   ],
+   "position": "standing",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 8,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     8,
+     8
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "单脚踩住，膝盖一直微弯，抬起脚跟。",
+     "双手轻扶墙，另一只脚留在空中。膝盖朝着脚尖方向。",
+     "前脚掌贴地，脚跟抬起来停一下，再慢慢落回地面。两侧分开练。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "能稳稳站住再提踵。小腿或脚跟疼就停。"
+   ],
+   "contraindications": [],
+   "alternative": "h-supported-single-leg-calf",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "t-hollow-flutter-kick",
+   "name": {
+    "zh": "空心体剪刀腿",
+    "en": "Hollow Body Flutter Kicks"
+   },
+   "purpose": "保持下背贴垫，让两腿交替上下摆，练腹部和抬腿。",
+   "category": "strength",
+   "muscles": [
+    "腹直肌（含深层腹横肌）",
+    "髋屈肌"
+   ],
+   "muscleGroups": [
+    "abs",
+    "hip-flexors"
+   ],
+   "equipment": [
+    "mat"
+   ],
+   "position": "supine",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 8,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     8,
+     8
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "下背贴垫，两条腿轮流上下摆。",
+     "胸口卷起，肩胛离垫。双臂向脚跟伸，双腿接近伸直。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "只放到下背还能贴垫的高度。"
+   ],
+   "contraindications": [],
+   "alternative": "abs-A",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "t-hollow-rock",
+   "name": {
+    "zh": "空心体摇摆",
+    "en": "Hollow Body Rock"
+   },
+   "purpose": "维持空心体弧线，让身体沿背部前后摇动。",
+   "category": "strength",
+   "muscles": [
+    "腹直肌（含深层腹横肌）"
+   ],
+   "muscleGroups": [
+    "abs"
+   ],
+   "equipment": [
+    "mat"
+   ],
+   "position": "supine",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 6,
+    "restSeconds": 50
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     6,
+     6
+    ],
+    "restSeconds": [
+     50,
+     50
+    ]
+   },
+   "cues": {
+    "zh": [
+     "保持身体弯成一条弧线，轻轻前后摇。",
+     "胸口卷起。让接触点沿臀部和下背前后移动，腰背保持连续贴近垫子。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "背或脖子不舒服就停下。"
+   ],
+   "contraindications": [],
+   "alternative": "abs-A",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "t-lsit-tuck-planche-switch",
+   "name": {
+    "zh": "L 撑↔团身俄挺往返",
+    "en": "L-Sit to Tuck Planche Switch"
+   },
+   "purpose": "两手撑地，在 L 撑和团身俄挺之间来回换，练托马斯要的直臂支撑和重心前后挪。",
+   "category": "strength",
+   "muscles": [
+    "肱三头肌",
+    "三角肌",
+    "腹直肌（含深层腹横肌）"
+   ],
+   "muscleGroups": [
+    "triceps",
+    "deltoids",
+    "abs"
+   ],
+   "equipment": [
+    "mat"
+   ],
+   "position": "support",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 4,
+    "restSeconds": 90
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     4,
+     4
+    ],
+    "restSeconds": [
+     90,
+     90
+    ]
+   },
+   "cues": {
+    "zh": [
+     "全程直臂，手掌压实地面",
+     "两手比肩稍宽撑在胯两边，直臂把屁股撑离地面，两腿并拢伸直往前抬平。",
+     "收膝团身，肩膀往前送过手腕，屁股往后上抬，双脚双膝都离地，只靠两只手撑。",
+     "膝盖往胸口收，脖子跟上背一条线，眼睛看手前面一点的地面；原路回到团身，再伸腿回 L 撑。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "手腕不舒服就先换成握拳撑，或者少做几次。",
+    "还撑不起团身俄挺时，脚尖留在地上，只练肩膀往前送。"
+   ],
+   "contraindications": [],
+   "alternative": null,
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "t-wall-handstand-straddle-lower",
+   "name": {
+    "zh": "靠墙倒立分腿下放",
+    "en": "Wall Handstand Straddle Lower"
+   },
+   "purpose": "面墙靠墙倒立，双腿伸直分开慢慢下放到开胯位再合拢，练倒立时管住两条腿和打开胯。",
+   "category": "strength",
+   "muscles": [
+    "三角肌",
+    "内收肌群"
+   ],
+   "muscleGroups": [
+    "deltoids",
+    "adductors"
+   ],
+   "equipment": [
+    "wall",
+    "mat"
+   ],
+   "position": "support",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 4,
+    "restSeconds": 90
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     4,
+     4
+    ],
+    "restSeconds": [
+     90,
+     90
+    ]
+   },
+   "cues": {
+    "zh": [
+     "腿伸直，慢放慢收",
+     "面墙倒立，手撑地直臂顶肩，双腿并拢靠墙。",
+     "双腿伸直向两侧分开，脚尖绷着贴墙往下滑，放到开胯位。",
+     "停一下，再慢慢合拢回到并腿。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "倒立不稳时先在墙边做保持，再加分腿。",
+    "手腕或肩膀疼就先下来，下次腿分浅一点。"
+   ],
+   "contraindications": [],
+   "alternative": null,
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r2"
+   ],
+   "review": {
+    "status": "draft-ai-needs-user-review"
+   }
+  },
+  {
+   "id": "h-doorway-bar-foot-assisted-full-pull-up",
+   "name": {
+    "zh": "门框单杠脚辅助全程正手引体",
+    "en": "Foot-Assisted Full Doorway Pull-Up"
+   },
+   "purpose": "借脚分担一部分体重，练完整的引体上拉和下放。",
+   "category": "strength",
+   "muscles": [
+    "背阔肌",
+    "肱二头肌"
+   ],
+   "muscleGroups": [
+    "lats",
+    "biceps"
+   ],
+   "equipment": [
+    "pullup-bar",
+    "chair"
+   ],
+   "position": "hanging",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 3,
+    "reps": 5,
+    "restSeconds": 90
+   },
+   "doseRange": {
+    "sets": [
+     3,
+     3
+    ],
+    "reps": [
+     3,
+     6
+    ],
+    "restSeconds": [
+     90,
+     90
+    ]
+   },
+   "cues": {
+    "zh": [
+     "脚稍微用力，靠背和手臂把下巴拉过杠",
+     "双手正握杠，脚踩稳固的踏台。",
+     "伸直手臂回到起点，身体始终不摆。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "杠和踏台都要稳，头顶和门楣之间留出足够距离。"
+   ],
+   "contraindications": [],
+   "alternative": "h-fixed-bar-vertical-pull",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 3
+  },
+  {
+   "id": "h-doorway-bar-full-chin-up",
+   "name": {
+    "zh": "门框单杠完整反手引体",
+    "en": "Full Doorway Chin-Up"
+   },
+   "purpose": "反手握杠，靠背和手臂完成整次引体。",
+   "category": "strength",
+   "muscles": [
+    "背阔肌",
+    "肱二头肌"
+   ],
+   "muscleGroups": [
+    "lats",
+    "biceps"
+   ],
+   "equipment": [
+    "pullup-bar"
+   ],
+   "position": "hanging",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 3,
+    "reps": 5,
+    "restSeconds": 90
+   },
+   "doseRange": {
+    "sets": [
+     3,
+     3
+    ],
+    "reps": [
+     3,
+     6
+    ],
+    "restSeconds": [
+     90,
+     90
+    ]
+   },
+   "cues": {
+    "zh": [
+     "掌心朝自己，身体不摆，下巴拉过杠",
+     "从手臂伸直开始，下放后回到同样高度。",
+     "双腿跟着身体自然上移。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "确认杠安装牢固。悬垂和过杠时，脚和头都要有空间。"
+   ],
+   "contraindications": [],
+   "alternative": "h-doorway-bar-foot-assisted-full-pull-up",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 4
+  },
+  {
+   "id": "h-prone-hand-behind-back-lift-off",
+   "name": {
+    "zh": "俯卧手背离腰",
+    "en": "Prone Hand-Behind-Back Lift-Off"
+   },
+   "purpose": "手背从腰后轻抬，练肩膀在这个位置自己发力。",
+   "category": "mobility",
+   "muscles": [
+    "肩袖肌群"
+   ],
+   "muscleGroups": [
+    "rotator-cuff"
+   ],
+   "equipment": [
+    "mat"
+   ],
+   "position": "prone",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 7,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     6,
+     8
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "胸口留在垫上，轻轻抬起腰后的手背",
+     "另一只手撑在垫上，肩别往耳边挤。",
+     "抬一点就够，肘沿原来的方向移动。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "只做肩前方舒服的范围。"
+   ],
+   "contraindications": [],
+   "alternative": "h-band-shoulder-ir",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 2
+  },
+  {
+   "id": "h-quadruped-palm-lift",
+   "name": {
+    "zh": "四足跪撑掌根抬离",
+    "en": "Quadruped Palm-Heel Lift"
+   },
+   "purpose": "练手腕和前臂前侧的撑地力量，保护撑地动作中的手腕。",
+   "category": "mobility",
+   "muscles": [
+    "前臂 · 腕屈伸肌"
+   ],
+   "muscleGroups": [
+    "forearms"
+   ],
+   "equipment": [
+    "mat"
+   ],
+   "position": "quadruped",
+   "unilateral": false,
+   "level": 2,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 10,
+    "restSeconds": 30
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     10,
+     10
+    ],
+    "restSeconds": [
+     30,
+     30
+    ]
+   },
+   "cues": {
+    "zh": [
+     "手指和指根压实垫子，手肘伸直同时抬起掌根。",
+     "四足跪在垫上，肩膀在手腕正上方，胯在膝盖正上方，背挺平。",
+     "抬到指根发紧的最高点停住一会，再轻轻把掌根放平。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "手腕前面发紧发疼时就抬低一点，还疼就停。"
+   ],
+   "contraindications": [],
+   "alternative": "t-quadruped-wrist-shift",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3-anti"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   }
+  },
+  {
+   "id": "h-seated-band-ankle-eversion",
+   "name": {
+    "zh": "坐椅弹力带踝外翻",
+    "en": "Seated Resistance Band Ankle Eversion"
+   },
+   "purpose": "练脚踝外侧，脚底向外翻时更有力。",
+   "category": "strength",
+   "muscles": [
+    "腓骨长短肌"
+   ],
+   "muscleGroups": [
+    "peroneals"
+   ],
+   "equipment": [
+    "chair",
+    "band",
+    "door-anchor"
+   ],
+   "position": "seated",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 3,
+    "reps": 10,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     3,
+     3
+    ],
+    "reps": [
+     8,
+     12
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "小腿不转，只把脚底翻向外侧",
+     "弹力带从脚的内侧拉住前脚掌。",
+     "动作范围以膝盖不跟着转为准。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "固定好弹力带，带子绕前脚掌时要防滑。"
+   ],
+   "contraindications": [],
+   "alternative": "o-supported-ankle-eversion",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 2
+  },
+  {
+   "id": "h-seated-band-hip-external-rotation",
+   "name": {
+    "zh": "坐椅弹力带髋外旋",
+    "en": "Seated Resistance Band Hip External Rotation"
+   },
+   "purpose": "用弹力带练大腿从胯往外转的力量。",
+   "category": "strength",
+   "muscles": [
+    "髋旋转肌群"
+   ],
+   "muscleGroups": [
+    "hip-rotators"
+   ],
+   "equipment": [
+    "chair",
+    "band",
+    "door-anchor",
+    "ankle-strap"
+   ],
+   "position": "seated",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 3,
+    "reps": 10,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     3,
+     3
+    ],
+    "reps": [
+     8,
+     12
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "膝盖留在原位，小腿往里摆",
+     "坐稳，带子从练习腿的外侧拉住脚踝。",
+     "两边臀部都留在椅面。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "先用轻带，固定点要牢，弹力带别擦到另一条腿。"
+   ],
+   "contraindications": [],
+   "alternative": "o-seated-hip-er",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 2
+  },
+  {
+   "id": "h-stair-single-leg-full-range-calf-raise",
+   "name": {
+    "zh": "扶栏台阶单腿全幅提踵",
+    "en": "Handrail-Assisted Full-Range Single-Leg Calf Raise"
+   },
+   "purpose": "在台阶上练单腿小腿力量，脚跟能在台阶上下完整移动。",
+   "category": "strength",
+   "muscles": [
+    "小腿三头肌"
+   ],
+   "muscleGroups": [
+    "calves"
+   ],
+   "equipment": [
+    "stairs"
+   ],
+   "position": "standing",
+   "unilateral": true,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 3,
+    "reps": 10,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     3,
+     3
+    ],
+    "reps": [
+     8,
+     12
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "前脚掌踩实，抬高脚跟时膝盖保持伸直",
+     "扶牢楼梯扶手，另一只脚离开踏面。",
+     "让脚跟在舒服的范围内经过踏面下方。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "用带防滑踏面和牢固扶手的低台阶。"
+   ],
+   "contraindications": [],
+   "alternative": "h-supported-single-leg-calf",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 3
+  },
+  {
+   "id": "h-supported-dumbbell-wrist-ulnar-deviation",
+   "name": {
+    "zh": "手腕哑铃下摆",
+    "en": "Supported Offset-Dumbbell Wrist Ulnar Deviation"
+   },
+   "purpose": "练手腕朝小指方向发力。",
+   "category": "strength",
+   "muscles": [
+    "前臂 · 腕屈伸肌"
+   ],
+   "muscleGroups": [
+    "forearms"
+   ],
+   "equipment": [
+    "chair",
+    "table",
+    "dumbbell"
+   ],
+   "position": "seated",
+   "unilateral": true,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 3,
+    "reps": 10,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     3,
+     3
+    ],
+    "reps": [
+     8,
+     12
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "前臂放稳，只让手腕向小指那边摆",
+     "拇指朝上，手和哑铃伸出台面边沿。",
+     "用轻哑铃，手握偏端但握牢。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "留足铃头和桌边的空间，手腕只做舒服的范围。"
+   ],
+   "contraindications": [],
+   "alternative": "h-standing-wrist-deviation",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 3
+  },
+  {
+   "id": "h-wall-forearm-slide-lift-off",
+   "name": {
+    "zh": "面墙前臂滑举顶端离墙",
+    "en": "Wall Forearm Slide with Lift-Off"
+   },
+   "purpose": "练手臂举过头时，肩胛带着前臂主动离墙。",
+   "category": "mobility",
+   "muscles": [
+    "前锯肌",
+    "斜方肌中下部 · 菱形肌"
+   ],
+   "muscleGroups": [
+    "serratus",
+    "scapular"
+   ],
+   "equipment": [
+    "wall"
+   ],
+   "position": "standing",
+   "unilateral": false,
+   "level": 3,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 7,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     6,
+     8
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "双前臂沿墙上滑，在最高处轻轻离墙",
+     "脚踩实，胸口保持朝前。",
+     "前臂先贴回墙面，再沿原路往下。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "举到能让肋骨保持平的位置即可。"
+   ],
+   "contraindications": [],
+   "alternative": "h-wall-angel",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 3
+  },
+  {
+   "id": "h-wall-half-kneeling-thoracic-sweep",
+   "name": {
+    "zh": "半跪靠墙上背画弧转体",
+    "en": "Wall Half-Kneeling Upper-Back Sweep"
+   },
+   "purpose": "锁住胯骨朝前，练上背主动往后转开，拉开胸口和肩膀。",
+   "category": "mobility",
+   "muscles": [
+    "上背部",
+    "胸大肌",
+    "腹斜肌"
+   ],
+   "muscleGroups": [
+    "upper-back",
+    "chest",
+    "obliques"
+   ],
+   "equipment": [
+    "mat",
+    "wall"
+   ],
+   "position": "kneeling",
+   "unilateral": true,
+   "level": 2,
+   "scenes": [
+    "home",
+    "gym"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 6,
+    "restSeconds": 45
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     6,
+     6
+    ],
+    "restSeconds": [
+     45,
+     45
+    ]
+   },
+   "cues": {
+    "zh": [
+     "靠墙腿前踩贴稳，外侧手臂贴墙画大弧往后打开。",
+     "半跪在垫上，前后膝盖都弯成直角，两手在胸前平举伸直。",
+     "目光一路跟着打开的手走，另一只手往前伸稳，胯骨朝前不歪。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "下背发紧时缩小转开角度；肩膀前面疼就微屈手肘。"
+   ],
+   "contraindications": [],
+   "alternative": "h-open-book",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3-anti"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   }
+  },
+  {
+   "id": "n-seated-straddle-active-fold",
+   "name": {
+    "zh": "分腿坐主动前屈",
+    "en": "Active Seated Straddle Forward Fold"
+   },
+   "purpose": "两腿分开坐稳，练习不用手借力也能从胯带动上身往前倾。",
+   "category": "mobility",
+   "muscles": [
+    "髋屈肌"
+   ],
+   "muscleGroups": [
+    "hip-flexors"
+   ],
+   "equipment": [],
+   "position": "seated",
+   "unilateral": false,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "reps",
+    "sets": 2,
+    "reps": 7,
+    "restSeconds": 60
+   },
+   "doseRange": {
+    "sets": [
+     2,
+     2
+    ],
+    "reps": [
+     6,
+     8
+    ],
+    "restSeconds": [
+     60,
+     60
+    ]
+   },
+   "cues": {
+    "zh": [
+     "双手悬空，从胯带着胸口往前",
+     "分腿坐稳，两膝伸直，膝盖和脚尖朝上。",
+     "双手放在胸前或向前伸，整个动作都离开地面和脚。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "前倾时坐不住，就少往前一点。出现尖锐疼痛就停。"
+   ],
+   "contraindications": [],
+   "alternative": "n-straddle-fold",
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 2
+  },
+  {
+   "id": "t-standing-neck-isometric",
+   "name": {
+    "zh": "颈部静止抗阻",
+    "en": "Standing Neck Isometrics"
+   },
+   "purpose": "头保持在中间，用手提供轻阻力，练习前、后和两侧的静止发力。",
+   "category": "strength",
+   "muscles": [
+    "颈部"
+   ],
+   "muscleGroups": [
+    "neck"
+   ],
+   "equipment": [],
+   "position": "standing",
+   "unilateral": false,
+   "level": 2,
+   "scenes": [
+    "home"
+   ],
+   "defaultDose": {
+    "mode": "time",
+    "sets": 4,
+    "seconds": 8,
+    "restSeconds": 5
+   },
+   "doseRange": {
+    "sets": [
+     4,
+     4
+    ],
+    "seconds": [
+     5,
+     10
+    ],
+    "restSeconds": [
+     5,
+     5
+    ]
+   },
+   "cues": {
+    "zh": [
+     "手抵住头，头轻轻推手但不动",
+     "站直。手掌抵住额头，头往前推，手挡住，头不动。",
+     "依次换右侧头、左侧头、后脑，每个方向同样推住不动。"
+    ]
+   },
+   "primaryCue": 0,
+   "cautions": [
+    "动作保持轻柔。如果出现疼痛、手臂麻木或头晕，停下。"
+   ],
+   "contraindications": [],
+   "alternative": null,
+   "apps": [],
+   "tags": [
+    "full-body-gaps-r3"
+   ],
+   "review": {
+    "status": "ai-reviewed-r3-needs-user-review"
+   },
+   "trainingLevel": 2
   }
  ]
 }

@@ -33,6 +33,14 @@ const poseHubEquipmentLabels = <String, String>{
   'doorframe': '门框',
   'bench': '训练凳',
   'barbell': '杠铃',
+  'door-anchor': '门锚',
+  'ankle-strap': '脚踝绑带',
+  'countertop': '稳固台面',
+  'ab-wheel': '健腹轮',
+  'stable-table': '稳固桌子',
+  'sofa-bed-anchor': '稳固沙发或床的固定点',
+  'stairs': '台阶',
+  'table': '桌子/台面',
 };
 
 /// User-facing facets derived from complete catalogue definitions.

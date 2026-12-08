@@ -104,13 +104,13 @@ void main() {
     },
   );
 
-  test('bundled r2-v44 catalogue has 340 entries and 339 training actions', () {
-    expect(catalog.raw['pack'], 'r2-v44');
-    expect(catalog.allActions, hasLength(340));
-    expect(catalog.semanticCompleteActions, hasLength(339));
+  test('bundled r2-v46 catalogue has 588 entries and 587 training actions', () {
+    expect(catalog.raw['pack'], 'r2-v46');
+    expect(catalog.allActions, hasLength(588));
+    expect(catalog.semanticCompleteActions, hasLength(587));
     expect(
       catalog.allActions.where((a) => a.availableForTraining),
-      hasLength(339),
+      hasLength(587),
     );
     expect(catalog.pendingActions.map((a) => a.id), ['breaking-airflare']);
     expect(
@@ -133,14 +133,15 @@ void main() {
   });
 
   test(
-    'bundled name recordings match 243 trainable actions in both languages',
+    'bundled name recordings cover 491 trainable actions in both languages',
     () async {
       const root =
           '${TrainerRuntimeAssets.runtimePrefix}assets/catalog_voice_names';
       const manifestAsset = '$root/manifest.json';
-      final manifest =
-          jsonDecode(await rootBundle.loadString(manifestAsset))
-              as Map<String, Object?>;
+      final manifest = jsonDecode(
+        await rootBundle.loadString(manifestAsset),
+      ) as Map<String, Object?>;
+      expect(manifest['pack'], PoseHubActionLibrary.packVersion);
       expect(manifest['catalogSha256'], PoseHubActionLibrary.catalogSha256);
       final voices = engine.CatalogVoiceIndex.fromCatalogJson(catalog.raw);
       final names = engine.ManifestVoiceSource.fromJson(manifest, root: root);
@@ -149,14 +150,20 @@ void main() {
         return clip != null && names.has('name.${clip.sha256}', lang: lang);
       }
 
+      final actions = catalog.allActions.where(
+        (action) => action.availableForTraining,
+      );
+      final nameHits = [
+        for (final action in actions)
+          for (final lang in ['zh', 'en'])
+            if (hasName(action.id, lang)) (action.id, lang),
+      ];
+      expect(nameHits, hasLength(982));
       expect(
-        catalog.allActions.where(
-          (action) =>
-              action.availableForTraining &&
-              hasName(action.id, 'zh') &&
-              hasName(action.id, 'en'),
+        actions.where(
+          (action) => hasName(action.id, 'zh') && hasName(action.id, 'en'),
         ),
-        hasLength(243),
+        hasLength(491),
       );
     },
   );

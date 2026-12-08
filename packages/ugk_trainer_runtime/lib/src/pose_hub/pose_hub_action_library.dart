@@ -11,24 +11,24 @@ import 'pose_hub_catalog_updater.dart' show readVerifiedPoseHubCatalog;
 /// or image is embedded in Git apart from the standing frame-zero images.
 abstract final class PoseHubActionLibrary {
   static const assetRoot =
-      'packages/ugk_trainer/assets/pose_hub/app-pack-r2-v44/';
+      'packages/ugk_trainer/assets/pose_hub/app-pack-r2-v46/';
 
   /// Frame-zero images and their video identity index for the bundled pack.
   /// Other catalogue media revisions use verified cover/thumbnail caches.
   static const standingAssetRoot =
-      'packages/ugk_trainer/assets/pose_hub/app-pack-r2-v44/standing/';
+      'packages/ugk_trainer/assets/pose_hub/app-pack-r2-v46/standing/';
 
   /// Audit digest of this SDK's bundled catalogue, not an acceptance gate for
   /// other internally consistent catalogue versions.
   static const catalogSha256 =
-      'aebb8ff664054fe9e0247d76cdb070ab7dcfa9866be0f8be6b1bb843284a8317';
+      '0ad8e2bf9147cdd1acb0fb97ddfcc511124e038d835427a4deb7f159fc0606a3';
 
   /// Bundled pack version (`pack` in the bundled catalogue).
-  static const packVersion = 'r2-v44';
+  static const packVersion = 'r2-v46';
 
   /// Public metadata of the bundled pack.
   static const catalogDownloadUri =
-      'https://media.uuugk.win/pack/r2-v44/catalog.json';
+      'https://media.uuugk.win/pack/r2-v46/catalog.json';
 
   /// Media root of the bundled pack (its `mediaDistribution`).
   static const mediaReleaseBaseUri = 'https://media.uuugk.win/pack/r2-v1/';

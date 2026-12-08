@@ -81,9 +81,10 @@ void main() {
         ),
         isEmpty,
       );
-      for (final key in runtimeAssets) {
-        expect(await rootBundle.load(key), isNotNull);
-      }
+      // Flutter's test asset handler can complete synchronously. Wait for all
+      // loads together so a large manifest does not nest one await per asset.
+      final files = await Future.wait(runtimeAssets.map(rootBundle.load));
+      expect(files, everyElement(isNotNull));
     },
   );
 

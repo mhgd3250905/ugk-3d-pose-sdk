@@ -54,6 +54,7 @@ class SessionPhase {
     this.afterGuidedSet = false,
     this.repCountTiming = RepCountTiming.legacy,
     this.repCountOffset = 0,
+    this.countedSetReps,
     this.endsCountedSet = true,
     this.precedesFinalCountedRep = false,
   });
@@ -78,6 +79,7 @@ class SessionPhase {
   SessionPhase _copy(
     double value, {
     int? repOffset,
+    int? setReps,
     bool? endOfCountedSet,
     bool? beforeFinalRep,
   }) => SessionPhase(
@@ -108,6 +110,7 @@ class SessionPhase {
     afterGuidedSet: afterGuidedSet,
     repCountTiming: repCountTiming,
     repCountOffset: repOffset ?? repCountOffset,
+    countedSetReps: setReps ?? countedSetReps,
     endsCountedSet: endOfCountedSet ?? endsCountedSet,
     precedesFinalCountedRep: beforeFinalRep ?? precedesFinalCountedRep,
   );
@@ -158,6 +161,10 @@ class SessionPhase {
 
   /// Earlier repetitions in adjacent segments of this same set and side.
   final int repCountOffset;
+
+  /// Display target across contiguous counted segments. [reps] remains the
+  /// local dose used for this phase's clock and recorded repetitions.
+  final int? countedSetReps;
 
   /// False if another counted segment continues this same set and side.
   final bool endsCountedSet;
@@ -436,25 +443,31 @@ class SessionBuilder {
         a.set == b.set &&
         a.side == b.side;
 
-    for (var i = 0; i < phases.length; i++) {
-      final phase = phases[i];
-      if (!phase.startsRepsOnBeat || phase.segmentId == null) continue;
-      final previous = i > 0 ? phases[i - 1] : null;
-      final offset = previous != null && sameCountedSet(previous, phase)
-          ? previous.repCountOffset + previous.reps!
-          : 0;
-      final next = i + 1 < phases.length ? phases[i + 1] : null;
-      final continues = next != null && sameCountedSet(phase, next);
-      final afterNext = i + 2 < phases.length ? phases[i + 2] : null;
-      phases[i] = phase._copy(
-        phase.seconds,
-        repOffset: offset,
-        endOfCountedSet: !continues,
-        beforeFinalRep:
-            continues &&
-            next.reps == 1 &&
-            (afterNext == null || !sameCountedSet(next, afterNext)),
-      );
+    for (var start = 0; start < phases.length;) {
+      final first = phases[start];
+      if (!first.startsRepsOnBeat || first.segmentId == null) {
+        start++;
+        continue;
+      }
+      var end = start + 1;
+      var total = first.reps!;
+      while (end < phases.length && sameCountedSet(first, phases[end])) {
+        total += phases[end].reps!;
+        end++;
+      }
+      var offset = 0;
+      for (var i = start; i < end; i++) {
+        final phase = phases[i];
+        phases[i] = phase._copy(
+          phase.seconds,
+          repOffset: offset,
+          setReps: total,
+          endOfCountedSet: i == end - 1,
+          beforeFinalRep: i == end - 2 && phases[end - 1].reps == 1,
+        );
+        offset += phase.reps!;
+      }
+      start = end;
     }
     return phases;
   }
@@ -1052,11 +1065,12 @@ class SessionEngine {
   /// set or side) to the rest before the next exercise.
   void skip(double t, {double countedGoSeconds = 0}) {
     if (inSkippedCountIn) return;
+    // The tap applies to the phase on screen. If the clock already left it,
+    // do not skip a second phase (or an entire exercise) on the same tap.
+    if (update(t) || done) return;
     final countedPrep =
         phase.kind == PhaseKind.prep &&
         phase.repCountTiming == RepCountTiming.beatStart;
-    update(t);
-    if (done || (countedPrep && phase.kind != PhaseKind.prep)) return;
     var target = _index + 1;
     if (phase.kind == PhaseKind.work || phase.kind == PhaseKind.switchSide) {
       final cur = phase.itemIndex;

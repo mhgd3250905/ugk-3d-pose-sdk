@@ -32,6 +32,7 @@ class SessionRunner {
   final double planSeconds;
   final bool bundledCountIn;
   List<VoiceCue> _cues = const [];
+  List<FiredCue> _pendingEnd = const [];
   final Set<int> _fired = {};
   int _gen = -1;
   VoiceCue? _skippedPrepGo;
@@ -58,6 +59,7 @@ class SessionRunner {
   List<VoiceCue> get cues => _cues;
 
   void _load() {
+    _pendingEnd = const [];
     _gen = engine.generation;
     _cues = engine.endedEarly
         ? const []
@@ -72,37 +74,48 @@ class SessionRunner {
   }
 
   List<FiredCue> update(double t, {bool waitForGuideSpeech = false}) {
+    _advance(t, waitForGuideSpeech: waitForGuideSpeech);
+    final nextCues = _due(t);
+    if (_pendingEnd.isEmpty) return nextCues;
+    final exitCues = _pendingEnd;
+    _pendingEnd = const [];
+    final countdownStarted = nextCues.any(
+      (fired) => fired.cue.onBeat && fired.time <= exitCues.first.time + 1e-9,
+    );
+    return [
+      for (final fired in exitCues)
+        if (t - fired.time <= _tolerance(fired.cue) &&
+            (!countdownStarted || !fired.cue.onBeat))
+          fired,
+      ...nextCues,
+    ];
+  }
+
+  // A timer tick and a late tap can both observe a natural phase change.
+  // Keep the endpoint until the next cue delivery, then apply freshness
+  // and countdown precedence at the actual delivery time.
+  bool _advance(double t, {bool waitForGuideSpeech = false}) {
     final previousCues = _gen == engine.generation && engine.phase.isWork
         ? _cues
         : const <VoiceCue>[];
     final workSeconds = engine.phase.seconds;
     final workEnd = engine.phaseStart + workSeconds;
-    final previousIndex = engine.index;
-    engine.update(t, waitForGuideSpeech: waitForGuideSpeech);
-    if (engine.index > previousIndex &&
+    if (!engine.update(t, waitForGuideSpeech: waitForGuideSpeech)) return false;
+    var exits = const <FiredCue>[];
+    if (previousCues.isNotEmpty &&
         (engine.phaseStart - workEnd).abs() <=
             SessionEngine.phaseEndTolerance) {
-      // The engine leaves the completed work before the next phase's cues
-      // are collected. Preserve only the timely cues explicitly due at its
-      // natural endpoint, including the last repetition's count.
-      final exitCues = [
+      exits = [
         for (final (i, cue) in previousCues.indexed)
           if (cue.atWorkEnd &&
               !_fired.contains(i) &&
-              (cue.at - workSeconds).abs() <= SessionEngine.phaseEndTolerance &&
-              t - workEnd <= _tolerance(cue))
+              (cue.at - workSeconds).abs() <= SessionEngine.phaseEndTolerance)
             FiredCue(workEnd, cue),
       ];
-      final nextCues = _due(t);
-      final countdownStarted = nextCues.any(
-        (fired) => fired.cue.onBeat && fired.time <= workEnd + 1e-9,
-      );
-      return [
-        ...exitCues.where((fired) => !countdownStarted || !fired.cue.onBeat),
-        ...nextCues,
-      ];
     }
-    return _due(t);
+    _load();
+    _pendingEnd = exits;
+    return true;
   }
 
   List<FiredCue> _due(double t) {
@@ -122,7 +135,7 @@ class SessionRunner {
   }
 
   void skip(double t, {bool playCountedGo = true}) {
-    if (engine.inSkippedCountIn) return;
+    if (engine.inSkippedCountIn || engine.done || _advance(t)) return;
     final go = playCountedGo ? script.skippedPrepGo(engine.phase) : null;
     engine.skip(t, countedGoSeconds: go?.speechWindow ?? 0);
     _skippedPrepGo = engine.inSkippedCountIn ? go : null;

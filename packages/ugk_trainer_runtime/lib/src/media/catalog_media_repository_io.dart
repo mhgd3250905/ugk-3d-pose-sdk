@@ -630,23 +630,27 @@ class _FileStore implements CatalogMediaFileStore {
   Future<void> _clearVideoCache() async {
     _check();
     await _videoCache.clear();
-    // Only this handle's completed/cancelled job namespace may clean its own
-    // stale parts. Global eviction never visits another handle's partial bytes.
-    for (final video in videos) {
-      final target = _object(video);
-      if (_videoCache.pins.containsKey(catalogVideoContentPath(video.sha256))) {
-        continue;
-      }
-      if (!await target.parent.exists()) continue;
-      final filename = target.uri.pathSegments.last;
-      final ownedPart = RegExp(
-        '^${RegExp.escape(filename)}\\.\\d+_\\d+_\\d+\\.part\$',
-      );
-      await for (final entry in target.parent.list(followLinks: false)) {
-        if (entry is File && ownedPart.hasMatch(entry.uri.pathSegments.last)) {
-          await entry.delete();
-        }
-      }
+    _check();
+    if (videos.isEmpty) return;
+    // Every video shares one content directory. Scan it once while holding
+    // the publication queue, limiting cleanup to this catalogue's video paths.
+    final owned = {
+      for (final video in videos) catalogVideoContentPath(video.sha256),
+    };
+    final root = _videoCache.root;
+    final content = _videoCache.safeFile(root, 'content/.path-check').parent;
+    if (!await content.exists()) return;
+    final part = RegExp(r'^(.+)\.\d+_\d+_\d+\.part$');
+    await for (final entry in content.list(followLinks: false)) {
+      if (entry is! File || !entry.path.endsWith('.part')) continue;
+      final name = entry.uri.pathSegments.last;
+      final filename = part.firstMatch(name)?.group(1);
+      if (filename == null) continue;
+      final path = 'content/$filename';
+      // A peer can pin content during the asynchronous directory walk.
+      if (!owned.contains(path) || _videoCache.pins.containsKey(path)) continue;
+      _check();
+      _videoCache.safeFile(root, 'content/$name').deleteSync();
     }
   }
 

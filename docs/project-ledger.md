@@ -1,8 +1,24 @@
 # 项目维护台账
 
-更新日期：2026-11-22。仓库：[mhgd3250905/ugk-3d-pose-sdk](https://github.com/mhgd3250905/ugk-3d-pose-sdk)。
+2026-12-12 更新。[mhgd3250905/ugk-3d-pose-sdk](https://github.com/mhgd3250905/ugk-3d-pose-sdk)
 
 本台账统一记录维护状态、已合并成果、验证证据和待办。包版本、接口行为仍以对应清单和实现为准；发布历史保留在 CHANGELOG。表内 SHA 是核验快照，后续文档提交会推进 main，不能把快照当成永远最新的分支指针。
+
+## 2026-12-12 训练 SDK 核对
+
+本次修复从远端 `main` 的 `3a4318a` 分出。该提交对应 Git 标签 `ugk_trainer-v1.0.6`，未包含本次修复。五个包的 pubspec 版本和 `poseHubCatalogSdkVersion` 均为 1.0.3。宿主按 Git 引用固定源码，渠道按兼容版本判断 `min_sdk`。发包前仍需按 [RELEASING](../RELEASING.md) 核对目标渠道。
+
+| Git 标签后缀 | 提交 | 内置目录 |
+|---|---|---|
+| v1.0.6 | `3a4318a` | r2-v44 |
+| v1.0.5 | `5dcb055` | r2-v40 |
+| v1.0.4 | `bc1055e` | r2-v29 |
+| v1.0.3 | `5570c93` | r2-v24 |
+| v1.0.2 | `e23f3ba` | r2-v23 |
+
+标签前缀为 `ugk_trainer-`。r2-v44 含 340 项，其中 339 项可训练，随包 340 张站姿图。主目录 SHA-256 为 `aebb8ff664054fe9e0247d76cdb070ab7dcfa9866be0f8be6b1bb843284a8317`。r2-v46 在本次核对时仍属独立的 [Draft PR #43](https://github.com/mhgd3250905/ugk-3d-pose-sdk/pull/43)。
+
+候选修复、复现证据和失效文档见[训练 SDK 审查报告](reports/trainer-audit-20261212.md)。旧 R1 构建门禁依赖已移除的样例资源，不能证明本次 APK 的隔离性。
 
 ## 候选快照：SDK 1.0.2 / Pose-Hub r2-v23（2026-11-22）
 

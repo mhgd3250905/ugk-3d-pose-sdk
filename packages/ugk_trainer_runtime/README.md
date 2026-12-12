@@ -1,12 +1,12 @@
 # ugk_trainer_runtime
 
 训练播放的唯一实现：`SessionBuilder`、`SessionEngine`、`SessionResult`、voice/media、
-训练 UI、`TrainerSlideRoute` 和 Android/iOS 插件。包内仅含公共网页播放器、静音音轨与
-alpha shader，**不含动作目录、封面、视频、action-kit 或动作命名语音**。
+训练 UI、`TrainerSlideRoute` 和 Android/iOS 插件。包内有公共网页播放器、静音音轨、
+alpha shader、中英文倒计时和离线动作名语音及清单。动作目录、封面、视频和 action-kit 由宿主或兼容包提供。
 
 依赖方向为 `ugk_trainer → ugk_trainer_runtime → ugk_coach`。旧包保留历史全量资源，
 转导出这里的类型；同时导入新旧入口得到的是同一个类型、静态状态和插件，不需要转换 DTO。
-`ugk_coach_ui` 继续不依赖 Coach/Trainer；本批没有创建 `ugk_coach_chat`。
+`ugk_coach_ui` 引用 `ugk_coach` 的展示更新进度类型。对话模块见 [ugk_coach_chat](../ugk_coach_chat/README.md)。
 
 ## 接入
 
@@ -70,8 +70,8 @@ ruby tool/run_ios_packed_alpha_tests.rb /absolute/path/to/Flare/app <simulator-U
 
 用[白名单闭包生成工具](../../docs/trainer-assets-closure.md)把获批 manifest 生成到
 宿主自己的资产目录，在 pubspec 中加入生成的逐文件清单，并用对应根路径加载目录、
-海报和 `DrillMedia`。可运行的最小构建模板见
-[trainer_runtime_minimal](../../examples/trainer_runtime_minimal/README.md)。
+海报和 `DrillMedia`。[最小构建模板](../../examples/trainer_runtime_minimal/README.md)
+记录 R1 拆包方式。旧模板的纯静音资源假设已失效，不能用于判定当前包的资源范围。
 
 runtime 没有默认动作库。`PoseHubActionLibrary.load()` 和 `PoseHubStandingImage`
 保留的历史默认 URI 属于旧包兼容契约；runtime-only 宿主必须传自己的目录和海报。

@@ -548,7 +548,6 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   bool _audioRestarting = false;
   int _audioOwner = 0;
   StreamSubscription<AudioInterruption>? _interruptions;
-  double? _endedAt;
   String? _subtitle;
   final _v1PrepCues = Expando<int>();
   final _v1WorkCues = Expando<int>();
@@ -606,6 +605,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
 
   double get _t => _clock.elapsedMicroseconds / 1e6;
   bool get _paused => !_clock.isRunning;
+  bool get _emptyPreview => _preview && _engine.done;
   SessionEngine get _engine => _runner.engine;
   SessionPhase get _phase => _engine.phase;
   TrainerTheme get _th => widget.theme;
@@ -704,9 +704,13 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       bundledCountIn: true,
     );
     _prepareVoiceForPhase();
-    if (_engine.done) _preview = false;
     _waitingForStart =
         widget.startMode == TrainerStartMode.training && _startGate != null;
+    final gate = _startGate;
+    if (gate != null) unawaited(_awaitStartGate(gate));
+    // Filtering can remove every drill. Only an explicitly started training
+    // session may finish with zero exercises. A preview stays unstarted.
+    if (_emptyPreview) return;
     _configureMedia();
     if (!_waitingForStart) {
       _recorder = SessionRecorder(
@@ -760,8 +764,6 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       _timer = Timer.periodic(widget.tick, (_) => _tick());
       WidgetsBinding.instance.addPostFrameCallback((_) => _tick());
     }
-    final gate = _startGate;
-    if (gate != null) unawaited(_awaitStartGate(gate));
   }
 
   @override
@@ -908,7 +910,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     _mediaPlaybackHandle.dispose();
     unawaited(_interruptions?.cancel());
     if (_screenAwakeHeld) ScreenAwake.release();
-    if (!_waitingForStart) {
+    if (!_waitingForStart && !_emptyPreview) {
       _queue.cancelAll(_t);
       unawaited(_endAudio());
     }
@@ -916,14 +918,15 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     if (_trainingStarted && !_recorder.finished) {
       // Closed without the done view (route removed): still record it.
       _runner.finish(_t);
-      _endedAt ??= _t;
       unawaited(_saver(_result()));
     }
     super.dispose();
   }
 
+  // Entering done fixes the active endpoint, even when a delayed tick or
+  // route disposal observes it later. Manual exits enter done at tap time.
   SessionResult _result() =>
-      _recorder.finish(_engine, activeSeconds: _endedAt ?? _t);
+      _recorder.finish(_engine, activeSeconds: _engine.phaseStart);
 
   void _startPreviewTraining() {
     if (!_preview || _startingTraining || _leavingPreview) return;
@@ -1091,6 +1094,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   }
 
   void _configureMedia() {
+    if (_emptyPreview) return;
     final preparer = widget.poseHubMediaPreparer;
     final currentOnly = !widget.prefetchUpcomingPoseHubMedia;
     final nextOnly = !currentOnly && widget.mediaDownloadState != null;
@@ -1216,7 +1220,6 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         _retireMedia();
       }
     }
-    _endedAt ??= t;
     _clock.stop();
     // Keep the closing line (including queued tails) audible before ending
     // the silent loop and the foreground hold. A replay cancels this owner.
@@ -1348,7 +1351,6 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       onStarted: _onCueStarted,
       bundledCountIn: true,
     );
-    _endedAt = null;
     _subtitle = null;
     _shownGen = -1;
     _shownKey = '';
@@ -1717,7 +1719,6 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   void _endEarly() {
     _queue.cancelAll(_t);
     _runner.finish(_t);
-    _endedAt ??= _t;
     _onDone(_t);
     setState(() {});
   }
@@ -2145,6 +2146,27 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   }
 
   Widget _playerBody(SessionPhase phase, TrainerDrill? drill) {
+    if (_emptyPreview) {
+      return SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(TrainerSpace.x5),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_s.mediaUnavailable, style: _th.body),
+                const SizedBox(height: TrainerSpace.x4),
+                FilledButton(
+                  key: const ValueKey('close'),
+                  onPressed: _close,
+                  child: Text(_s.close),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (_engine.done &&
         !_exitingEarly &&
         !_waitingForStart &&
@@ -3617,7 +3639,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     final value = _v1FinalPhase == null ? _counterValue(p, t) : '0';
     final beatCountIn = _usesBeatCountIn(p);
     final unit = counted
-        ? _s.repsCaption(p.reps!)
+        ? _s.repsCaption(p.countedSetReps ?? p.reps!)
         : working
         ? _s.secondsCaption
         : beatCountIn

@@ -1,10 +1,26 @@
 # Changelog
 
-## SDK 1.0.3 — 2026-11-24 (unreleased)
+## 训练 SDK 修复候选（未发布）
+
+- 修正阶段结束时的跳过操作、连续分段的计数目标、空预览误保存和回调延迟导致的训练总时长虚增。
+- 自然结束时点跳过，仍按时效规则交付末次报数和收组提示。提前跳过保持静音。
+- 目录损坏后重新获取更新指针。清理视频临时文件时只遍历一次共享目录，保留正在使用的文件。
+
+## Git 标签 ugk_trainer-v1.0.4 至 v1.0.6
+
+| Git 标签 | 提交 | 内置 Pose-Hub |
+|---|---|---|
+| `ugk_trainer-v1.0.6` | `3a4318a` | r2-v44 |
+| `ugk_trainer-v1.0.5` | `5dcb055` | r2-v40 |
+| `ugk_trainer-v1.0.4` | `bc1055e` | r2-v29 |
+
+以上是 Git 快照。各包清单和目录兼容版本在这三个快照中均为 1.0.3。
+
+## SDK 1.0.3 — 2026-11-24（Git 标签 ugk_trainer-v1.0.3）
 
 - 内置 Pose-Hub r2-v24（旧动作修复 r2，139 个动作重渲）。同步 dev 渠道的主目录、语义目录和 285 张透明站姿首帧。视频继续按需下载。
 
-## SDK 1.0.2 — 2026-11-22 (unreleased)
+## SDK 1.0.2 — 2026-11-22（Git 标签 ugk_trainer-v1.0.2）
 
 - Update training plans independently of the action catalog through the existing channel pointer. Offline, use the last verified compatible snapshot or the app's bundled copy. Active and resumable workouts keep their selected plan and voice manifest. Reuse bundled or cached voice clips by SHA-256 and accept both the schema-1 file list and published Pose-Hub voice lines.
 - Bundle the stable Pose-Hub r2-v23 catalog and transparent standing first frames for its 285 actions. The main catalog is 5,933,097 bytes with SHA-256 `2d917caf4bdd4db33162ece69aceb238be311eaa27b851afba3b4a2e3db51b6d`. Videos still download on demand.

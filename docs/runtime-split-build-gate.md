@@ -1,5 +1,7 @@
 # Runtime 拆包的实际构建门禁
 
+> **历史 R1 验证，2026-12-12 复核。** 当前树已移除 `app-test-pack-r1`，下方脚本在准备输入时就会失败。旧白名单也未包含现有的离线动作名和倒计时。历史结果仅适用于原提交。详见[审查报告](reports/trainer-audit-20261212.md)。
+
 `tool/verify_trainer_runtime_bundle.py` 在 SDK 自己的 `build/` 中生成两个最小
 Flutter Android 宿主。二者使用同一份界面、媒体输入、Android 模板和构建参数，
 只把直接依赖从 `ugk_trainer_runtime` 换为兼容入口 `ugk_trainer`。真实 App 的

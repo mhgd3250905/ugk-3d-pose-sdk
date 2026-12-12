@@ -268,30 +268,40 @@ class PoseHubCatalogUpdater {
   Future<PoseHubCatalogUpdateOutcome> _check() async {
     _display = null;
     final state = await _readState();
-    // Older SDKs used the same state file but ignored plans. Re-read their
-    // pointer once, even when its stored ETag still matches the server.
     final scope = '${config.sdkVersion}:${config.pointerUri}';
+    final storedEtag = state['etag'];
+    final storedPack = state['catalog_pack'];
     final storedPlan = state['plan_snapshot'];
-    final canReuseEtag =
-        state['plan_scope'] == scope &&
-        (storedPlan is! String || await _planStore.lookup(storedPlan) != null);
-    final previousEtag = canReuseEtag && state['etag'] is String
-        ? state['etag'] as String
-        : null;
-    String? etag = previousEtag;
-    String? etagPlan = canReuseEtag && storedPlan is String ? storedPlan : null;
+    String? etag;
+    String? etagPack;
+    String? etagPlan;
     PoseHubCatalogUpdateOutcome outcome;
     try {
-      await _pruneAssetsOnFreshLaunch();
-      outcome = await _run(previousEtag, (value, snapshotId) {
+      final startupCache = await _pruneAssetsOnFreshLaunch();
+      late final local = _local(verified: startupCache);
+      // A 304 only validates the remote pointer. If a previous install has
+      // fallen back to the bundle, ask for the pointer again to repair it.
+      // Older state files have no pack, so require one unconditional check.
+      if (state['plan_scope'] == scope &&
+          storedEtag is String &&
+          storedPack is String &&
+          (storedPlan is! String ||
+              await _planStore.lookup(storedPlan) != null) &&
+          ((loadLocal == null &&
+                  storedPack == PoseHubActionLibrary.packVersion) ||
+              poseHubPackVersionOf(await local) == storedPack)) {
+        etag = storedEtag;
+        etagPack = storedPack;
+        if (storedPlan is String) etagPlan = storedPlan;
+      }
+      outcome = await _run(etag, () => local, (value, pack, snapshotId) {
         etag = value;
+        etagPack = pack;
         etagPlan = snapshotId;
       });
     } on _Failure catch (failure) {
-      etag = previousEtag;
       outcome = _fail(failure.reason, failure.pack);
     } catch (error) {
-      etag = previousEtag;
       outcome = _fail('unexpected: $error', null);
     }
     if (outcome != PoseHubCatalogUpdateOutcome.failed && _display == null) {
@@ -306,6 +316,7 @@ class PoseHubCatalogUpdater {
           jsonEncode({
             'last_checked_at': _now().toUtc().toIso8601String(),
             'etag': ?etag,
+            'catalog_pack': ?etagPack,
             'plan_scope': scope,
             'plan_snapshot': ?etagPlan,
           }),
@@ -319,7 +330,8 @@ class PoseHubCatalogUpdater {
 
   Future<PoseHubCatalogUpdateOutcome> _run(
     String? previousEtag,
-    void Function(String? etag, String? planSnapshotId) keepEtag,
+    Future<coach.PoseHubAppTestCatalog> Function() getLocal,
+    void Function(String? etag, String pack, String? planSnapshotId) keepEtag,
   ) async {
     final pointerResponse = await _get(
       config.pointerUri,
@@ -347,7 +359,7 @@ class PoseHubCatalogUpdater {
       debugPrint(warning.toString());
       onEvent?.call(warning);
     }
-    final local = await _local();
+    final local = await getLocal();
     final localPack = poseHubPackVersionOf(local);
     final PoseHubCatalogUpdateOutcome outcome;
     try {
@@ -361,7 +373,9 @@ class PoseHubCatalogUpdater {
         ? pointer.pack
         : localPack;
     final plans = await _updatePlans(pointer, activePack);
-    if (!plans.retry) keepEtag(pointerResponse.etag, plans.snapshotId);
+    if (!plans.retry) {
+      keepEtag(pointerResponse.etag, activePack, plans.snapshotId);
+    }
     return outcome;
   }
 
@@ -706,27 +720,29 @@ class PoseHubCatalogUpdater {
     if (failed case final error?) throw error;
   }
 
-  Future<void> _pruneAssetsOnFreshLaunch() async {
+  Future<coach.PoseHubAppTestCatalog?> _pruneAssetsOnFreshLaunch() async {
     final images = _images;
-    if (images == null || _startupPruneChecked) return;
+    if (images == null || _startupPruneChecked) return null;
     _startupPruneChecked = true;
-    if (_inUsePredecessors.containsKey(images.rootDirectory)) return;
+    if (_inUsePredecessors.containsKey(images.rootDirectory)) return null;
     try {
       final bytes = await store.read(_currentName);
-      if (bytes == null) return;
+      if (bytes == null) return null;
       final record = jsonDecode(utf8.decode(bytes));
       if (record is! Map<String, Object?> || record['assets_ready'] != true) {
-        return;
+        return null;
       }
       final current = await readVerifiedPoseHubCatalog(store);
-      if (current == null) return;
+      if (current == null) return null;
       await _pruneAssets(
         [current],
         images,
         retiredFiles: await _readRetiredMedia(poseHubPackVersionOf(current)),
       );
+      return current;
     } catch (error) {
       debugPrint('PoseHub catalogue startup cleanup deferred: $error');
+      return null;
     }
   }
 
@@ -790,7 +806,9 @@ class PoseHubCatalogUpdater {
     }
   }
 
-  Future<coach.PoseHubAppTestCatalog> _local() async {
+  Future<coach.PoseHubAppTestCatalog> _local({
+    coach.PoseHubAppTestCatalog? verified,
+  }) async {
     try {
       final custom = loadLocal;
       if (_images == null) {
@@ -798,16 +816,20 @@ class PoseHubCatalogUpdater {
         return await readVerifiedPoseHubCatalog(store) ??
             await PoseHubActionLibrary.loadBundled();
       }
-      final verified = await readVerifiedPoseHubCatalog(store);
-      final fallback = await (custom == null
-          ? PoseHubActionLibrary.loadBundled()
-          : custom());
-      if (verified == null) return fallback;
-      final order = comparePoseHubPacks(
-        poseHubPackVersionOf(verified),
-        poseHubPackVersionOf(fallback),
-      );
-      return order != null && order < 0 ? fallback : verified;
+      verified ??= await readVerifiedPoseHubCatalog(store);
+      // Compare the immutable bundled pack without parsing its entire index
+      // on a normal 304 when the verified cache is newer.
+      final fallback = await custom?.call();
+      if (verified != null) {
+        final order = comparePoseHubPacks(
+          poseHubPackVersionOf(verified),
+          fallback == null
+              ? PoseHubActionLibrary.packVersion
+              : poseHubPackVersionOf(fallback),
+        );
+        if (order == null || order >= 0) return verified;
+      }
+      return fallback ?? await PoseHubActionLibrary.loadBundled();
     } catch (error) {
       throw _Failure('local_catalog_unavailable: $error');
     }

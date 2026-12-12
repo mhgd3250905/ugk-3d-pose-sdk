@@ -1,4 +1,6 @@
-# ugk_trainer 0.4.2
+# ugk_trainer 训练 SDK
+
+Git 标签、清单版本和内置目录的对应关系见[项目维护台账](../../docs/project-ledger.md)。`ugk_trainer-v1.0.6` 内置 r2-v44，含 340 个动作、339 个可训练动作和 340 张站姿图。展示更新与按需媒体见[出包与更新说明](../../RELEASING.md)。
 
 本包现为 `ugk_trainer_runtime` 的兼容入口，保留历史全量动作资产及旧资源键。
 Engine、Result、voice/media、训练 UI、路由和 Android 插件只有 runtime 中的一份实现；
@@ -21,7 +23,7 @@ main 块现按 rounds 整块重复，保留每轮分组、双侧与分段；轮�
 目录仓库的 `onTiming` 日志、优先级队列及 ready 加首帧的完成条件见
 [下载进度与提速接入说明](../../docs/media-progress-r1.md)。SF 的仓库、状态和日志桥接另单接入。
 
-## 训练体验修复（待验收分支）
+## 训练体验
 
 ### 播放器 V1 主题
 
@@ -47,13 +49,13 @@ main 块现按 rounds 整块重复，保留每轮分组、双侧与分段；轮�
 
 训练舞台在透明媒体后绘制浅色或深色的低对比透视地板，不改变训练页布局。默认地平线和接地位置是视觉估算；当前随包目录没有与发布素材绑定的逐动作相机矩阵或接地坐标。宿主若有经验证的素材坐标，可为对应 `TrainerDrill.floorGeometry` 传入 `TrainerFloorGeometry(horizon: ..., ground: ..., vanishingX: ...)`，坐标均相对于方形媒体帧，缺省使用估算值。静帧和媒体均须保留 alpha 才能透出地板。
 
-## 宿主媒体准备与 v3 逐文件素材
+## 历史接入记录 · 0.5.0 宿主媒体准备与 R1 v3 逐文件素材
 
 0.5.0 取消独立准备页与计时门禁。可选注入 `mediaPreparer`，实现 `PoseHubMediaPreparer.prepareAction(action)` 并返回 `PoseHubMediaProgress` / `PoseHubMediaReady(mediaBaseUri:)` / `PoseHubMediaFailed(reason:)` 事件流。宿主负责下载、缓存及 `file.bytes` / `file.sha256` 校验；SDK 编排最多两个并发准备任务、消费最终本地目录，不实现下载缓存。计时与播报照常开始，原始 alpha WebP 随包显示，失败保持静帧并静默重试；视频首帧可呈现后在原位淡入。不注入时保留本地 `mediaBaseUri` 播放。[接口与限制](../../docs/feedback-r1-part1.md)。
 
 v3 的 657 个媒体文件共 163,351,529 bytes，以 Cloudflare R2 独立对象分发（media.uuugk.win/pack/r1-v3/），GitHub Release 仅保留 catalog 和整包 ZIP 备份；`file.downloadUri` 给出稳定 URL，原 `file.path` 供宿主按原目录落盘。根 catalog 不再用固定 v2 SHA 作准入门槛，而按自身版本、文件清单和语义字段校验。完整签名、事件/取消契约与 URL 规则见[v3 接入指南](../../docs/posehub-app-test-pack-r1-v3.md)。
 
-## 219 动作素材包
+## 历史接入记录 · R1 的 219 动作素材包
 
 `PoseHubActionLibrary.load()` 保留原始 219 动作元数据；`semanticCompleteActions` 为 211 个，`pendingActions` 为 8 个。AI 投影和用户动作库都排除待补动作。`PoseHubActionBrowser` 显示两列透明人物与中文名，中文名称/别名搜索和器械、部位、类型可组合筛选；点击卡片直接进入单动作训练。219 张原 cover WebP 按原 SHA 随包提供，离线可见，共 5,316,554 bytes；未改任何素材。187 张 cover 与视频首帧不同，其中 183 张属于用户库；[逐动作核对清单](../../docs/evidence/feedback-r1-part1/standing-first-frame-audit.md)记录差异与判定方法。
 
@@ -105,9 +107,9 @@ DrillMediaView(
 
 拼接视频为 720×1440 H.264：上半为完整 720×720 RGB，下半为同帧、同尺寸的灰度 alpha，黑色透明、白色不透明。`packedAlphaPosterAsset` **必须是该视频第 0 帧的透明 PNG/WebP**，不能换成挑选姿态的 cover；cover/thumbnail 可供列表单独使用。两项 packed asset 都存在才尝试透明路径；`bundledOnly: true` 表示这些资源及回退资源已由 App 验证并打包，不从继承的其他版本媒体 repository 解析或下载，也不显示下载中的提示。
 
-当前透明路径限定 Android＋Impeller，运行时可检查 `UgkPackedAlphaVideo.isSupported`；本轮实机环境为 Impeller Vulkan。iOS、Web、Skia、不支持的后端或 packed 解码/着色失败会使用既有普通 MP4 路径；没有普通视频时保留静帧。App 应提供适配主题的普通 `videoAsset/posterAsset`，必要时同时提供 `lightVideoAsset/lightPosterAsset`。SDK 不会通过 CSS 混合把普通 MP4 伪装成透明视频。
+当前 Android 和 iOS 均有透明视频实现，是否可用以 `UgkPackedAlphaVideo.isSupported` 为准。iOS 要求见 [runtime 说明](../ugk_trainer_runtime/README.md)。原实机验证环境为 Android Impeller Vulkan。不支持的后端或 packed 解码/着色失败时使用普通 MP4 路径，没有普通视频时保留静帧。App 应提供适配主题的普通 `videoAsset/posterAsset`，必要时同时提供 `lightVideoAsset/lightPosterAsset`。
 
-底层 `UgkPackedAlphaVideo(asset: ..., controller: ...)` 使用 MediaPlayer＋SurfaceProducer，并以 `MEDIA_INFO_VIDEO_RENDERING_START` 区分真实首帧与初始化元数据；直接使用底层组件时，调用方需处理 controller 的失败状态及回退。完整 2h Texture 先经过 `ImageFilter.shader` 合成，再由外层 matrix image filter 压到 h，避免先压缩 packed 输入而丢失一半垂直细节。没有逐帧 Dart `toImage`、像素回读或 canvas capture；只有缺目标 poster 的既有切换协议可显式请求一次快照。参见 [GPU 路径与来源说明](lib/src/media/packed_alpha_sources.md)。
+Android 底层 `UgkPackedAlphaVideo(asset: ..., controller: ...)` 使用 MediaPlayer＋SurfaceProducer，并以 `MEDIA_INFO_VIDEO_RENDERING_START` 区分真实首帧与初始化元数据。直接使用底层组件时，调用方需处理 controller 的失败状态及回退。完整 2h Texture 先经过 `ImageFilter.shader` 合成，再由外层 matrix image filter 压到 h，避免先压缩 packed 输入而丢失一半垂直细节。没有逐帧 Dart `toImage`、像素回读或 canvas capture。只有缺目标 poster 的既有切换协议可显式请求一次快照。参见 [GPU 路径与来源说明](../ugk_trainer_runtime/lib/src/media/packed_alpha_sources.md)。
 
 `playing: false` 仅展示静帧、不创建解码器；`playing: true, paused: true` 暂停已有解码器并保留画面。`TrainerPlayer` 中既有 150ms 最后目标合并、首帧门禁和 120ms 视频/透明首帧封面交接继续生效；自定义 media builder 仍须使用稳定 key。
 
@@ -169,7 +171,7 @@ FlareLab 使用交付回执的 main 完整 SHA 固定依赖；接入后做锁屏
 
 三 App（托马斯 3D-Body / 开胯 HipLab / SmartFit）共用的跟练模块。方案见仓库根目录 `docs/trainer-plan.md`。
 
-当前包版本以 [pubspec.yaml](pubspec.yaml) 为准，版本历史见 [CHANGELOG.md](CHANGELOG.md)，合并与验证记录见[项目维护台账](../../docs/project-ledger.md)。本包与根包 `ugk_coach` 0.5.0 独立管理版本；`publish_to: none`，版本归档不表示 pub.dev 发布。
+当前包版本以 [pubspec.yaml](pubspec.yaml) 为准，版本历史见 [CHANGELOG.md](CHANGELOG.md)，合并与验证记录见[项目维护台账](../../docs/project-ledger.md)。本包与根包 `ugk_coach` 独立管理版本。清单声明 `publish_to: none`。
 
 | 层 | 内容 | 来源 |
 |---|---|---|
@@ -201,7 +203,7 @@ dependencies:
     git:
       url: https://github.com/mhgd3250905/ugk-3d-pose-sdk
       path: packages/ugk_trainer
-      ref: ugk_trainer-v0.3.1
+      ref: ugk_trainer-v1.0.6
 ```
 
 ```dart
@@ -305,7 +307,9 @@ await media.clearCache();
 
 ## 测试
 
-当前 0.2.0 验收源码 `64a54874307449c8685577f8eeb913296b207a7c` 的 `flutter test --no-pub --reporter expanded` 为 207 项通过，静态分析无问题；根包 456 项、共享 Schema 样例 12 个通过，SmartFit 临时副本 41 项定向回归通过。完整命令与边界见[0.2.0 验证记录](../../docs/trainer-020-verification-2026-10-23.md)。后续批准状态与本次收束仅改文档，复用已验源码证据。
+本次训练计数、显示与动作加载的复现步骤和结果见[2026-12-12 审查报告](../../docs/reports/trainer-audit-20261212.md)。
+
+**0.2.0 历史验收**　源码 `64a54874307449c8685577f8eeb913296b207a7c` 的 `flutter test --no-pub --reporter expanded` 为 207 项通过，静态分析无问题。根包 456 项、共享 Schema 样例 12 个通过，SmartFit 临时副本 41 项定向回归通过。完整命令与边界见[0.2.0 验证记录](../../docs/trainer-020-verification-2026-10-23.md)。
 
 **0.1.7 历史复审：** `flutter test --no-pub` 为 170 项通过，`flutter analyze --no-pub` 为 0 问题，source 为 `b84881f58c035b1fce2ff929cdb207e465821c92`；其与合入提交 `eb29c749a52c1b226841726a3fba8e9f62e9e6be` 整树一致。0.1.7 收束仅调整版本与文档，验证命令和适用性见[维护台账](../../docs/project-ledger.md)。
 

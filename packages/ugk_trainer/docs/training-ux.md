@@ -25,7 +25,9 @@ Start contracts the primary button for 300 ms (`easeOutCubic`), fades the traini
 controls in for 250 ms, then starts preparation. The media subtree and player
 instance remain mounted. Leaving preview, including during this transition,
 does not save an unstarted workout. No camera, video crop, asset or rotation
-change is included in this work.
+change is included in this work. If filtering removes every playable drill,
+preview shows an unavailable message and a close button. Direct training
+retains its existing empty-session callback.
 
 `PoseHubSinglePracticePage.startMode` also defaults to `training`. The bundled
 action browser explicitly requests preview; its single-action preparation is
@@ -65,7 +67,11 @@ records remain readable. `ItemResult.completedReps` is also optional. Clocked
 repetitions count complete rhythm cycles actually visited, including partial
 and skipped work; self-paced repetitions count only after Complete set. These
 are player rhythm/user-confirmed counts, not sensor measurements. Duration
-comes from recorded active time; the third metric uses repetitions when
+ends at the engine's transition to done, even if the next timer callback
+arrives late. In `RepCountTiming.beatStart`, consecutive counted segments of
+the same set and side share one display target. The recorder still measures
+each segment separately. Legacy counting keeps its per-segment display.
+The third metric uses repetitions when
 available, otherwise recorded work duration. No calorie estimate is shown.
 
 ## Theme and fixed values

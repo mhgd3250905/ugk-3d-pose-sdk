@@ -1,5 +1,9 @@
 # Minimal runtime asset-bundle gate
 
+> Historical R1 fixture. The current SDK no longer includes the source R1 pack.
+> Its runtime also includes offline names and countdown audio. See the
+> [gate status](../../docs/runtime-split-build-gate.md) before using this example.
+
 The executable gate is `tool/verify_trainer_runtime_bundle.py`. It generates two
 otherwise identical, disposable Flutter Android hosts under this SDK's ignored
 `build/` directory. No real App, dependency pin, or device is changed.

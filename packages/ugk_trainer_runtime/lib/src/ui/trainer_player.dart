@@ -587,6 +587,8 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   bool _leavingPreview = false;
   Timer? _startTimer;
   bool _resumeAfterCues = false;
+  bool _cuesExpanded = false;
+  bool _choosingDiscomfort = false;
   int _cueInterruptionRevision = 0;
   TrainingFeeling? _feeling;
   SessionResult? _completionReceipt;
@@ -616,7 +618,9 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
 
   bool get _guidedPlayback => _voice.settings.voice || _voice.settings.chimes;
   bool get _trainingMediaControls =>
-      _guidedPlayback && TrainingKeepAlive.supportsMediaControls;
+      widget.keepAlive &&
+      _guidedPlayback &&
+      TrainingKeepAlive.supportsMediaControls;
 
   void _startTrainingHold({bool paused = false}) {
     _noticeState = null;
@@ -652,10 +656,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       // Rest phases point at the upcoming drill for the app's preview.
       // Keep the exercise just performed in the notification title/art.
       for (final visit in _engine.visits.reversed) {
-        if (visit.phase case SessionPhase(
-          isWork: true,
-          :final exerciseId,
-        )) {
+        if (visit.phase case SessionPhase(isWork: true, :final exerciseId)) {
           actionId = exerciseId;
           break;
         }
@@ -770,6 +771,8 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         !mounted ||
         _engine.done ||
         _closing ||
+        _cuesExpanded ||
+        _choosingDiscomfort ||
         _preview ||
         _waitingForStart ||
         _audioRestarting) {
@@ -856,9 +859,6 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     _startGate = widget.startGate ?? _experience?.control.startGate;
     _plan = widget.plan;
     _voice = widget.voice ?? TrainerVoice.silent;
-    if (_voice.output case final JustAudioVoiceOutput output) {
-      output.enableIOSNowPlaying = widget.keepAlive && _guidedPlayback;
-    }
     _soundEnabled = _voice.settings.voice || _voice.settings.chimes;
     _script =
         _voice.scriptBuilder?.call(_voice.source, _voice.settings.language) ??
@@ -914,7 +914,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     if (!_preview &&
         !_waitingForStart &&
         (_voice.settings.voice || _voice.settings.chimes)) {
-      unawaited(_voice.output.begin());
+      unawaited(_beginAudio());
     }
     if (_voice.output case final InterruptibleVoiceOutput out) {
       _interruptions = out.interruptions.listen(_onInterruption);
@@ -974,7 +974,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     _waitingForStart = false;
     _trainingStarted = true;
     if (_voice.settings.voice || _voice.settings.chimes) {
-      unawaited(_voice.output.begin());
+      unawaited(_beginAudio());
     }
     ScreenAwake.acquire();
     _screenAwakeHeld = true;
@@ -1108,7 +1108,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
           sessionId: widget.sessionId,
         );
         if (_voice.settings.voice || _voice.settings.chimes) {
-          unawaited(_voice.output.begin());
+          unawaited(_beginAudio());
         }
         if (widget.keepAlive) {
           _startTrainingHold();
@@ -1127,6 +1127,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
 
   void _cueSheetChanged(bool expanded) {
     if (_preview) return;
+    _cuesExpanded = expanded;
     if (expanded) {
       _resumeAfterCues = !_paused;
       _cueInterruptionRevision = _interruptionRevision;
@@ -1370,7 +1371,12 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       }
     }
     _clock.stop();
-    if (TrainingKeepAlive.supportsIOSMediaControls) _hold?.release();
+    if (_exitingEarly || TrainingKeepAlive.supportsIOSMediaControls) {
+      _hold?.release();
+    }
+    // The user already confirmed exit. A slow save must not keep a silent
+    // player active or retain the system's media controls.
+    if (_exitingEarly) unawaited(_endAudio());
     // Keep the closing line (including queued tails) audible before ending
     // the silent loop and the foreground hold. A replay cancels this owner.
     if (!_exitingEarly) {
@@ -1397,6 +1403,14 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     unawaited(saving);
   }
 
+  Future<void> _beginAudio() {
+    final output = _voice.output;
+    if (output is JustAudioVoiceOutput && widget.keepAlive && _guidedPlayback) {
+      return output.beginGuidedPlayback();
+    }
+    return output.begin();
+  }
+
   Future<void> _endAudio() {
     if (_audioEnded) return _audioEnding ?? Future<void>.value();
     _audioEnded = true;
@@ -1411,7 +1425,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     _audioEnding = null;
     _audioEnded = false;
     if (_voice.settings.voice || _voice.settings.chimes) {
-      await Future<void>.sync(_voice.output.begin).catchError((Object _) {});
+      await Future<void>.sync(_beginAudio).catchError((Object _) {});
     }
     if (_disposed || !mounted || owner != _audioOwner) return;
     _audioRestarting = false;
@@ -1517,7 +1531,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     _hapticSecond = -1;
     _progress.value = 0;
     if (!_audioEnded && (_voice.settings.voice || _voice.settings.chimes)) {
-      unawaited(_voice.output.begin());
+      unawaited(_beginAudio());
     }
     if (widget.keepAlive) {
       _startTrainingHold(paused: _audioEnded);
@@ -1849,7 +1863,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
     _soundEnabled = !_soundEnabled;
     _queue.settings = _soundSettings;
     _voice.output.volume = _soundEnabled ? _voice.settings.volume : 0;
-    if (_soundEnabled) unawaited(_voice.output.begin());
+    if (_soundEnabled) unawaited(_beginAudio());
     setState(() {});
   }
 
@@ -1922,7 +1936,7 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
   }
 
   Future<void> _discomfort({SessionPhase? completedPhase}) async {
-    if (_waitingForStart) return;
+    if (_waitingForStart || _choosingDiscomfort) return;
     if (_engine.done) return;
     final wasRunning = !_paused;
     final interruptionRevision = _interruptionRevision;
@@ -1936,19 +1950,25 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
       theme: _th,
     );
     final handler = widget.onDiscomfort;
-    final d = handler != null
-        ? await handler(context, at)
-        : _th.usePlayerV1
-        ? await showTrainerV1DiscomfortSheet(
-            context: _materialContext,
-            theme: _th,
-            strings: _s,
-          )
-        : await _defaultDiscomfort(context, at);
+    final DiscomfortDecision? d;
+    _choosingDiscomfort = true;
+    try {
+      d = handler != null
+          ? await handler(context, at)
+          : _th.usePlayerV1
+          ? await showTrainerV1DiscomfortSheet(
+              context: _materialContext,
+              theme: _th,
+              strings: _s,
+            )
+          : await _defaultDiscomfort(context, at);
+    } finally {
+      _choosingDiscomfort = false;
+    }
     if (!mounted) return;
     final mayResume =
         wasRunning && interruptionRevision == _interruptionRevision;
-    final p = completedPhase ?? _phase;
+    final p = at.phase;
     if (d != null) {
       _recorder.discomfort(
         DiscomfortEvent(
@@ -2208,8 +2228,6 @@ class _TrainerPlayerState extends State<TrainerPlayer> {
         _experience?.control.exitSaveFailed();
         if (_exitingEarly) {
           _retireMedia();
-          unawaited(_endAudio());
-          _hold?.release();
         }
         setState(() {
           _exitSaveFailed = true;

@@ -25,6 +25,7 @@ class UgkTrainerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        context?.let { TrainingSessionService.stop(it, mediaControl) }
         packedAlpha?.dispose()
         packedAlpha = null
         channel?.setMethodCallHandler(null)
@@ -62,17 +63,17 @@ class UgkTrainerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
             "setPlaybackState" -> {
                 result.success(TrainingSessionService.setPlaybackState(
-                    session, call.argument<Boolean>("paused") == true, playback(call),
+                    session, call.argument<Boolean>("paused") == true, playback(call), mediaControl,
                 ))
             }
             "setArtwork" -> {
                 val key = call.argument<String>("artworkKey")
                 val bytes = call.argument<ByteArray>("artwork")
                 result.success(key != null && bytes != null &&
-                    TrainingSessionService.setArtwork(session, key, bytes))
+                    TrainingSessionService.setArtwork(session, key, bytes, mediaControl))
             }
             "stop" -> {
-                TrainingSessionService.stop(ctx, session)
+                TrainingSessionService.stop(ctx, mediaControl, session)
                 result.success(true)
             }
             else -> result.notImplemented()

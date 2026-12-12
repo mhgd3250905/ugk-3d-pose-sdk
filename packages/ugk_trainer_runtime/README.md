@@ -2,7 +2,7 @@
 
 本包实现训练播放，提供 `SessionBuilder`、`SessionEngine`、`SessionResult`、语音、媒体、
 训练 UI、`TrainerSlideRoute` 和 Android/iOS 插件。默认包包含 9 项公共资源和离线动作名。
-r2-v44 的离线动作名由 485 个音频文件及一份清单组成。需要严格限定动作范围时，
+r2-v46 的 491 个动作名使用 981 个音频文件（英文 491 个、中文 490 个）及一份清单。需要严格限定动作范围时，
 请使用下方的[白名单包](#严格限制到指定动作)。动作目录、封面、视频和 action-kit 由宿主或兼容包提供。
 
 依赖方向为 `ugk_trainer → ugk_trainer_runtime → ugk_coach`。旧包保留历史全量资源，
@@ -66,6 +66,14 @@ ruby tool/run_ios_packed_alpha_tests.rb /absolute/path/to/Flare/app <simulator-U
 [首次验证记录](../../docs/ios-packed-alpha-20261104/verification.md)；
 新基线迁移、测试期望变更、App 接入及后台差距见
 [r2 迁移记录](../../docs/ios-packed-alpha-r2-20261107/verification.md)。
+
+### 训练系统控制
+
+开启训练保活并启用语音或提示音时，Android 前台通知显示当前动作、组数、侧别和阶段进度。
+分段计次显示整组目标。休息时保留刚完成的动作，并提示下一项。
+通知、锁屏和耳机共用播放器的暂停、继续、上一项和下一项逻辑。
+展开动作要点、填写不适反馈或确认退出时，播放器忽略系统按键，避免改变正在反馈的动作。
+确认提前退出后立即释放播放控制与音频，保存结果仍由宿主完成。无引导的保活沿用普通通知。
 
 ### iOS 锁屏和控制中心
 

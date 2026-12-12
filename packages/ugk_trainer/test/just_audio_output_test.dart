@@ -203,6 +203,36 @@ _gatedQueue(Completer<AudioSession> session, List<String> started) {
 }
 
 void main() {
+  test(
+    'iOS releases exclusive Now Playing audio before ordinary reuse',
+    () async {
+      final session = _Session([]);
+      final output = JustAudioVoiceOutput.forTesting(
+        voice: _Player([]),
+        chime: _Player([]),
+        keepAlive: _LoopPlayer([]),
+        session: () async => session,
+        iOS: true,
+      );
+      addTearDown(output.dispose);
+      await output.beginGuidedPlayback();
+      expect(
+        session.configurations.last.avAudioSessionCategoryOptions,
+        AVAudioSessionCategoryOptions.none,
+      );
+      await output.end();
+      expect(
+        session.configurations.last.avAudioSessionCategoryOptions,
+        AVAudioSessionCategoryOptions.mixWithOthers,
+      );
+      await output.begin();
+      expect(
+        session.configurations.last.avAudioSessionCategoryOptions,
+        AVAudioSessionCategoryOptions.mixWithOthers,
+      );
+    },
+  );
+
   group('slow audio initialization (PR #7 fourth review)', () {
     test('a call that went stale while the session initialized is dropped '
         'once a newer count is asked for: only the count plays and only it '

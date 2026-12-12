@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,138 @@ import 'package:ugk_coach/ugk_coach.dart';
 import 'package:ugk_trainer_runtime/ugk_trainer_runtime.dart';
 
 void main() {
+  testWidgets(
+    'opting out of system controls preserves previous exercise navigation',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TrainerPlayer(
+            plan: _plan,
+            prepSeconds: 1,
+            keepAlive: false,
+            drillOf: (id) => TrainerDrill(id: id, name: id),
+            strings: TrainerStrings.en(),
+            voice: TrainerVoice(
+              source: _voiceSource(),
+              output: _RecordingVoice(),
+              settings: const VoiceSettings(language: 'en'),
+            ),
+            mediaBuilder: (_, _) => const SizedBox(height: 50),
+            onFinished: (_) async {},
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('Set 2/2'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('prev')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('Set 1/2'), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+    },
+    variant: _mediaControlPlatforms,
+  );
+
+  test('segments display the total reps for the current set', () {
+    for (final reps in [2, 1]) {
+      final segment = SessionPhase(
+        kind: PhaseKind.work,
+        seconds: 4,
+        reps: reps,
+        countedSetReps: 3,
+        itemIndex: 0,
+        set: 1,
+        sets: 1,
+      );
+      expect(
+        TrainerStrings.en().notificationSubtitle(
+          segment,
+          exerciseCount: 1,
+          isPaused: false,
+        ),
+        endsWith(' · 3 reps'),
+      );
+    }
+  });
+
+  testWidgets(
+    'remote commands wait for discomfort and early exit releases audio before save',
+    (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const channel = TrainingKeepAlive.channel;
+      Object? session;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'start') {
+          session = (call.arguments as Map<Object?, Object?>)['session'];
+        }
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final voice = _RecordingVoice();
+      final decision = Completer<DiscomfortDecision?>();
+      final save = Completer<void>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TrainerPlayer(
+            plan: _plan,
+            prepSeconds: 1,
+            drillOf: (id) => TrainerDrill(id: id, name: id),
+            strings: TrainerStrings.en(),
+            voice: TrainerVoice(
+              source: _voiceSource(),
+              output: voice,
+              settings: const VoiceSettings(language: 'en'),
+            ),
+            mediaBuilder: (_, _) => const SizedBox(height: 50),
+            onDiscomfort: (_, _) => decision.future,
+            onFinished: (_) => save.future,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(session, isNotNull);
+      await tester.tap(find.byKey(const ValueKey('discomfort')));
+      await tester.pump();
+      bool playing() => tester
+          .widget<UgkPlayPauseButton>(find.byType(UgkPlayPauseButton))
+          .isPlaying;
+      expect(playing(), isFalse);
+      for (final command in ['resume', 'next']) {
+        await messenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(
+            MethodCall('mediaControl', {
+              'session': session,
+              'command': command,
+            }),
+          ),
+          (_) {},
+        );
+        await tester.pump();
+        expect(playing(), isFalse);
+        expect(find.text('Squat'), findsWidgets);
+        expect(find.textContaining('Set 1/2'), findsWidgets);
+      }
+      decision.complete(null);
+      await tester.pump();
+      expect(playing(), isTrue);
+      await tester.tap(find.byKey(const ValueKey('close')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.byKey(const ValueKey('close-confirm')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(voice.ends, 1);
+      save.complete();
+      await tester.pumpWidget(const SizedBox());
+      expect(voice.ends, 1);
+    },
+    variant: _mediaControlPlatforms,
+  );
+
   test('notification localizes counted, timed and resting phases', () {
     const counted = SessionPhase(
       kind: PhaseKind.work,
@@ -227,6 +361,13 @@ DrillPackVoiceSource _voiceSource() => DrillPackVoiceSource.fromPacks(
 );
 
 class _RecordingVoice extends MutedVoiceOutput {
+  int ends = 0;
+
+  @override
+  Future<void> end() async {
+    ends++;
+  }
+
   final spoken = <String>[];
 
   @override

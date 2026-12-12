@@ -210,7 +210,7 @@ class TrainerStrings {
         notificationExerciseOf(phase.itemIndex + 1, exerciseCount),
         setOf(phase.set, phase.sets),
         if (phase.side case final side?) sideName(side),
-        if (phase.reps case final reps?)
+        if (phase.countedSetReps ?? phase.reps case final reps?)
           dose(reps: true, amount: reps, perSide: false)
         else
           notificationSeconds(phase.seconds.round()),

@@ -599,10 +599,17 @@ class TrainingSessionService : Service() {
             }
         }
 
+        // Each Flutter engine starts numbering sessions at 1. Its plugin's
+        // stable callback distinguishes owners even when those ids match.
+        private fun ownsSession(session: Long, owner: (Long, String) -> Unit): Boolean =
+            session != 0L && session == desiredSession && owner === controlHandler
+
         /** State updates are scoped to the current media owner. They never
          * start a new session, acquire a lock, or reset its safety timeout. */
-        internal fun setPlaybackState(session: Long, paused: Boolean, playback: Playback?): Boolean {
-            if (session == 0L || session != desiredSession || !wantsMediaPlayback) return false
+        internal fun setPlaybackState(
+            session: Long, paused: Boolean, playback: Playback?, owner: (Long, String) -> Unit,
+        ): Boolean {
+            if (!ownsSession(session, owner) || !wantsMediaPlayback) return false
             if (playback != null) {
                 if (!rememberPlayback(playback)) return true
             } else {
@@ -612,8 +619,10 @@ class TrainingSessionService : Service() {
             return refreshHeldMedia()
         }
 
-        internal fun setArtwork(session: Long, key: String, bytes: ByteArray): Boolean {
-            if (session == 0L || session != desiredSession || key.isEmpty() ||
+        internal fun setArtwork(
+            session: Long, key: String, bytes: ByteArray, owner: (Long, String) -> Unit,
+        ): Boolean {
+            if (!ownsSession(session, owner) || key.isEmpty() ||
                 key != desiredPlayback?.artworkKey) return false
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -649,9 +658,11 @@ class TrainingSessionService : Service() {
             controlHandler = null
         }
 
-        /** Ends [session]; a stop for a session that is no longer current is dropped. */
-        fun stop(context: Context, session: Long) {
-            if (session != desiredSession) return
+        /** Detach releases only the departing engine's current session. */
+        internal fun stop(
+            context: Context, owner: (Long, String) -> Unit, session: Long = desiredSession,
+        ) {
+            if (!ownsSession(session, owner)) return
             clearDesiredSession()
             val intent = Intent(context, TrainingSessionService::class.java)
                 .setAction(ACTION_STOP)

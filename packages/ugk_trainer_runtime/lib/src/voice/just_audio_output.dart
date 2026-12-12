@@ -139,10 +139,7 @@ class JustAudioVoiceOutput
   final String _silence;
   final bool? _iOS;
 
-  /// Set by the trainer before it starts a guided iOS media session.
-  bool enableIOSNowPlaying = false;
-
-  bool get _usesExclusiveIOSAudio => _onIOS && enableIOSNowPlaying;
+  bool _usesExclusiveIOSAudio = false;
 
   bool get _onIOS =>
       _iOS ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
@@ -178,7 +175,12 @@ class JustAudioVoiceOutput
   );
 
   @override
-  Future<void> begin() {
+  Future<void> begin() => _begin(exclusiveIOS: false);
+
+  /// A guided session with system controls owns iOS playback until end().
+  Future<void> beginGuidedPlayback() => _begin(exclusiveIOS: _onIOS);
+
+  Future<void> _begin({required bool exclusiveIOS}) {
     if (_disposed) return Future<void>.value();
     if (_began) return _beginning ?? Future<void>.value();
     _began = true;
@@ -187,12 +189,17 @@ class JustAudioVoiceOutput
     final generation = ++_sessionGeneration;
     // A new page can open while the previous page is releasing its audio.
     // Finish that release before configuring or starting this session.
-    return _beginning = _initialize(generation, _ending);
+    return _beginning = _initialize(generation, _ending, exclusiveIOS);
   }
 
-  Future<void> _initialize(int generation, Future<void>? ending) async {
+  Future<void> _initialize(
+    int generation,
+    Future<void>? ending,
+    bool exclusiveIOS,
+  ) async {
     await ending;
     if (!_current(generation)) return;
+    _usesExclusiveIOSAudio = exclusiveIOS;
     try {
       final s = await _getSession();
       if (!_current(generation)) return;
@@ -325,6 +332,7 @@ class JustAudioVoiceOutput
   @override
   Future<void> end() {
     _began = false;
+    _usesExclusiveIOSAudio = false;
     _keepAliveSuppressed = true;
     _keepAliveLimit?.cancel();
     _keepAliveLimit = null;

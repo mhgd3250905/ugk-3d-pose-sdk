@@ -14,9 +14,14 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.Handler
@@ -24,6 +29,8 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import java.util.UUID
+import kotlin.math.roundToInt
 
 /**
  * Keeps a training session (player / hip check) running while the app is in
@@ -61,12 +68,17 @@ class TrainingSessionService : Service() {
     private var playbackPaused = true
     private var playbackPositionMs = 0L
     private var playbackUpdatedAt = 0L
+    private var publishedPlayback: Playback? = null
+    private var publishedArtwork: Bitmap? = null
+    private val appArtwork by lazy { makeAppArtwork() }
+    private var mediaControlId: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private var expiry: Runnable? = null
     private var lastStartId = 0
 
     /** Session whose wake lock / foreground state this service holds now. */
     private var heldSession = 0L
+    private var heldControl: ((Long, String) -> Unit)? = null
 
     /** Notification texts of the latest start (app-provided). */
     data class Notice(
@@ -77,24 +89,46 @@ class TrainingSessionService : Service() {
         val icon: String?,
     )
 
+    internal data class Playback(
+        val revision: Long,
+        val title: String,
+        val text: String,
+        val durationMs: Long,
+        val positionMs: Long,
+        val paused: Boolean,
+        val previousLabel: String,
+        val pauseLabel: String,
+        val playLabel: String,
+        val nextLabel: String,
+        val artworkKey: String,
+    )
+
+    override fun onCreate() {
+        super.onCreate()
+        runningService = this
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
         val session = intent?.getLongExtra(EXTRA_SESSION, 0L) ?: 0L
+        if (intent?.action == ACTION_CONTROL) {
+            handleNotificationControl(session, intent)
+            if (heldSession == 0L && desiredSession == 0L) stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
         val wanted = desiredSession
-        val update = intent?.action == ACTION_STATE
         val decision = decide(intent?.action == ACTION_STOP, session, wanted)
-        // Only a current START takes ownership; a state update may arrive
-        // while its START is still pending and must not create a phantom hold.
         // Always enter the foreground first: a service started with
         // startForegroundService must call startForeground even when the
         // request that reached it is a stop.
         try {
-            if (decision == Decision.HOLD && (!update || heldSession == session)) {
-                if (!update && heldSession != session) {
+            if (decision == Decision.HOLD) {
+                if (heldSession != session || heldControl !== controlHandler) {
                     releaseMediaSession()
                     heldSession = session
+                    heldControl = controlHandler
                 }
                 syncMediaSession()
             }
@@ -111,25 +145,21 @@ class TrainingSessionService : Service() {
         } catch (e: Exception) {
             Log.w(TAG, "startForeground failed", e)
             if (desiredSession == intent?.getLongExtra(EXTRA_SESSION, 0L)) {
-                desiredSession = 0L
+                clearDesiredSession()
             }
             finish(startId)
             return START_NOT_STICKY
         }
         when (decision) {
             Decision.HOLD -> {
-                // A pause/resume update only changes PlaybackState and the
-                // notification. It cannot extend a forgotten session's cap.
-                if (update) return START_NOT_STICKY
                 val cap = intent?.getLongExtra(EXTRA_MAX_MS, DEFAULT_CAP_MS) ?: DEFAULT_CAP_MS
-                heldSession = session
                 val boundedCap = cap.coerceIn(MIN_CAP_MS, MAX_CAP_MS)
                 try {
                     acquireWakeLock(boundedCap)
                     armExpiry(session, boundedCap)
                 } catch (e: Exception) {
                     Log.w(TAG, "could not hold training session", e)
-                    if (desiredSession == session) desiredSession = 0L
+                    if (desiredSession == session) clearDesiredSession()
                     finish(startId)
                     return START_NOT_STICKY
                 }
@@ -149,7 +179,7 @@ class TrainingSessionService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        desiredSession = 0L
+        clearDesiredSession()
         releaseResources()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -157,7 +187,8 @@ class TrainingSessionService : Service() {
     }
 
     override fun onDestroy() {
-        if (desiredSession == heldSession) desiredSession = 0L
+        if (desiredSession == heldSession && controlHandler === heldControl) clearDesiredSession()
+        if (runningService === this) runningService = null
         releaseResources()
         Log.i(TAG, "training session service stopped")
         super.onDestroy()
@@ -198,7 +229,7 @@ class TrainingSessionService : Service() {
             if (heldSession != session || (desiredSession != session && desiredSession != 0L)) {
                 return@Runnable
             }
-            if (desiredSession == session) desiredSession = 0L
+            if (desiredSession == session) clearDesiredSession()
             Log.i(TAG, "training session $session safety cap reached")
             finish(lastStartId)
         }
@@ -214,6 +245,7 @@ class TrainingSessionService : Service() {
         } finally {
             releaseWakeLock()
             heldSession = 0L
+            heldControl = null
         }
     }
 
@@ -222,26 +254,73 @@ class TrainingSessionService : Service() {
             releaseMediaSession()
             return
         }
-        val media = mediaSession ?: MediaSession(this, "ugk_trainer:guided").also {
-            // No advertised external controls: playback stays with the App.
-            it.setFlags(0)
-            it.setMediaButtonReceiver(null)
-            mediaSession = it
-            playbackPaused = true
-            playbackPositionMs = 0L
-            playbackUpdatedAt = SystemClock.elapsedRealtime()
+        val creating = mediaSession == null
+        val media = mediaSession ?: createMediaSession()
+        val playback = desiredPlayback
+        val playbackChanged = playback?.revision != publishedPlayback?.revision
+        val artwork = if (playback != null) coverBitmap ?: appArtwork else null
+        val duration = (playback?.durationMs ?: durationMs).coerceAtLeast(0L)
+
+        if (creating || playbackChanged || artwork !== publishedArtwork) {
+            val title = playback?.title ?: notice.title ?: notice.channelName ?: "Training"
+            val text = playback?.text ?: notice.text ?: ""
+            val metadata = MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, text)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, duration)
+            if (playback != null) metadata.putString(MediaMetadata.METADATA_KEY_ARTIST, text)
+            if (artwork != null) metadata.putBitmap(MediaMetadata.METADATA_KEY_ART, artwork)
+            media.setMetadata(metadata.build())
         }
+
+        if (creating || playbackChanged || (playback == null && playbackPaused != wantsPaused)) {
+            publishPlayback(media, playback, duration)
+        }
+        publishedPlayback = playback
+        publishedArtwork = artwork
+        if (creating) media.isActive = true
+    }
+
+    private fun createMediaSession(): MediaSession {
+        val media = MediaSession(this, "ugk_trainer:guided")
+        mediaSession = media
+        mediaControlId = UUID.randomUUID().toString()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            @Suppress("DEPRECATION")
+            media.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or
+                MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
+        }
+        val owner = heldSession
+        val callback = heldControl
+        // Leave onMediaButtonEvent to the framework so headset buttons
+        // use the same transport callbacks as the notification and lock screen.
+        media.setCallback(object : MediaSession.Callback() {
+            private fun dispatch(command: String) {
+                if (mediaSession === media && owner == desiredSession &&
+                    callback === controlHandler && publishedPlayback != null) {
+                    callback?.invoke(owner, command)
+                }
+            }
+
+            override fun onSkipToPrevious() = dispatch(PREVIOUS)
+            override fun onPlay() = dispatch(RESUME)
+            override fun onPause() = dispatch(PAUSE)
+            override fun onSkipToNext() = dispatch(NEXT)
+        }, handler)
+        return media
+    }
+
+    private fun publishPlayback(media: MediaSession, playback: Playback?, duration: Long) {
         val now = SystemClock.elapsedRealtime()
-        if (!playbackPaused) playbackPositionMs += now - playbackUpdatedAt
+        playbackPositionMs = if (playback != null) {
+            playback.positionMs.coerceIn(0L, duration)
+        } else {
+            playbackPositionMs + if (playbackPaused) 0L else now - playbackUpdatedAt
+        }
         playbackUpdatedAt = now
-        playbackPaused = wantsPaused
-        media.setMetadata(MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, notice.title ?: notice.channelName ?: "Training")
-            .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, notice.text ?: "")
-            .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs.coerceAtLeast(0L))
-            .build())
+        playbackPaused = playback?.paused ?: wantsPaused
         media.setPlaybackState(PlaybackState.Builder()
-            .setActions(0L)
+            .setActions(if (playback != null) MEDIA_ACTIONS else 0L)
             .setState(
                 if (playbackPaused) PlaybackState.STATE_PAUSED else PlaybackState.STATE_PLAYING,
                 playbackPositionMs,
@@ -249,12 +328,29 @@ class TrainingSessionService : Service() {
                 now,
             )
             .build())
-        media.isActive = true
+    }
+
+    private fun refreshMediaNotification() {
+        syncMediaSession()
+        getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification())
+    }
+
+    private fun handleNotificationControl(session: Long, intent: Intent) {
+        if (session != heldSession || session != desiredSession ||
+            intent.getStringExtra(EXTRA_CONTROL_ID) != mediaControlId) return
+        val controls = mediaSession?.controller?.transportControls ?: return
+        when (intent.getStringExtra(EXTRA_CONTROL)) {
+            PREVIOUS -> controls.skipToPrevious()
+            RESUME -> controls.play()
+            PAUSE -> controls.pause()
+            NEXT -> controls.skipToNext()
+        }
     }
 
     private fun releaseMediaSession() {
         val media = mediaSession
         mediaSession = null
+        mediaControlId = null
         if (media != null) {
             try {
                 media.setPlaybackState(PlaybackState.Builder()
@@ -269,6 +365,8 @@ class TrainingSessionService : Service() {
         playbackPaused = true
         playbackPositionMs = 0L
         playbackUpdatedAt = 0L
+        publishedPlayback = null
+        publishedArtwork = null
     }
 
     private fun buildNotification(): Notification {
@@ -310,10 +408,11 @@ class TrainingSessionService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+        val playback = publishedPlayback
         return builder
             .setSmallIcon(smallIcon())
-            .setContentTitle(notice.title ?: "")
-            .setContentText(notice.text ?: "")
+            .setContentTitle(playback?.title ?: notice.title ?: "")
+            .setContentText(playback?.text ?: notice.text ?: "")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -323,9 +422,62 @@ class TrainingSessionService : Service() {
                     setContentIntent(pending)
                     mediaSession?.setSessionActivity(pending)
                 }
-                mediaSession?.let { setStyle(Notification.MediaStyle().setMediaSession(it.sessionToken)) }
+                mediaSession?.let { media ->
+                    val style = Notification.MediaStyle().setMediaSession(media.sessionToken)
+                    val controlId = mediaControlId
+                    if (playback != null && controlId != null) {
+                        publishedArtwork?.let { setLargeIcon(it) }
+                        addAction(mediaAction(
+                            controlId, PREVIOUS, playback.previousLabel, android.R.drawable.ic_media_previous,
+                        ))
+                        if (playback.paused) {
+                            addAction(mediaAction(
+                                controlId, RESUME, playback.playLabel, android.R.drawable.ic_media_play,
+                            ))
+                        } else {
+                            addAction(mediaAction(
+                                controlId, PAUSE, playback.pauseLabel, android.R.drawable.ic_media_pause,
+                            ))
+                        }
+                        addAction(mediaAction(
+                            controlId, NEXT, playback.nextLabel, android.R.drawable.ic_media_next,
+                        ))
+                        style.setShowActionsInCompactView(0, 1, 2)
+                    }
+                    setStyle(style)
+                }
             }
             .build()
+    }
+
+    private fun mediaAction(
+        controlId: String, command: String, label: String, icon: Int,
+    ): Notification.Action {
+        val intent = Intent(this, TrainingSessionService::class.java)
+            .setAction(ACTION_CONTROL)
+            // PendingIntent identity ignores extras. Keep different commands and
+            // different session lifetimes distinct even if presentation is delayed.
+            .setData(Uri.parse("ugk-training://$packageName/$controlId/$command"))
+            .putExtra(EXTRA_SESSION, heldSession)
+            .putExtra(EXTRA_CONTROL_ID, controlId)
+            .putExtra(EXTRA_CONTROL, command)
+        val pending = PendingIntent.getService(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Action.Builder(Icon.createWithResource(this, icon), label, pending).build()
+    }
+
+    private fun makeAppArtwork(): Bitmap {
+        val icon = packageManager.getApplicationIcon(applicationInfo)
+        val width = if (icon.intrinsicWidth > 0) icon.intrinsicWidth else MAX_ARTWORK_PX
+        val height = if (icon.intrinsicHeight > 0) icon.intrinsicHeight else MAX_ARTWORK_PX
+        val scale = minOf(1f, MAX_ARTWORK_PX.toFloat() / maxOf(width, height))
+        val bitmap = Bitmap.createBitmap(
+            (width * scale).roundToInt().coerceAtLeast(1),
+            (height * scale).roundToInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        )
+        icon.setBounds(0, 0, bitmap.width, bitmap.height)
+        icon.draw(Canvas(bitmap))
+        return bitmap
     }
 
     /** `mipmap/name` or `drawable/name` from the app, else the app icon. */
@@ -351,9 +503,19 @@ class TrainingSessionService : Service() {
         private const val NOTIFICATION_ID = 4107
         private const val ACTION_START = "com.ugk.trainer.action.START_TRAINING_SESSION"
         private const val ACTION_STOP = "com.ugk.trainer.action.STOP_TRAINING_SESSION"
-        private const val ACTION_STATE = "com.ugk.trainer.action.TRAINING_PLAYBACK_STATE"
+        private const val ACTION_CONTROL = "com.ugk.trainer.action.TRAINING_MEDIA_CONTROL"
         private const val EXTRA_SESSION = "session"
         private const val EXTRA_MAX_MS = "maxMs"
+        private const val EXTRA_CONTROL_ID = "controlId"
+        private const val EXTRA_CONTROL = "control"
+        private const val PREVIOUS = "previous"
+        private const val RESUME = "resume"
+        private const val PAUSE = "pause"
+        private const val NEXT = "next"
+        private const val MAX_ARTWORK_PX = 256
+        private val MEDIA_ACTIONS = PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+            PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+            PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT
         private const val MIN_CAP_MS = 5L * 60 * 1000
         private const val MAX_CAP_MS = 2L * 60 * 60 * 1000
         private const val DEFAULT_CAP_MS = 30L * 60 * 1000
@@ -368,6 +530,12 @@ class TrainingSessionService : Service() {
         private var wantsMediaPlayback = false
         private var wantsPaused = false
         private var durationMs = 0L
+        // Service lifecycle and channel calls run on the main thread. Recording
+        // the latest state also covers updates received before onStartCommand.
+        private var runningService: TrainingSessionService? = null
+        private var desiredPlayback: Playback? = null
+        private var coverBitmap: Bitmap? = null
+        private var controlHandler: ((Long, String) -> Unit)? = null
 
         /**
          * What a delivered request does, given the latest wish. Pure, so the
@@ -386,7 +554,7 @@ class TrainingSessionService : Service() {
         }
 
         /** True when the request reached the system. */
-        fun start(
+        internal fun start(
             context: Context,
             session: Long,
             maxMs: Long,
@@ -394,12 +562,17 @@ class TrainingSessionService : Service() {
             mediaPlayback: Boolean,
             paused: Boolean,
             durationMs: Long,
+            playback: Playback?,
+            onControl: (Long, String) -> Unit,
         ): Boolean {
+            if (desiredSession != session || controlHandler !== onControl) clearDesiredSession()
             desiredSession = session
+            controlHandler = onControl
             this.notice = notice
             wantsMediaPlayback = mediaPlayback
             wantsPaused = paused
             this.durationMs = durationMs
+            if (mediaPlayback && playback != null) rememberPlayback(playback)
             val intent = Intent(context, TrainingSessionService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_SESSION, session)
@@ -416,7 +589,7 @@ class TrainingSessionService : Service() {
                 // from the background; the session still runs in the
                 // foreground as before.
                 if (desiredSession == session) {
-                    desiredSession = 0L
+                    clearDesiredSession()
                     // No successful newer owner exists. A pre-existing service
                     // must not retain the failed replacement's old media token.
                     context.stopService(Intent(context, TrainingSessionService::class.java))
@@ -426,15 +599,51 @@ class TrainingSessionService : Service() {
             }
         }
 
+        // Each Flutter engine starts numbering sessions at 1. Its plugin's
+        // stable callback distinguishes owners even when those ids match.
+        private fun ownsSession(session: Long, owner: (Long, String) -> Unit): Boolean =
+            session != 0L && session == desiredSession && owner === controlHandler
+
         /** State updates are scoped to the current media owner. They never
          * start a new session, acquire a lock, or reset its safety timeout. */
-        fun setPlaybackState(context: Context, session: Long, paused: Boolean): Boolean {
-            if (session == 0L || session != desiredSession || !wantsMediaPlayback) return false
-            wantsPaused = paused
+        internal fun setPlaybackState(
+            session: Long, paused: Boolean, playback: Playback?, owner: (Long, String) -> Unit,
+        ): Boolean {
+            if (!ownsSession(session, owner) || !wantsMediaPlayback) return false
+            if (playback != null) {
+                if (!rememberPlayback(playback)) return true
+            } else {
+                if (desiredPlayback != null || wantsPaused == paused) return true
+                wantsPaused = paused
+            }
+            return refreshHeldMedia()
+        }
+
+        internal fun setArtwork(
+            session: Long, key: String, bytes: ByteArray, owner: (Long, String) -> Unit,
+        ): Boolean {
+            if (!ownsSession(session, owner) || key.isEmpty() ||
+                key != desiredPlayback?.artworkKey) return false
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth !in 1..MAX_ARTWORK_PX || bounds.outHeight !in 1..MAX_ARTWORK_PX) return false
+            coverBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
+            return refreshHeldMedia()
+        }
+
+        private fun rememberPlayback(playback: Playback): Boolean {
+            val previous = desiredPlayback
+            if (previous != null && playback.revision <= previous.revision) return false
+            if (previous?.artworkKey != playback.artworkKey) coverBitmap = null
+            desiredPlayback = playback
+            return true
+        }
+
+        private fun refreshHeldMedia(): Boolean {
+            val service = runningService ?: return true
+            if (service.heldSession != desiredSession || service.heldControl !== controlHandler) return true
             return try {
-                context.startService(Intent(context, TrainingSessionService::class.java)
-                    .setAction(ACTION_STATE)
-                    .putExtra(EXTRA_SESSION, session))
+                service.refreshMediaNotification()
                 true
             } catch (e: Exception) {
                 Log.w(TAG, "could not update training playback state", e)
@@ -442,10 +651,19 @@ class TrainingSessionService : Service() {
             }
         }
 
-        /** Ends [session]; a stop for a session that is no longer current is dropped. */
-        fun stop(context: Context, session: Long) {
-            if (session != desiredSession) return
+        private fun clearDesiredSession() {
             desiredSession = 0L
+            desiredPlayback = null
+            coverBitmap = null
+            controlHandler = null
+        }
+
+        /** Detach releases only the departing engine's current session. */
+        internal fun stop(
+            context: Context, owner: (Long, String) -> Unit, session: Long = desiredSession,
+        ) {
+            if (!ownsSession(session, owner)) return
+            clearDesiredSession()
             val intent = Intent(context, TrainingSessionService::class.java)
                 .setAction(ACTION_STOP)
                 .putExtra(EXTRA_SESSION, session)

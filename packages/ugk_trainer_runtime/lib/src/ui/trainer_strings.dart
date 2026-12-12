@@ -95,6 +95,9 @@ class TrainerStrings {
     this.playerStart = 'Start',
     this.closeSheetTitle = 'End this workout?',
     this.closeSheetProgress = _enCloseSheetProgress,
+    this.notificationExerciseOf = _enNotificationExerciseOf,
+    this.notificationSeconds = _enNotificationSeconds,
+    this.notificationRest = _enNotificationRest,
   });
 
   /// Top label during prep ("准备 · 第一个动作").
@@ -192,6 +195,45 @@ class TrainerStrings {
   final String playerStart;
   final String closeSheetTitle;
   final String Function(int completed, int total) closeSheetProgress;
+  final String Function(int exercise, int total) notificationExerciseOf;
+  final String Function(int seconds) notificationSeconds;
+  final String Function(String next) notificationRest;
+
+  String notificationSubtitle(
+    SessionPhase phase, {
+    required int exerciseCount,
+    required bool isPaused,
+    String? nextExercise,
+  }) {
+    final text = switch (phase.kind) {
+      PhaseKind.work => [
+        notificationExerciseOf(phase.itemIndex + 1, exerciseCount),
+        setOf(phase.set, phase.sets),
+        if (phase.side case final side?) sideName(side),
+        if (phase.countedSetReps ?? phase.reps case final reps?)
+          dose(reps: true, amount: reps, perSide: false)
+        else
+          notificationSeconds(phase.seconds.round()),
+      ].join(' · '),
+      PhaseKind.rest || PhaseKind.roundRest =>
+        nextExercise == null ? restLabel : notificationRest(nextExercise),
+      PhaseKind.prep => prepFirst,
+      PhaseKind.switchSide => switchTo(phase.side ?? Side.left),
+      PhaseKind.done => doneFull,
+    };
+    return isPaused ? '$paused · $text' : text;
+  }
+
+  static String _enNotificationExerciseOf(int exercise, int total) =>
+      'Exercise $exercise/$total';
+  static String _zhNotificationExerciseOf(int exercise, int total) =>
+      '第 $exercise/$total 个';
+  static String _enNotificationSeconds(int seconds) =>
+      '$seconds ${seconds == 1 ? 'second' : 'seconds'}';
+  static String _zhNotificationSeconds(int seconds) => '$seconds 秒';
+  static String _enNotificationRest(String next) => 'Rest · Next: $next';
+  static String _zhNotificationRest(String next) => '休息 · 下一个：$next';
+
   static String _enMediaDownloading(int? percentage) => percentage == null
       ? 'Downloading demo…'
       : 'Downloading demo $percentage%';
@@ -221,6 +263,9 @@ class TrainerStrings {
     closeSheetTitle: '要结束这次训练吗？',
     closeSheetProgress: _zhCloseSheetProgress,
     restLabel: '休息',
+    notificationExerciseOf: _zhNotificationExerciseOf,
+    notificationSeconds: _zhNotificationSeconds,
+    notificationRest: _zhNotificationRest,
     upcomingLabel: '即将开始',
     completionTitle: '练完了，干得漂亮',
     streak: '连续训练（天）',

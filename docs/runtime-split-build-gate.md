@@ -1,5 +1,7 @@
 # Runtime 拆包的 APK 构建门禁
 
+> 本页保留 r2-v44 的 APK 实测。主线已切换到 r2-v46，本轮仅验证源码和资源，尚未重测 APK 体积与资源清单。
+
 ## r2-v44 的验收范围
 
 **严格单动作包选 `scoped`。** 三个宿主都只声明 `s-butterfly`，但最终 APK 还会包含依赖包声明的资源。
@@ -57,7 +59,7 @@ flutter build apk --release --target-platform android-arm64 --no-pub
 
 脚本根据兼容包 pubspec 中唯一的动作目录确定输入位置，并核对
 `PoseHubActionLibrary.catalogSha256`、包版本、站姿图索引与 `s-butterfly` 的可训练状态。
-当前输入目录为 `packages/ugk_trainer/assets/pose_hub/app-pack-r2-v44/`。
+本次历史测试的输入目录为 `packages/ugk_trainer/assets/pose_hub/app-pack-r2-v44/`。
 所选动作复用 r2-v23 媒体，下载与本地读取均校验原始 SHA-256 和字节数。
 
 | r2-v44 输入 | 字节 | SHA-256 |

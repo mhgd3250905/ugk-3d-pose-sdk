@@ -29,6 +29,8 @@ import 'voice_queue.dart';
 /// * Other apps' music is lowered (ducked) only while a line is playing:
 ///   `duckOthers` is taken right before a line and released ~0.7 s after it
 ///   ends; between lines the session mixes with others at full volume.
+///   iOS Now Playing needs non-mixable audio, so controlled workouts hold
+///   that audio session until their players and final cue have stopped.
 /// * During a session a looping silent clip keeps mobile playback active:
 ///   on iOS with `UIBackgroundModes: audio`, and on Android alongside the
 ///   foreground service, including gaps between spoken lines.
@@ -90,6 +92,7 @@ class JustAudioVoiceOutput
     _lines = VoiceLineController(
       this,
       isActive: () => _began && !_disposed,
+      shouldDuck: () => !_usesExclusiveIOSAudio,
       onSkip: (assets) => debugPrint(
         'UgkTrainerVoice skipped late line: '
         '${assets.map((a) => a.split('/').last).join('+')}',
@@ -136,6 +139,8 @@ class JustAudioVoiceOutput
   final String _silence;
   final bool? _iOS;
 
+  bool _usesExclusiveIOSAudio = false;
+
   bool get _onIOS =>
       _iOS ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
 
@@ -148,11 +153,13 @@ class JustAudioVoiceOutput
   // each line or reactivation: a forgotten owner must not loop indefinitely.
   static const _keepAliveCap = Duration(hours: 2);
 
-  static AudioSessionConfiguration _config({
+  AudioSessionConfiguration _config({
     required bool duck,
   }) => AudioSessionConfiguration(
     avAudioSessionCategory: AVAudioSessionCategory.playback,
-    avAudioSessionCategoryOptions: duck
+    avAudioSessionCategoryOptions: _usesExclusiveIOSAudio
+        ? AVAudioSessionCategoryOptions.none
+        : duck
         ? AVAudioSessionCategoryOptions.duckOthers |
               AVAudioSessionCategoryOptions.interruptSpokenAudioAndMixWithOthers
         : AVAudioSessionCategoryOptions.mixWithOthers,
@@ -168,7 +175,12 @@ class JustAudioVoiceOutput
   );
 
   @override
-  Future<void> begin() {
+  Future<void> begin() => _begin(exclusiveIOS: false);
+
+  /// A guided session with system controls owns iOS playback until end().
+  Future<void> beginGuidedPlayback() => _begin(exclusiveIOS: _onIOS);
+
+  Future<void> _begin({required bool exclusiveIOS}) {
     if (_disposed) return Future<void>.value();
     if (_began) return _beginning ?? Future<void>.value();
     _began = true;
@@ -177,12 +189,17 @@ class JustAudioVoiceOutput
     final generation = ++_sessionGeneration;
     // A new page can open while the previous page is releasing its audio.
     // Finish that release before configuring or starting this session.
-    return _beginning = _initialize(generation, _ending);
+    return _beginning = _initialize(generation, _ending, exclusiveIOS);
   }
 
-  Future<void> _initialize(int generation, Future<void>? ending) async {
+  Future<void> _initialize(
+    int generation,
+    Future<void>? ending,
+    bool exclusiveIOS,
+  ) async {
     await ending;
     if (!_current(generation)) return;
+    _usesExclusiveIOSAudio = exclusiveIOS;
     try {
       final s = await _getSession();
       if (!_current(generation)) return;
@@ -315,6 +332,7 @@ class JustAudioVoiceOutput
   @override
   Future<void> end() {
     _began = false;
+    _usesExclusiveIOSAudio = false;
     _keepAliveSuppressed = true;
     _keepAliveLimit?.cancel();
     _keepAliveLimit = null;

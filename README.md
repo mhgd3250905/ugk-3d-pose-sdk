@@ -1,5 +1,7 @@
 # ugk_coach · 三 App 共用的 AI 训练助理 SDK
 
+主线已更新至 Pose-Hub r2-v46，内置 588 个动作，其中 587 个可训练。Android 训练通知和 iOS 锁屏控制的接入条件见[运行时说明](packages/ugk_trainer_runtime/README.md#训练系统控制)。
+
 训练 SDK 的 Git 基线为 `ugk_trainer-v1.0.6`（`3a4318a`，内置 Pose-Hub r2-v44）。五个包的清单版本和目录兼容版本仍为 `1.0.3`。当前分支上的后续修改不包含在该标签中。各版本的对应关系见[项目维护台账](docs/project-ledger.md)。
 
 跟练入口见 [ugk_trainer](packages/ugk_trainer/README.md)，计数、播放与结果保存由 [ugk_trainer_runtime](packages/ugk_trainer_runtime/README.md) 实现。启用持久化更新后，新版展示素材验证通过即可刷新，已开始的训练保留原目录。宿主接入和出包前的渠道核对见 [RELEASING](RELEASING.md)。

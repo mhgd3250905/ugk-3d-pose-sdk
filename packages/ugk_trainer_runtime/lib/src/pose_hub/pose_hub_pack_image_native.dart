@@ -2,6 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
+ImageProvider<Object> packImageProvider(Uri uri) => uri.scheme == 'file'
+    ? FileImage(File.fromUri(uri))
+    : NetworkImage(uri.toString());
+
 Widget packImage(
   Uri uri, {
   required BoxFit fit,

@@ -1094,9 +1094,16 @@ class SessionEngine {
   }
 
   /// 上一个: back to the start of the previous exercise occurrence.
-  void previous(double t) {
+  /// When [restartFirstSegment] is set, the first exercise rewinds its
+  /// current segment, including the current set or side.
+  void previous(double t, {bool restartFirstSegment = false}) {
     update(t);
+    if (done && restartFirstSegment) return;
     final cur = phase.itemIndex;
+    if (cur == 0 && restartFirstSegment) {
+      _jump(_index, t, PhaseExit.back);
+      return;
+    }
     var target = _phases.indexWhere(
       (p) => p.itemIndex == (cur - 1).clamp(0, 1 << 30) && p.isWork,
     );

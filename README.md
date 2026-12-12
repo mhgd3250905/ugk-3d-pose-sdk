@@ -20,8 +20,8 @@ SF 接入反馈修复已审核并快进 main `a13e3b674359c93c941f7f59d1edf09a6d
 `codex/context-budget-widen` 在该基线上将软阈值同比例提高为 160/200 KiB、硬限提高为 256 KiB，默认会话改为 50 轮，并记录服务端原始缓存 hit/miss；验收见[一页报告](docs/reports/context-budget-widen-20261102.md)。用户已确认第 27 轮墙/垫为场地环境，本批审核通过并获准快进 main；代码与既有规则不另作修改，App/pin 不变。
 
 训练播放第 1 批已审核并合入 main `2196326`：唯一实现为 `ugk_trainer_runtime`，旧 `ugk_trainer` 保留
-兼容导出与历史全量素材。白名单生成工具、最小宿主实物打包门禁和验证记录见
-[runtime 拆包](docs/trainer-runtime-split.md)；App 接入与 pin 由各 App 独立验证。
+兼容导出与历史全量素材。默认 runtime 带离线动作名。严格单动作宿主要选用 `scoped` 投影。
+参见[当前三包构建与验证](docs/runtime-split-build-gate.md)和[拆包历史](docs/trainer-runtime-split.md)。各 App 独立验证接入和 pin。
 
 第 2 批的显式动作范围、focus/恢复/开练守卫及范围外告知接口见
 [Coach Scope 接入](docs/coach-scope-manifest.md)，观测与真实模型门禁口径见

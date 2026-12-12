@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:__TRAINER_PACKAGE__/__TRAINER_PACKAGE__.dart';
 
 // Generated only inside this SDK's ignored build directory. This is not an App
-// integration or device acceptance sample. Both variants use this same source.
+// integration or device acceptance sample. All variants use this same source.
 void main() => runApp(const RuntimeAssetGateApp());
 
 class RuntimeAssetGateApp extends StatelessWidget {
   const RuntimeAssetGateApp({super.key});
+
+  static const videoAsset = '__VIDEO_ASSET__';
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -19,11 +21,9 @@ class RuntimeAssetGateApp extends StatelessWidget {
               media: const DrillMedia(
                 id: 's-butterfly',
                 actionId: 's-butterfly',
-                videoAsset:
-                    'assets/trainer/media/s-butterfly/s-butterfly.rgb-alpha.mp4',
+                videoAsset: videoAsset,
                 posterAsset: 'assets/trainer/standing/s-butterfly.webp',
-                packedAlphaVideoAsset:
-                    'assets/trainer/media/s-butterfly/s-butterfly.rgb-alpha.mp4',
+                packedAlphaVideoAsset: videoAsset,
                 packedAlphaPosterAsset:
                     'assets/trainer/standing/s-butterfly.webp',
                 duration: 8,

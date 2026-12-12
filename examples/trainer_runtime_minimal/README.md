@@ -1,41 +1,51 @@
-# Minimal runtime asset-bundle gate
+# Minimal Android asset gate for r2-v44
 
-> Historical R1 fixture. The current SDK no longer includes the source R1 pack.
-> Its runtime also includes offline names and countdown audio. See the
-> [gate status](../../docs/runtime-split-build-gate.md) before using this example.
-
-The executable gate is `tool/verify_trainer_runtime_bundle.py`. It generates two
-otherwise identical, disposable Flutter Android hosts under this SDK's ignored
-`build/` directory. No real App, dependency pin, or device is changed.
-
-The runtime variant declares only Flutter and `ugk_trainer_runtime`. Its single
-action is `s-butterfly`, projected by the shared whitelist closure generator.
-This manifest explicitly selects `pose-hub-delivery@1`, silent voice, and no
-action-kit. It is an isolation proof for this real media capability, not a
-production voice/kit manifest or a HipLab/Thomas approved allowlist.
-The legacy variant substitutes `ugk_trainer`; all other inputs and build flags
-remain identical. Workspace path dependencies are confined to these SDK tests.
-
-`main.dart.template` exercises the shared media widget with verified original
-poster/video assets. `asset_probe_test.dart.template` loads actual bundle bytes
-and validates the closure hashes and old/new common resource keys. It does not
-pretend that a widget test played a video or operated a phone.
-
-The Android release gate decodes the APK's actual `AssetManifest.bin`, compares
-every declared/packaged action resource and metadata reference with the allowed
-closure, checks one native plugin registration and foreground service, and
-reports APK bytes, uncompressed asset bytes and all file hashes. Release APKs
-use the Flutter example's local debug signer and are not release candidates.
-
-Run from the SDK checkout; the output directory must be new and remain under
-the SDK's `build/` tree:
+Run the gate from the SDK checkout with a new output directory under `build/`.
+It generates three local Flutter hosts and builds arm64 release APKs with the
+example signing configuration. It requires no emulator, device or App checkout.
 
 ```powershell
-python tool/verify_trainer_runtime_bundle.py --out build/runtime-split/gate-r1
+python -X utf8 tool/verify_trainer_runtime_bundle.py --out build/g44
 ```
 
-Preparation downloads only the exact original media records of that one
-allowed action and verifies their source SHA-256/size. To prepare inputs before
-the runtime package is ready, add `--prepare-only`; resume the same owned run
-with `--resume`. Logs from failed attempts are retained. No license acceptance,
-global Flutter/Java configuration changes, or dependency-cache patches are made.
+For a staged run, choose a separate output directory. The local pack root must
+contain `media/s-butterfly/r2-v23/` with the original MP4, cover and thumbnail.
+
+```powershell
+python -X utf8 tool/verify_trainer_runtime_bundle.py --out build/g44-local --media-root "F:\path\to\pack" --prepare-only
+python -X utf8 tool/verify_trainer_runtime_bundle.py --out build/g44-local --resume
+```
+
+Without `--media-root`, preparation downloads those three files from the pinned
+catalogue. Both paths verify SHA-256 and byte length. `--prepare-only` stops
+before generating the closure or building APKs. Use `--resume` only for a run
+created by this checkout. Start a fresh run if the source or pack changes.
+
+## What the three packages include
+
+The shared projection contains exactly one action, `s-butterfly`. It uses
+`pose-hub-delivery@1`, `voicePolicy: silent` and `kitPolicy: none`. The policy
+covers the host projection. Dependencies can add assets of their own.
+
+| Variant | SDK assets in addition to the host projection |
+| --- | --- |
+| `scoped` | Nine common playback resources only. This is the strict single-action package. |
+| `runtime` | The common resources plus 485 offline action-name clips and their manifest. |
+| `legacy` | The default runtime, compatibility resources, bundled catalogues and standing images. |
+
+The gate generates the scoped runtime automatically. For a separate host, run
+`python -X utf8 tool/prepare_scoped_trainer_runtime.py --out build/scoped/ugk_trainer_runtime`
+and point its `ugk_trainer_runtime` path dependency at the generated package.
+Use the [scope generator](../../docs/trainer-assets-closure.md) to supply the host's
+approved media and explicit asset list. Keep the checkout available for the
+relative `ugk_coach` dependency. Adding the legacy package also adds its assets.
+
+`main.dart.template` uses the shared player and the selected action's media.
+`asset_probe_test.dart.template` reads the host bundle. The gate decodes each
+APK's `AssetManifest.bin`, checks ZIP entries and closure hashes, and verifies
+the native plugin and service registration. Read `summary.json` together with
+the per-variant reports. These checks cover packaging. Playback quality and
+phone behavior require separate testing.
+
+See the [build gate](../../docs/runtime-split-build-gate.md) for prerequisites,
+evidence and the historical R1 two-package comparison.

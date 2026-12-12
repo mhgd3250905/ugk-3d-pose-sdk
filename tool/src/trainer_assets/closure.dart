@@ -59,6 +59,10 @@ AssetJson _object(Object? value, String field) {
   return Map<String, Object?>.from(value);
 }
 
+// Optional metadata can be absent. A present value must still be an object.
+AssetJson _optionalObject(Object? value, String field) =>
+    value == null ? const <String, Object?>{} : _object(value, field);
+
 List<Object?> _array(Object? value, String field) {
   if (value is! List<Object?>) _fail('invalid_array', field);
   return value;
@@ -286,9 +290,9 @@ class _ClosureBuilder {
     for (final raw in _array(semantic['drills'], 'semantic.drills')) {
       final drill = _object(raw, 'semantic.drill');
       final id = _text(drill['id'], 'semantic.drill.id');
-      final assets = _object(drill['assets'] ?? {}, 'semantic.assets');
+      final assets = _optionalObject(drill['assets'], 'semantic.assets');
       for (final kind in ['cover', 'video']) {
-        final category = _object(assets[kind] ?? {}, 'semantic.assets.$kind');
+        final category = _optionalObject(assets[kind], 'semantic.assets.$kind');
         for (final raw in _array(
           category['sources'] ?? [],
           'semantic.asset.sources',
@@ -502,8 +506,8 @@ class _ClosureBuilder {
         (voiceOwners[key] ??= {}).add(id);
       }
 
-      for (final key in _object(
-        voice['lines'] ?? {},
+      for (final key in _optionalObject(
+        voice['lines'],
         'actionKit.voice.lines',
       ).keys) {
         addVoice(key);
@@ -661,7 +665,7 @@ class _ClosureBuilder {
       }
       selectedClips[lang] = kept;
     }
-    final sourceChimes = _object(source['chimes'] ?? {}, 'voice.chimes');
+    final sourceChimes = _optionalObject(source['chimes'], 'voice.chimes');
     final keptChimes = <String, Object?>{};
     for (final key in chimes) {
       _relative(key, 'voice.chimes');
@@ -669,8 +673,8 @@ class _ClosureBuilder {
       _copy('$voiceRoot/chime/$key.m4a', null, 'chime');
       keptChimes[key] = _voiceDuration(sourceChimes[key], key);
     }
-    final lines = _object(source['lines'] ?? {}, 'voice.lines');
-    final texts = _object(source['texts'] ?? {}, 'voice.texts');
+    final lines = _optionalObject(source['lines'], 'voice.lines');
+    final texts = _optionalObject(source['texts'], 'voice.texts');
     _add(
       manifestPath,
       _encoded({
@@ -755,14 +759,14 @@ class _ClosureBuilder {
       _filterActionReferences(kept);
       final action = actionById[id]!;
       final files = _object(action['files'], 'action.files');
-      final priorAssets = _object(drill['assets'] ?? {}, 'semantic.assets');
+      final priorAssets = _optionalObject(drill['assets'], 'semantic.assets');
       omittedLegacyBindings.add({
         'actionId': id,
         'fields': priorAssets.keys.toList()..sort(),
         'reason': 'replaced by explicit delivery/kit/voice policies',
       });
-      final priorSources = _object(
-        priorAssets['video'] ?? {},
+      final priorSources = _optionalObject(
+        priorAssets['video'],
         'semantic.video',
       )['sources'];
       num? repSeconds;
@@ -814,8 +818,15 @@ class _ClosureBuilder {
       generated: true,
     );
     for (final action in selected) {
+      if (voicePolicy == 'silent') {
+        // R2 stores download receipts and playable guides on the action too.
+        action.remove('voice');
+        action.remove('voiceGuide');
+      }
       final rhythm = _object(action['rhythm'], 'action.rhythm');
-      if (rhythm['executionSource'] case final Map<String, Object?> source) {
+      // Per-action source files are unchanged when projecting the catalog.
+      if (rhythm['executionSource'] case final Map<String, Object?> source
+          when source['path'] == semanticPath) {
         rhythm['executionSource'] = {...source, 'sha256': semanticHash};
       }
       action['rhythm'] = rhythm;
@@ -864,6 +875,8 @@ class _ClosureBuilder {
       for (final field in [
         'format',
         'id',
+        'schema',
+        'pack',
         'status',
         'reviewed',
         'releaseEligible',
@@ -874,8 +887,8 @@ class _ClosureBuilder {
         if (originalCatalog.containsKey(field)) field: originalCatalog[field],
       'scope': {'total': ids.length, 'allowedActionIds': ids},
       'latestOverrides': {
-        for (final entry in _object(
-          originalCatalog['latestOverrides'] ?? {},
+        for (final entry in _optionalObject(
+          originalCatalog['latestOverrides'],
           'latestOverrides',
         ).entries)
           if (allowed.contains(entry.key)) entry.key: entry.value,
@@ -906,7 +919,20 @@ class _ClosureBuilder {
       'totalCount': ids.length,
       'pendingIds': const [],
       'mediaDistribution': {
-        ...distribution,
+        // Copy the media transport contract, not whole-pack voice and motion
+        // inventories or pending IDs. Only the selected media are emitted.
+        for (final field in [
+          'version',
+          'kind',
+          'baseUrl',
+          'pathRule',
+          'objectKeyPrefix',
+          'assetNameRule',
+          'sourceCatalogSha256',
+        ])
+          if (distribution.containsKey(field)) field: distribution[field],
+        if (distribution['recipe'] case final Map<String, Object?> recipe)
+          'recipe': {...recipe}..remove('voicePathRule'),
         'mediaFiles': media.length,
         'mediaBytes': media.fold<int>(
           0,

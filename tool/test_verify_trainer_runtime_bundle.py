@@ -6,8 +6,67 @@ from pathlib import Path
 
 from verify_trainer_runtime_bundle import (
     DEPENDENCY_PROVENANCE_PATHS, GateError, StandardMessageDecoder,
-    archive_dependency_provenance, decode_manifest, digest, read_json,
+    NAME_ROOT, RUNTIME, archive_dependency_provenance, bundled_names, decode_manifest,
+    digest, read_json, verify_package_keys, verify_runtime_keys, video_key, write_json,
 )
+from prepare_scoped_trainer_runtime import COMMON_RESOURCES
+
+
+class RuntimeScopeTests(unittest.TestCase):
+    def test_legacy_requires_catalog_manifest_entry_and_physical_shader(self):
+        root = "packages/ugk_trainer/"
+        catalog = {root + "assets/pose_hub/app-pack-r2-v44/catalog.json"}
+        shader = {root + "shaders/packed_alpha.frag"}
+        verify_package_keys(root, catalog | shader, catalog, catalog)
+        verify_package_keys(root, catalog | shader, catalog | shader, catalog)
+        for assets, manifest in ((catalog | shader, set()), (catalog, catalog)):
+            with self.assertRaises(GateError):
+                verify_package_keys(root, assets, manifest, catalog)
+
+    def test_nested_video_comes_from_the_single_selected_action(self):
+        path = "assets/trainer/media/s-butterfly/r2-v23/s-butterfly.rgb-alpha.mp4"
+        entry = {"assetKey": path, "owners": ["s-butterfly"], "kinds": ["video"]}
+        self.assertEqual(video_key({"files": [entry]}), path)
+        for files in ([], [entry, entry], [{**entry, "owners": ["another"]}]):
+            with self.subTest(files=files), self.assertRaises(GateError):
+                video_key({"files": files})
+
+    def test_scoped_rejects_default_recordings_in_zip_or_manifest(self):
+        common = {RUNTIME + path for path in COMMON_RESOURCES}
+        declared = {key for key in common if not key.endswith(".frag")}
+        names = {NAME_ROOT + "en/name.other.m4a"}
+        self.assertEqual(verify_runtime_keys(common, declared, set()), common)
+        for assets, manifest in ((common | names, declared), (common, declared | names),
+                                 (common | names, declared | names)):
+            with self.assertRaises(GateError):
+                verify_runtime_keys(assets, manifest, set())
+        self.assertEqual(verify_runtime_keys(common | names, declared | names, names), common)
+
+    def test_name_manifest_cannot_authorize_wrong_language_or_changed_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = Path(tmp)
+            files, clips = [], {}
+            for language in ("en", "zh"):
+                data = language.encode()
+                key = "name." + digest(data)
+                files.append({"language": language, "clipId": "name", "sha256": digest(data), "bytes": 2})
+                clips[language] = {key: 250}
+                path = sdk / NAME_ROOT / language / (key + ".m4a")
+                path.parent.mkdir(parents=True)
+                path.write_bytes(data)
+            index = sdk / NAME_ROOT / "manifest.json"
+            write_json(index, {"pack": "r2-v1", "catalogSha256": "pin", "clips": clips})
+            catalog = {"pack": "r2-v1", "actions": [{"availableForTraining": True, "voice": {"files": files}}]}
+            self.assertEqual(len(bundled_names(sdk, catalog, "pin")), 3)
+            with self.assertRaisesRegex(GateError, "identity"):
+                bundled_names(sdk, catalog, "another")
+            path.write_bytes(b"xx")
+            with self.assertRaisesRegex(GateError, "differs from catalog"):
+                bundled_names(sdk, catalog, "pin")
+            clips["en"] = clips["zh"]
+            write_json(index, {"pack": "r2-v1", "catalogSha256": "pin", "clips": clips})
+            with self.assertRaisesRegex(GateError, "Unexpected offline name"):
+                bundled_names(sdk, catalog, "pin")
 
 
 class ManifestDecoderTests(unittest.TestCase):

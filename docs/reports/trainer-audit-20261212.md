@@ -1,6 +1,6 @@
 # 训练 SDK 计数、展示与加载审查 · 2026-12-12
 
-基线为 `main` 的 `3a4318a`，修复分支为 `codex/sdk-count-load-audit-20261212`。**5 项 P0 和 2 项 P1 均复现并修复，独立二审通过。** 变更保留现有训练结果 JSON、直接训练的空计划回调、渠道版本、宿主依赖和素材。未合入独立的 r2-v46 目录候选。
+基线为 `main` 的 `3a4318a`，修复分支为 `codex/sdk-count-load-audit-20261212`。**运行时 5 项 P0 和 2 项 P1 均复现并修复，独立二审通过。** 后续修复了 R2 单动作生成与打包问题，见下文。保留现有训练结果 JSON、直接训练的空计划回调、渠道版本、宿主依赖和素材。未合入独立的 r2-v46 目录候选。
 
 ## 复现、根因和结果
 
@@ -16,16 +16,31 @@
 | P1 · `engine/session.dart` / `reconcileCountedSets` 与 `ui/trainer_player.dart` / `_digits` | 连续 2 次加 1 次，组件实际显示“1 / 2 次”到“3 / 1 次”。 | 分子跨段累计，分母只取当前段。按同一动作项、组、侧的连续计数段计算共同目标，计时与记录仍按段。 | 节拍起始计数显示“1 / 3 次”到“3 / 3 次”，实际记录 3 次。插入换侧后重算目标，旧计数模式保持分段。 |
 | P1 · `voice/session_runner.dart` / `_advance` | 首轮独立审查发现。7.99 秒更新，8 秒自然结束时点跳过，原提示序列为空，漏掉 `n.2` 和 `p.nice`。 | 跳过先换阶段，原阶段的结束提示随之被清空。计时和点击共用自然结束处理，到实际交付时再检查时效和下一拍优先级。 | 两条提示各一次，重复调用不重播。提前跳过和过期回调均为空。仅核验调度，未做耳听验收。 |
 
+## 补充排查与修复 · R2 单动作生成与打包
+
+使用已批准的 SDK 样例动作 `s-butterfly`、r2-v44 目录及其指定的 r2-v23 媒体原件。前三项涉及 `tool/src/trainer_assets/closure.dart`，定向复现见 `test/trainer_asset_closure_test.dart`。生成工具对已有缺省输入保持兼容，格式错误继续报错。
+
+| 位置与影响 | 修复前的实测证据 | 根因、取舍和复验 |
+|---|---|---|
+| P0 · `prepare` / `_project` 无法生成当前动作包 | R2 夹具触发 `invalid_object, semantic.assets`。r2-v44 的 339 条语义记录均省略旧 assets 字段。 | 无类型空 Map 通不过对象检查。只给可选字段提供有类型的空值。当前包生成 6 项、310,962 字节，SDK 读取两份目录成功。 |
+| P1 · `_project` 丢版本、改错外部节奏文件校验值 | R2-v1 的投影 `pack` 读到 null，读取方会按 `r1-v3` 处理。独立文本的 SHA 从 `d5eb8ec5…` 错写成 `3279e14a…`。 | 保留 `schema` 和 `pack`，仅当来源路径确实指向新语义目录时才换校验值。重读保留 R2 版本，两个来源分别匹配各自文件。 |
+| P1 · `_project` 静音包残留语音及全库摘要 | R2 夹具实测残留 `voice`、`voiceGuide`、含名单外动作的 `pendingVoiceIds` 等 8 个字段。 | 移除静音动作语音，按所选动作重算媒体统计，仅带分发所需字段。8 项残留清零，明确启用的语音与 kit 用例仍通过。 |
+| P1 · kit 与语音清单可选字段 | 增量复核后逐项复现。省略 `actionKit.voice.lines`、`voice.chimes`、`voice.lines` 或 `voice.texts` 均报 `invalid_object`。 | 复用可选对象解析。只提供 `clips` 的清单可生成。若明确要求不存在的提示音，仍报 `missing_chime` 且不留下半成品。 |
+| P0 · `tool/verify_trainer_runtime_bundle.py` 及最小宿主无法验证现行包 | `--prepare-only` 直接报缺少 R1 目录。对比生成清单，模板的视频路径漏了 `r2-v23/`，旧规则只允许 7 个公共文件。 | 从 pubspec 读取唯一目录，核对运行时 SHA 和站姿图，用投影里的实际视频键。线上下载与本地输入分别实跑，三份原件的长度、SHA 和输入收据一致。 |
+| 打包范围 · 默认运行时自带离线动作名 | 即便宿主只投影一个静音动作，默认依赖仍声明 485 段动作名及清单，不能据此声称整包是单动作。 | 新增 `tool/prepare_scoped_trainer_runtime.py`，只在 build 内生成去掉动作名的同名依赖，保留倒计时和插件。默认宿主仍有离线能力。三种 APK 独立校验，不把动作名算作公共资源。 |
+| 构建稳定性 · Kotlin 缓存与内存 | 首轮 `package_info_plus` 和 `audio_session` 报 `Could not close incremental caches`。插件在 E 盘，宿主在 F 盘。第二轮另有构建并行，JVM 报原生内存分配失败。 | 一次性宿主关闭增量编译，改用单 worker、串行 GC、1.5 GiB 堆和两个 JVM 逻辑处理器。代价是重编耗时。未改全局配置。两轮失败记录保留。 |
+
 ## 复验与独立审查
 
 | 范围 | 通过 | 复验方法 |
 |---|---:|---|
 | 根包 / Coach UI / Chat | 1,539 / 190 / 94 | 根包 `dart test`，Flutter 包分别 `flutter test --no-pub`，含既有 golden |
+| 补充 R2 投影 | 43 | `dart test test/trainer_asset_closure_test.dart -r expanded -j 1`。其中 40 项已在根包基线覆盖，新增 3 项 |
 | 运行时 / 兼容包 / 示例 | 306 / 694 / 19 | 分别执行 Flutter 全套。运行时另启 `MEDIA_PROGRESS_SCREENSHOTS=true` 并传入本机中文与 Material 字体，4 项默认跳过的截图已计入 306 项 |
-| Python 工具 | 22 | `python -X utf8 -m unittest discover -s tool -p "test_*.py"` |
+| Python 工具 | 32 | `python -X utf8 -m unittest discover -s tool -p "test_*.py"` |
 | 静态检查 | 6 处无问题 | 五包及示例对存在的 lib、test、tool 运行 `dart analyze`，另查 `git diff --check` |
 
-Dart / Flutter 共 2,842 项全部通过。重跑及定向测试未重复计数。核心用例为兼容包的 `engine_audit_regression_test.dart`、`rep_start_count_test.dart`、`trainer_session_boundaries_test.dart`、`engine_test.dart`，以及运行时的 `pose_hub_catalog_updater_test.dart`、`catalog_global_video_cache_test.dart`。网络响应由测试控制，缓存走临时目录。性能复现可用不同大小生成 340 个独立视频描述符，在 content 放 1,000 个普通文件，同时启动清理与 `cachedVideo`，按测试中的 Directory.list 计数。原始日志只留在本地 `build/audit/`。
+首轮五包和示例全套共 2,842 项通过。后续变更集中在工具和示例模板，新增 3 项 Dart 回归通过。核心用例为兼容包的 `engine_audit_regression_test.dart`、`rep_start_count_test.dart`、`trainer_session_boundaries_test.dart`、`engine_test.dart`，以及运行时的 `pose_hub_catalog_updater_test.dart`、`catalog_global_video_cache_test.dart`。更新测试控制网络响应，缓存走临时目录。性能复现可用不同大小生成 340 个独立视频描述符，在 content 放 1,000 个普通文件，同时启动清理与 `cachedVideo`，按测试中的 Directory.list 计数。原始日志保留在本地 `build/audit/` 和 `build/g44/logs/`。
 
 | 只读复核维度 | 首轮发现与主线程处理 | 二审 |
 |---|---|---|
@@ -36,12 +51,26 @@ Dart / Flutter 共 2,842 项全部通过。重跑及定向测试未重复计数�
 | 测试覆盖 | 补入准点重复点击、提前跳过、延迟到达对照 | 通过 |
 | 实际运行结果 | 复查失败日志、定向复验、全套结果与静态分析 | 通过 |
 
+### 增量复核与三包实测
+
+增量首审要求补齐兼容包清单和着色器校验，并核实语音可选字段。补测模拟漏列目录和缺少着色器，均被拒绝。真实 APK 没有该缺失。4 处可选字段错误已逐项复现并修复。三个独立宿主各自的 Flutter 资源探针和 Android arm64 release 实物审计均通过。
+
+| APK | 字节 | 离线动作名 | 结果 |
+|---|---:|---:|---|
+| 默认 runtime | 23,692,578 | 485 | 每段按语言、目录 SHA 和字节验证，无兼容包站姿图 |
+| 严格 scoped | 16,829,393 | 0 | 无动作名清单，较默认样例少 6,863,185 字节 |
+| 兼容 legacy | 32,089,671 | 485 | 保留全部 340 张站姿图，349 个历史文件原字节一致 |
+
+每包都含 6 个投影文件、9 项公共资源，插件及训练服务各一份。已解码实际 AssetManifest.bin，并核对 ZIP 条目、大小和 SHA。采用 Flutter 示例签名，只用于包内容验证。严格包适用于宿主自行提供素材的场景，不能依赖默认离线动作名兜底。
+
+增量二审逐包重读 ZIP 和清单，复查两项整改。需求完整性、逻辑正确性、边界情况、代码质量、测试覆盖和实际运行结果均通过。三包的 Flutter 引擎及应用库均为 arm64。依赖的 `libdartjni.so` 还含 v7a 和 x86_64 文件，体积数据已包含这些文件。
+
 ## 台账与文档差异
 
 1. 根 README 原指 1.0.1 / r2-v18，台账止于 1.0.2 候选，CHANGELOG 仍把 1.0.2 和 1.0.3 标成未发布。用远端标签、各提交的 pubspec 和目录常量交叉核实，补齐至 Git 标签 1.0.6 / r2-v44。五包版本和目录兼容常量保持 1.0.3。标签不代表各 App 已经升级。
 2. 训练包、Coach UI 接入示例仍指旧标签和已删除的 R1 图集。更新示例、首帧键与媒体基址来源。r2-v44 的媒体基址仍指向 r2-v1。修复透明视频文档失效链接，补充 iOS 支持条件。保留旧验收数据并标明历史范围。
 3. runtime 文档漏列 485 个离线动作名文件及两条倒计时，Coach UI 的“仅依赖 Flutter”与 pubspec 及展示进度弹窗导入冲突。已校正两个包的资源与依赖说明。
-4. **仍受阻的历史工具**　`tool/verify_trainer_runtime_bundle.py --out build/audit/legacy-r1 --prepare-only` 实跑在准备输入时报 `FileNotFoundError`，缺 `app-test-pack-r1/catalog.json`。旧模板固定 R1 站姿图，旧 APK 规则也不允许现有离线语音。已在入口标明适用范围，未放宽隔离检查。若需恢复这项发布验收，建议用当前批准的动作范围和语音清单重建样例及两种 APK，并核对实际 AssetManifest 和文件字节。
+4. 历史 R1 双包结果不能用于当前版本。已分别更新构建说明、最小宿主、运行时接入和白名单文档，保留原 R1 验收范围和数字。现行命令及原件哈希见[三包构建门禁](../runtime-split-build-gate.md)。
 
 **未证实**　另一个仓库正在下载相同 SHA 时清缓存会误删下载。对照场景在原实现即通过，已有占用保护生效。没有把这个猜测计入缺陷数。
 

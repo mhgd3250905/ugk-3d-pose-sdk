@@ -1,34 +1,48 @@
-# Runtime 拆包的实际构建门禁
+# Runtime 拆包的 APK 构建门禁
 
-> **历史 R1 验证，2026-12-12 复核。** 当前树已移除 `app-test-pack-r1`，下方脚本在准备输入时就会失败。旧白名单也未包含现有的离线动作名和倒计时。历史结果仅适用于原提交。详见[审查报告](reports/trainer-audit-20261212.md)。
+## r2-v44 的验收范围
 
-`tool/verify_trainer_runtime_bundle.py` 在 SDK 自己的 `build/` 中生成两个最小
-Flutter Android 宿主。二者使用同一份界面、媒体输入、Android 模板和构建参数，
-只把直接依赖从 `ugk_trainer_runtime` 换为兼容入口 `ugk_trainer`。真实 App 的
-仓库、依赖 pin、缓存和设备均不参与本门禁。
+**严格单动作包选 `scoped`。** 三个宿主都只声明 `s-butterfly`，但最终 APK 还会包含依赖包声明的资源。
+`tool/verify_trainer_runtime_bundle.py` 使用同一份 Flutter 模板、媒体和编译参数，按下表构建三个 Android arm64 APK。
+
+| 变体 | 直接依赖 | 应当包含的 SDK 资源 |
+| --- | --- | --- |
+| `runtime` | 默认 `ugk_trainer_runtime` | 9 项公共资源、485 个离线动作名音频文件及一份清单 |
+| `scoped` | 自动生成的同名本地包 | 仅 9 项公共资源，排除动作名音频和清单 |
+| `legacy` | `ugk_trainer` | 默认 runtime 的资源，另含兼容资源、完整目录、340 张站姿图和 `standing/index.json` |
+
+公共资源为一条静音音轨、两套网页播放器的 5 个文件、一个 packed-alpha shader 和中英文倒计时各一条。
+离线动作名按内容哈希存放，英文 243 个、中文 242 个，覆盖 243 个动作。它们是动作专属资源。
+`voicePolicy: silent` 只约束宿主投影，无法排除依赖包自带的资源。
 
 ## 复现
 
-环境需要已有的 Flutter、Dart、Python 3、Android SDK 和可用于构建的 JDK。
-脚本只使用 Python 标准库；不自动接受许可证，不修改全局工具配置，不补丁依赖缓存。
-Windows 已安装 Android Studio JBR 时，脚本仅给本次子进程补 `JAVA_HOME`。
-两个示例宿主均限定单次 Gradle 进程（daemon 关闭）、2 workers、2 GiB Java heap、
-1 GiB metaspace、4 个 JVM 逻辑处理器及进程内 Kotlin 编译。仅写生成宿主的
-`android/gradle.properties`；未改全局 Gradle 或任何 App 的配置，也未降低工具版本、
-Android target、lint 或 release 要求。
-
-从 SDK checkout 根目录运行：
+从固定提交的 SDK 根目录运行。Windows 需要 Python 3.10 或更高版本、项目兼容的 Flutter、
+Dart 和 JDK，已缓存的 Flutter 依赖，以及 `ANDROID_SDK_ROOT` 或 `ANDROID_HOME`
+所指向的 Android SDK。清单检查使用 Build Tools 36.0.0 的 `aapt2.exe`。
+脚本只使用 Python 标准库和仓库内工具。先运行工具测试，再选用一个新的构建目录。
 
 ```powershell
+python -X utf8 -m unittest discover -s tool -p test_prepare_scoped_trainer_runtime.py -v
 python -X utf8 -m unittest discover -s tool -p test_verify_trainer_runtime_bundle.py -v
-python -X utf8 tool/verify_trainer_runtime_bundle.py --out build/runtime-split/gate-r1
+python -X utf8 tool/verify_trainer_runtime_bundle.py --out build/g44
 ```
 
-输出目录必须是本 checkout 的 `build/` 内新目录。可先加 `--prepare-only`
-下载并校验原始输入，再以 `--resume` 继续同一目录。已有非本工具所有的目录会被
-拒绝；失败日志保留，重试日志单独编号。两个变体构建期间生产源码指纹必须相同。
+默认从目录记录的地址下载获批动作的原始视频、封面和缩略图。已有文件时，也可分两步运行。
+将示例中的本地目录改为包含 `media/` 的包根目录，保留 `media/s-butterfly/r2-v23/` 下的原始相对路径。
 
-每个宿主执行：
+```powershell
+python -X utf8 tool/verify_trainer_runtime_bundle.py --out build/g44-local --media-root "F:\path\to\pack" --prepare-only
+python -X utf8 tool/verify_trainer_runtime_bundle.py --out build/g44-local --resume
+```
+
+`--prepare-only` 只准备和校验原始输入，生成 `scope.json` 及 `source-provenance.json`。
+`--resume` 只接受同一 checkout 创建且带所有权标记的目录。已存在的投影会与新生成的收据和
+资产声明比较。源码、清单或媒体改变时请另选 `build/` 下的新目录。失败日志和重试日志分别编号。
+
+每个宿主依次执行以下命令。Gradle 的 1,536 MiB 堆上限、768 MiB metaspace、1 个 worker、
+2 个 JVM 逻辑处理器、串行垃圾回收、禁用常驻 daemon 和进程内 Kotlin 编译只配置在生成的宿主中。
+一次性宿主另设 `kotlin.incremental=false`，避免跨盘的插件增量缓存写入失败。
 
 ```text
 flutter pub get --offline
@@ -36,15 +50,80 @@ flutter test --no-pub --reporter expanded test/asset_probe_test.dart
 flutter build apk --release --target-platform android-arm64 --no-pub
 ```
 
-生成宿主的模板在 `examples/trainer_runtime_minimal/`。工作区相对包解析仅用于本
-SDK 内的测试宿主，不代表任何 App 改用 path 依赖。模板的 release 配置使用
-Flutter 示例调试签名，产物用于包内容验收，不是发布候选包。
+[最小宿主](../examples/trainer_runtime_minimal/README.md)沿用 Flutter 示例调试签名，
+仅用于包内容验收。流程无需启动模拟器或连接真机。真机语音、视频解码、训练体验和商店签名须单独验证。
 
-## 白名单与输入凭证
+## 严格单动作投影
 
-本次只选 SF 已授权动作 `s-butterfly`，不是 HipLab 或托马斯的正式 manifest。
-白名单生成器采用 `pose-hub-delivery@1`，明确选择 `voicePolicy: silent`、
-`kitPolicy: none`；R1 历史跨 App binding 不会作为默认依赖偷偷保留。
+脚本根据兼容包 pubspec 中唯一的动作目录确定输入位置，并核对
+`PoseHubActionLibrary.catalogSha256`、包版本、站姿图索引与 `s-butterfly` 的可训练状态。
+当前输入目录为 `packages/ugk_trainer/assets/pose_hub/app-pack-r2-v44/`。
+所选动作复用 r2-v23 媒体，下载与本地读取均校验原始 SHA-256 和字节数。
+
+| r2-v44 输入 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `catalog.json` | 7233960 | `aebb8ff664054fe9e0247d76cdb070ab7dcfa9866be0f8be6b1bb843284a8317` |
+| `catalog/catalog.json` | 443197 | `54cbb5b6d96a69d0e22cfd87e61aa580a06e38515850961585d2fc51e57d4a94` |
+| `standing/s-butterfly.webp` | 22266 | `9442a86f83d39e3ad12bb016bf701e754b45fbbaac7ec2d26383b8101be1b08d` |
+| `s-butterfly.rgb-alpha.mp4` | 239876 | `07d2560d39a762e24389ab69c0f1571534555a9d84e0f5c00c4f4c9b636bbd8d` |
+| `s-butterfly.cover.alpha.webp` | 20122 | `48d4623d671ccd8a5c28e5318c2c1ed0e14e1dd85353afa31985009674d1d3c6` |
+| `s-butterfly.thumbnail.alpha.webp` | 5068 | `1bfd9f8c52dcc34b0d81fd888d32083d6fa370ffa8cf44635ab88212ba3813c5` |
+
+宿主采用 `pose-hub-delivery@1`、`voicePolicy: silent` 和 `kitPolicy: none`。
+[白名单工具](trainer-assets-closure.md)将两份目录投影到所选动作，连同站姿图及三份媒体，
+形成 6 个文件。宿主按 `closure/pubspec-assets.yaml` 逐项声明。
+本样例的授权只覆盖指定动作，其他 App 需要自己的获批清单。
+
+门禁自动在输出目录的 `scoped-package/ugk_trainer_runtime/` 生成独立包。需要单独生成时运行
+
+```powershell
+python -X utf8 tool/prepare_scoped_trainer_runtime.py --out build/scoped/ugk_trainer_runtime
+```
+
+生成器保留运行时代码和公共资源，去掉三条动作名资源声明及对应文件，调整 `ugk_coach` 相对路径。
+相同内容可以复用，拒绝覆盖不同输出。将宿主依赖及已有的 `dependency_overrides` 一同指向
+生成包，保留同一份 SDK 目录。再添加宿主自己的获批素材，避免依赖树重新引入兼容包。
+详见[白名单接入](../packages/ugk_trainer_runtime/README.md#严格限制到指定动作)。
+
+## 判定与证据
+
+- 宿主测试通过 `rootBundle` 读取资产并核对投影哈希，核实旧资源键的解析、两条倒计时及各变体的动作名清单范围。
+- APK 审计解码实际的 `assets/flutter_assets/AssetManifest.bin`，同时检查 ZIP 文件和所有 variant 的目标。
+  `assets/trainer/` 必须与 `closure/asset-closure.json` 的路径、字节数、SHA-256 一致。
+  每个变体的 runtime 资源集合分别检查。编译后的 shader 可以不出现在普通资产清单中，仍须存在于 APK。
+- `runtime` 与 `scoped` 禁止旧包资产并核查名单外动作 ID。`scoped` 还要排除按哈希命名的离线动作名。
+  `runtime` 与 `legacy` 的动作名须匹配内置清单和可训练动作的语言、哈希及字节数。
+  `legacy` 另核对完整站姿图 ID 集合、兼容包全部非 shader 资源的清单和原字节，以及编译后的 shader。
+- 每个 APK 对应的依赖图和 Android 注册类须只有一份 Trainer 插件。
+  用 `aapt2 dump xmltree` 核对前台训练服务只有一份。各变体构建前后还须核对 SDK 生产源码指纹。
+
+以本次命令退出码、`summary.json` 的 `gatePassed` 和三个变体的 `*-metrics.json` 共同判断结果。
+`scopedFileCount` 描述宿主投影。判断整包是否带入动作名还要看 `bundledNameFileCount`。
+`*-asset-manifest.json`、`*-apk-files.json`、`*-asset-sha256.json` 和
+`*-android-manifest.txt` 分别保留清单解码结果、ZIP 索引、资源哈希和原生声明。
+`dependency-provenance/` 中的 `*.snapshot` 保存各宿主锁文件与配置原字节，`receipt.json` 记录校验信息。
+`logs/` 保存命令及退出状态。
+
+## 2026-12-12 实测结果
+
+Flutter 3.47.8、Dart 3.13.7、JDK 17.0.21.1。使用相同的 Android arm64 release 参数和示例签名。三个宿主探针均通过。下表中的体积和 SHA 只代表这次构建，重建时签名和工具链可能影响结果。
+
+| 变体 | APK 字节 | Flutter 资源解压字节 | 清单键数 | 动作名音频 | 兼容站姿图 | APK SHA-256 |
+|---|---:|---:|---:|---:|---:|---|
+| runtime | 23,692,578 | 7,828,850 | 503 | 485 | 0 | `4a3d9209229a053b0bf1623b3d76ee722ac5f5bcabee2ef7fb907e170a54b4b0` |
+| scoped | 16,829,393 | 1,018,146 | 17 | 0 | 0 | `394ecaf94d17e88993bcaa55c7a804adf39518f1bf96434ef8c1965f6ec631d5` |
+| legacy | 32,089,671 | 22,775,463 | 853 | 485 | 340 | `f70fb6b80f83d0ef1c1f11df47d6b3f8fa554e7eae1d72b152b92b6360fba1f3` |
+
+三份 APK 逐项通过 6 个宿主文件共 310,962 字节的校验，均有 9 项公共资源。各有 1 次训练插件注册、1 份训练服务声明。兼容包另核对了 349 个原始资源的文件集合、清单及字节和编译后的着色器。三次构建前后的 SDK 生产源码指纹一致。
+
+这里的 arm64 指 Flutter 构建目标。实际 `libapp.so`、`libflutter.so` 都只在 `arm64-v8a/` 中，依赖附带的 `libdartjni.so` 还提供了 `armeabi-v7a/` 与 `x86_64/` 文件。
+
+本机第一次尝试在两个插件的 Kotlin 增量缓存关闭时失败。第二次 JVM 报原生内存分配失败。第三次在其他构建结束、内存恢复后，按上面的单 worker 限制串行完成。全程未操作设备。
+
+## 历史记录 · 2026-11-01 的 R1 双包验收
+
+以下是当时 `app-test-pack-r1` 和两种构建的原始记录。R1、R2、R3 在这段记录中指三轮试跑。
+旧目录已移除，历史数字不能作为 r2-v44 的门禁结论。下列路径均相对于当时的工作树。
 
 原始目录来自兼容包的 `assets/pose_hub/app-test-pack-r1`：
 
@@ -61,7 +140,7 @@ standing 图按本地原文件生成显式 manifest integrity receipt。未转�
 及收据见 `closure/asset-closure.json`，显式 Flutter 资源列表见
 `closure/pubspec-assets.yaml`。
 
-## 门禁检查的对象
+### 当时的检查范围
 
 检查的是 APK 内实际 `assets/flutter_assets/AssetManifest.bin`，用严格的
 `StandardMessageCodec` 解码器解析；解码器有固定字节样本、扩展长度、对齐及
@@ -100,7 +179,7 @@ R1/R2/R3 旧存档仍按当时的原样保留，其 pubspec 中的相对资产�
 重新构建或改动既有 APK。源码最终门禁在同 SHA 的全新干净验证 worktree 中执行
 四包完整 analyze，不增加排除规则，也不把存档的依赖/路径问题作为源码通过的证据。
 
-## 结果与边界
+### 当时的结果与边界
 
 2026-11-01 正式 R3 运行完整退出码为 0；两个变体前后生产源码指纹一致：
 `28ba19d4ecec29cf69a870b6ba337141b2418c298d7e284d625955572b81d67c`。

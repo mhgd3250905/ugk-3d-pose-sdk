@@ -18,7 +18,7 @@
 
 标签前缀为 `ugk_trainer-`。r2-v44 含 340 项，其中 339 项可训练，随包 340 张站姿图。主目录 SHA-256 为 `aebb8ff664054fe9e0247d76cdb070ab7dcfa9866be0f8be6b1bb843284a8317`。r2-v46 在本次核对时仍属独立的 [Draft PR #43](https://github.com/mhgd3250905/ugk-3d-pose-sdk/pull/43)。
 
-候选修复、复现证据和失效文档见[训练 SDK 审查报告](reports/trainer-audit-20261212.md)。旧 R1 构建门禁依赖已移除的样例资源，不能证明本次 APK 的隔离性。
+[PR #44](https://github.com/mhgd3250905/ugk-3d-pose-sdk/pull/44) 修复计数、展示、结果保存、目录更新、缓存和 R2 素材生成。复现证据和文档勘误见[训练 SDK 审查报告](reports/trainer-audit-20261212.md)。旧 R1 双包结论仅作历史记录。默认运行时包含离线动作名，严格单动作宿主需使用[三包构建门禁](runtime-split-build-gate.md)中的 `scoped` 依赖。
 
 ## 候选快照：SDK 1.0.2 / Pose-Hub r2-v23（2026-11-22）
 

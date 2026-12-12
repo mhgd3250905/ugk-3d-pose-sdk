@@ -1,5 +1,7 @@
 # 第 1 批：训练 runtime 拆分与素材闭包
 
+> 本页记录第 1 批的历史设计和 R1 验收。当前默认运行时包含离线动作名和倒计时。严格单动作宿主的生成方法和 r2-v44 实测见[三包构建门禁](runtime-split-build-gate.md)。
+
 分支 `codex/trainer-runtime-split`，基于设计稿已合入后的 main
 `abae72d138d7785ab6c25bfd9eed4f6ac77aa7ef`。只实施第 1 批，完成后推送分支等审；
 不合 main、不打 tag、不改各 App 或 pin。

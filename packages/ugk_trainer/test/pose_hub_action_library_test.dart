@@ -70,6 +70,18 @@ Map<String, Object?> _futureRelease() {
   return data;
 }
 
+class _PracticeGuideSource extends engine.ManifestVoiceSource {
+  _PracticeGuideSource(this.action) : super({}, {}, {}, {});
+
+  final PoseHubPackAction action;
+
+  @override
+  PoseHubVoiceGuide? voiceGuide(String exerciseId) => action.voiceGuide;
+
+  @override
+  int? sideSwitchSecondsFor(String exerciseId) => action.sideSwitchSeconds;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late PoseHubAppTestCatalog catalog;
@@ -184,6 +196,110 @@ void main() {
         expect(rhythm.pairFirstSide, execution['startingSide'] ?? 'right');
       }
     }
+  });
+
+  testWidgets('single practice follows the bundled catalog for every action', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    final context = tester.element(find.byType(SizedBox).last);
+    final rhythms = engine.rhythmsFromCatalog(catalog.toAiCatalog());
+    final sessions = engine.SessionBuilder(rhythms: rhythms, prepSeconds: 0);
+    for (final action in catalog.semanticCompleteActions) {
+      final player =
+          PoseHubSinglePracticePage(
+                action: action,
+                mediaBaseUri: Uri.parse('file:///pack/'),
+              ).build(context)
+              as TrainerPlayer;
+      final item = player.plan.blocks.single.items.single;
+      final actual = engine.SessionBuilder(
+        rhythms: player.rhythms,
+        prepSeconds: player.prepSeconds,
+      );
+      expect(
+        actual.rhythmOf(item).toJson(),
+        sessions.rhythmOf(item).toJson(),
+        reason: action.id,
+      );
+      final seconds = sessions
+          .phases(player.plan)
+          .fold<double>(0, (sum, phase) => sum + phase.seconds);
+      expect(
+        player.plan.targetMinutes,
+        (seconds / 60).ceil(),
+        reason: action.id,
+      );
+    }
+  });
+
+  testWidgets('practice respects pack pace precedence and legacy fallbacks', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    final context = tester.element(find.byType(SizedBox).last);
+    final source = _futureRelease();
+    final actions = (source['actions']! as List)
+        .cast<Map<String, dynamic>>()
+        .where((a) => (a['defaultDose'] as Map?)?['mode'] == 'reps')
+        .take(6)
+        .toList();
+    for (final action in actions) {
+      (action['rhythm'] as Map).remove('execution');
+      action['training'] = {'kind': 'rep_cycle', 'phases': 'go=4.5s'};
+    }
+    void execution(int index, Object? value) {
+      (actions[index]['rhythm'] as Map)['execution'] = value;
+    }
+
+    execution(0, {'kind': 'rep_hold', 'phases': 'go=1s; hold=2s; back=1s'});
+    execution(1, null); // Declared unknown pace means manual reps.
+    execution(2, {'kind': 'rep_cycle', 'phases': 'go=0s'});
+    execution(3, {'kind': 'rep_cycle', 'phases': 'invalid'});
+    actions[4].remove('training');
+    (actions[4]['defaultDose'] as Map)['holdSeconds'] = 6;
+    final pack = PoseHubAppTestCatalog.fromJson(source);
+    engine.Rhythm pace(int index) {
+      final action = pack.tryGet(actions[index]['id'] as String)!;
+      final player =
+          PoseHubSinglePracticePage(
+                action: action,
+                mediaBaseUri: Uri.parse('file:///pack/'),
+                startMode: TrainerStartMode.preview,
+              ).build(context)
+              as TrainerPlayer;
+      return player.rhythms[action.id]!;
+    }
+
+    expect(pace(0).cycleFor(), 4);
+    expect(pace(1).selfPaced, isTrue);
+    expect(pace(2).cycleFor(), 4.5);
+    expect(pace(3).cycleFor(), 4.5);
+    expect(pace(4).cycleFor(), 6);
+    expect(pace(5).cycleFor(), 4.5);
+  });
+
+  testWidgets('practice estimate includes guided sets and custom switch gap', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    final context = tester.element(find.byType(SizedBox).last);
+    final action = catalog.tryGet('n-slider-lateral')!;
+    final voice = TrainerVoice(
+      source: _PracticeGuideSource(action),
+      output: TrainerVoice.silent.output,
+      scriptBuilder: (source, lang) =>
+          engine.SessionScript(source: source, lang: lang, switchSeconds: 10),
+    );
+    final player =
+        PoseHubSinglePracticePage(
+              action: action,
+              mediaBaseUri: Uri.parse('file:///pack/'),
+              voice: voice,
+            ).build(context)
+            as TrainerPlayer;
+    // Two sets per side: 112 s of work + 2 x 30 s rests + 10 s switch.
+    expect(player.plan.targetMinutes, 4);
   });
 
   test('media rhythm is not delivered as a pace', () {

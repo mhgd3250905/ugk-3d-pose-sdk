@@ -9,6 +9,7 @@ import '../rhythm/rhythm.dart';
 import '../ui/trainer_player.dart';
 import '../ui/trainer_strings.dart';
 import '../ui/trainer_theme.dart';
+import '../voice/session_script.dart';
 import 'pose_hub_action_library.dart';
 import 'pose_hub_catalog_channel.dart';
 import 'pose_hub_media_preparation.dart';
@@ -225,7 +226,7 @@ class PoseHubSinglePracticePage extends StatelessWidget {
         body: const Center(child: Text('此动作暂未开放训练')),
       );
     }
-    final dose = action.raw['defaultDose']! as Map;
+    final dose = action.raw['defaultDose']! as Map<String, Object?>;
     final cues = action.raw['cues'] as Map?;
     final zh = cues?['zh'] as List?;
     final cueList =
@@ -247,25 +248,7 @@ class PoseHubSinglePracticePage extends StatelessWidget {
       perSide: action.raw['unilateral'] == true,
       restSeconds: dose['restSeconds']! as int,
     );
-    // Alternating pair (v3 `training.repUnit: left+right`): the authored
-    // one-side phases, played right+left inside every count. perSide stays
-    // true for the 每侧 N 次 dose text; the engine does not split the set.
-    final training = action.raw['training'];
-    final pair = training is Map
-        ? Rhythm.fromJson(
-            Map<String, dynamic>.from(training),
-            startingSide: action.raw['startingSide'] as String?,
-          )
-        : null;
-    final rhythms = {
-      action.id: pair != null && pair.alternatePair && pair.counted
-          ? pair
-          : Rhythm.forDose(
-              item.mode,
-              category: action.raw['category'] as String?,
-              holdSeconds: (dose['holdSeconds'] as num?)?.toDouble(),
-            ),
-    };
+    final rhythms = {action.id: _practiceRhythm(action, item.mode, dose)};
     final scenes = (action.raw['scenes'] as List).whereType<String>();
     var plan = TrainingPlan(
       id: 'practice-${action.id}',
@@ -285,9 +268,19 @@ class PoseHubSinglePracticePage extends StatelessWidget {
         ),
       ],
     );
+    // The estimate excludes preview preparation. Only build a voice script
+    // when the session actually needs to size a switch between sides.
+    final audio = voice ?? TrainerVoice.silent;
+    late final script =
+        audio.scriptBuilder?.call(audio.source, audio.settings.language) ??
+        SessionScript(source: audio.source, lang: audio.settings.language);
     final seconds = SessionBuilder(
       rhythms: rhythms,
       prepSeconds: 0,
+      switchSecondsFor: (item, rhythm, side) =>
+          script.switchSecondsFor(item, rhythm, side),
+      voiceGuideFor: audio.source.voiceGuide,
+      guideSideSwitchSecondsFor: audio.source.sideSwitchSecondsFor,
     ).phases(plan).fold<double>(0, (sum, phase) => sum + phase.seconds);
     plan = plan.copyWith(targetMinutes: (seconds / 60).ceil().clamp(1, 10000));
     return TrainerPlayer(
@@ -331,6 +324,43 @@ class PoseHubSinglePracticePage extends StatelessWidget {
       ),
     );
   }
+}
+
+// Use the same execution block as the plan catalog. Older packs can carry
+// the pace in training alone. Media loop length never determines a rep.
+Rhythm _practiceRhythm(
+  PoseHubPackAction action,
+  DoseMode mode,
+  Map<String, Object?> dose,
+) {
+  if (mode == DoseMode.time) return Rhythm.timedHold;
+  for (final raw in [action.executionRhythm, action.raw['training']]) {
+    if (raw is! Map<String, Object?>) continue;
+    try {
+      final pace = Rhythm.fromJson(
+        raw,
+        startingSide: action.raw['startingSide'] as String?,
+      );
+      if (pace.selfPaced) return pace;
+      if (pace.counted &&
+          pace.phasesFor().every((p) => p.seconds.isFinite && p.seconds > 0) &&
+          pace.cycleFor().isFinite) {
+        return pace;
+      }
+    } on FormatException {
+      // Invalid compact phases. Try the next source as a whole.
+    } on TypeError {
+      // The pack supplied a malformed phase list or optional field.
+    }
+  }
+  final hold = dose['holdSeconds'];
+  return Rhythm.forDose(
+    mode,
+    category: action.raw['category'] as String?,
+    holdSeconds: hold is num && hold.isFinite && hold > 0
+        ? hold.toDouble()
+        : null,
+  );
 }
 
 String _actionEquipment(PoseHubPackAction action) {

@@ -1,6 +1,8 @@
 # ugk_coach · 三 App 共用的 AI 训练助理 SDK
 
-SDK **1.0.1** 固定标签 `ugk_trainer-v1.0.1` 指向 Hip vc2077 验收通过的提交 `85b57fda632f1f25eb94514d44e00e214cf9f7f5`。内置 Pose-Hub r2-v18。启动检测到新版时下载并校验展示素材，完成后立即生效；动作视频和语音在打开对应动作时按需准备。宿主接入见 [RELEASING](RELEASING.md)。
+训练 SDK 的 Git 基线为 `ugk_trainer-v1.0.6`（`3a4318a`，内置 Pose-Hub r2-v44）。五个包的清单版本和目录兼容版本仍为 `1.0.3`。当前分支上的后续修改不包含在该标签中。各版本的对应关系见[项目维护台账](docs/project-ledger.md)。
+
+跟练入口见 [ugk_trainer](packages/ugk_trainer/README.md)，计数、播放与结果保存由 [ugk_trainer_runtime](packages/ugk_trainer_runtime/README.md) 实现。启用持久化更新后，新版展示素材验证通过即可刷新，已开始的训练保留原目录。宿主接入和出包前的渠道核对见 [RELEASING](RELEASING.md)。
 
 1.0.0 为首个正式 V5 基线，此前版本均为过渡版本。历史固定标签 `ugk_trainer-v0.9.0` 对应 V4 默认皮肤与内置 r2-v16。
 发布与渠道记录见 [CHANGELOG](CHANGELOG.md) 和[项目维护台账](docs/project-ledger.md)。
@@ -18,8 +20,8 @@ SF 接入反馈修复已审核并快进 main `a13e3b674359c93c941f7f59d1edf09a6d
 `codex/context-budget-widen` 在该基线上将软阈值同比例提高为 160/200 KiB、硬限提高为 256 KiB，默认会话改为 50 轮，并记录服务端原始缓存 hit/miss；验收见[一页报告](docs/reports/context-budget-widen-20261102.md)。用户已确认第 27 轮墙/垫为场地环境，本批审核通过并获准快进 main；代码与既有规则不另作修改，App/pin 不变。
 
 训练播放第 1 批已审核并合入 main `2196326`：唯一实现为 `ugk_trainer_runtime`，旧 `ugk_trainer` 保留
-兼容导出与历史全量素材。白名单生成工具、最小宿主实物打包门禁和验证记录见
-[runtime 拆包](docs/trainer-runtime-split.md)；App 接入与 pin 由各 App 独立验证。
+兼容导出与历史全量素材。默认 runtime 带离线动作名。严格单动作宿主要选用 `scoped` 投影。
+参见[当前三包构建与验证](docs/runtime-split-build-gate.md)和[拆包历史](docs/trainer-runtime-split.md)。各 App 独立验证接入和 pin。
 
 第 2 批的显式动作范围、focus/恢复/开练守卫及范围外告知接口见
 [Coach Scope 接入](docs/coach-scope-manifest.md)，观测与真实模型门禁口径见

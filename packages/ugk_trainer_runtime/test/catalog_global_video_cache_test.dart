@@ -143,6 +143,24 @@ CatalogLegacyVideoFile _legacyDescriptor(
   sha256: sha256.convert(bytes).toString(),
 );
 
+class _CountedDirectory extends Fake implements Directory {
+  _CountedDirectory(this.delegate);
+  final Directory delegate;
+  int scans = 0;
+
+  @override
+  Future<bool> exists() => delegate.exists();
+
+  @override
+  Stream<FileSystemEntity> list({
+    bool recursive = false,
+    bool followLinks = true,
+  }) {
+    scans++;
+    return delegate.list(recursive: recursive, followLinks: followLinks);
+  }
+}
+
 class _Harness {
   late final Directory workspace;
   late final Directory support;
@@ -404,6 +422,55 @@ void main() {
       }
     },
   );
+
+  test('clear scans once for owned unpinned video parts', () async {
+    final fixture = _CatalogFixture('parts', videoSizes: [128, 129, 130, 131]);
+    final repository = await harness.open(fixture);
+    final peer = await harness.open(fixture, packVersion: 'r1-v4');
+    final support = await harness.support.resolveSymbolicLinks();
+    final content = Directory('$support/posehub-media/content');
+    final held = fixture.action().video.sha256;
+    final owned = fixture.action(1).video.sha256;
+    final unknown = sha256.convert([1, 2, 3]).toString();
+    final remove = [
+      '$owned.mp4.1_2_3.part',
+      '${fixture.action(2).video.sha256}.mp4.12_34_56.part',
+    ];
+    final keep = [
+      '$held.mp4.1_2_3.part',
+      '$unknown.mp4.1_2_3.part',
+      '$owned.1_2_3.part',
+      '$owned.mp4.1_2.part',
+      '$owned.mp4.1_2_3.part.json',
+    ];
+    File part(String name) => File('${content.path}/$name');
+    for (final name in [...remove, ...keep]) {
+      await part(name).create();
+    }
+
+    final release = peer.retainVideo('action-0');
+    final counted = _CountedDirectory(content);
+    final parent = Zone.current;
+    try {
+      await IOOverrides.runZoned(
+        repository.clearVideoCache,
+        createDirectory: (path) {
+          final directory = parent.run(() => Directory(path));
+          return directory.uri == content.uri ? counted : directory;
+        },
+      );
+      // One scan for published videos and at most one more for partials.
+      expect(counted.scans, inInclusiveRange(1, 2));
+      for (final name in remove) {
+        expect(await part(name).exists(), isFalse, reason: name);
+      }
+      for (final name in keep) {
+        expect(await part(name).exists(), isTrue, reason: name);
+      }
+    } finally {
+      release();
+    }
+  });
 
   test(
     'trusted legacy ownership survives cold reopen without its old descriptor',

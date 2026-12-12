@@ -1,12 +1,13 @@
 # ugk_trainer_runtime
 
-训练播放的唯一实现：`SessionBuilder`、`SessionEngine`、`SessionResult`、voice/media、
-训练 UI、`TrainerSlideRoute` 和 Android/iOS 插件。包内仅含公共网页播放器、静音音轨与
-alpha shader，**不含动作目录、封面、视频、action-kit 或动作命名语音**。
+本包实现训练播放，提供 `SessionBuilder`、`SessionEngine`、`SessionResult`、语音、媒体、
+训练 UI、`TrainerSlideRoute` 和 Android/iOS 插件。默认包包含 9 项公共资源和离线动作名。
+r2-v44 的离线动作名由 485 个音频文件及一份清单组成。需要严格限定动作范围时，
+请使用下方的[白名单包](#严格限制到指定动作)。动作目录、封面、视频和 action-kit 由宿主或兼容包提供。
 
 依赖方向为 `ugk_trainer → ugk_trainer_runtime → ugk_coach`。旧包保留历史全量资源，
 转导出这里的类型；同时导入新旧入口得到的是同一个类型、静态状态和插件，不需要转换 DTO。
-`ugk_coach_ui` 继续不依赖 Coach/Trainer；本批没有创建 `ugk_coach_chat`。
+`ugk_coach_ui` 引用 `ugk_coach` 的展示更新进度类型。对话模块见 [ugk_coach_chat](../ugk_coach_chat/README.md)。
 
 ## 接入
 
@@ -68,15 +69,33 @@ ruby tool/run_ios_packed_alpha_tests.rb /absolute/path/to/Flare/app <simulator-U
 
 ## 动作资源由宿主明确提供
 
-用[白名单闭包生成工具](../../docs/trainer-assets-closure.md)把获批 manifest 生成到
-宿主自己的资产目录，在 pubspec 中加入生成的逐文件清单，并用对应根路径加载目录、
-海报和 `DrillMedia`。可运行的最小构建模板见
-[trainer_runtime_minimal](../../examples/trainer_runtime_minimal/README.md)。
-
 runtime 没有默认动作库。`PoseHubActionLibrary.load()` 和 `PoseHubStandingImage`
 保留的历史默认 URI 属于旧包兼容契约；runtime-only 宿主必须传自己的目录和海报。
 动作资源缺失时返回原有加载错误，不补全库、不自动下载、不把空名单解释成全量。
-本批只提供素材生成与物理打包门禁，检索/工具/计划白名单守卫属于第 2 批。
+
+### 严格限制到指定动作
+
+仅在宿主清单里选 `voicePolicy: silent` 仍会打包默认 runtime 预置的 485 个动作名音频文件。
+需要严格白名单的宿主应同时限制 SDK 包和宿主素材。请在固定到审核提交的 SDK 根目录执行
+
+```powershell
+python -X utf8 tool/prepare_scoped_trainer_runtime.py --out build/scoped/ugk_trainer_runtime
+```
+
+将宿主的 `ugk_trainer_runtime` 依赖改为指向输出目录的本地 `path`，同时检查依赖覆盖项。
+使用期间保留 SDK 目录。若宿主直接依赖 `ugk_coach`，也要将其指向同一 SDK 根目录，
+与生成包的相对依赖保持一致。不要同时依赖会带入完整目录的
+`ugk_trainer`。生成器保留 Dart、Android、iOS 代码和公共资源，去掉离线动作名和清单。
+输出必须位于 SDK 的 `build/` 下。相同内容可以复用，内容不同须选择新目录。
+
+再用[白名单闭包生成工具](../../docs/trainer-assets-closure.md)投影宿主获批的动作清单，
+将生成的资源放到宿主对应路径，在 pubspec 合并 `pubspec-assets.yaml` 的逐文件声明。
+加载时使用投影后的目录、海报和 `DrillMedia` 路径。宿主还须单独限制远端下载和计划准入。
+
+[最小构建模板](../../examples/trainer_runtime_minimal/README.md)以单动作 `s-butterfly`
+演示这一流程。在 SDK 根目录运行
+`python -X utf8 tool/verify_trainer_runtime_bundle.py --out build/g44`
+即可依次核验默认、白名单和兼容三种 APK 的资产范围。脚本会自动生成白名单包。
 
 ## 公共资源与兼容键
 
@@ -92,6 +111,10 @@ runtime 没有默认动作库。`PoseHubActionLibrary.load()` 和 `PoseHubStandi
 旧公开常量值保持不变。为维持 rootBundle 兼容，旧包也保留少量公共文件原字节；
 这不产生第二份 Dart/Kotlin 实现，也不会再注册一次插件。
 
-本包没有发布 tag。拆包、测试、产物审计和接入边界见
+公共资源共 9 项，包含上述 7 个历史兼容文件和 2 个倒计时文件。
+中英文倒计时直接读取 `packages/ugk_trainer_runtime/assets/countdown/zh.wav`
+和 `packages/ugk_trainer_runtime/assets/countdown/en.wav`，无需使用旧键解析。
+
+历史拆包记录及当前打包验收方法分别见
 [第 1 批交付记录](../../docs/trainer-runtime-split.md)及
 [构建门禁](../../docs/runtime-split-build-gate.md)。

@@ -34,9 +34,10 @@ class _FakeHttp implements PoseHubCatalogHttpClient {
   final requests = <String>[];
   final requestHeaders = <Map<String, String>>[];
 
-  void serve(String url, List<int> body, {String? etag}) =>
-      routes[url] = (_) =>
-          PoseHubCatalogHttpResponse(200, Uint8List.fromList(body), etag: etag);
+  void serve(String url, List<int> body, {String? etag}) => routes[url] =
+      (headers) => etag != null && headers['If-None-Match'] == etag
+      ? PoseHubCatalogHttpResponse(304, Uint8List(0), etag: etag)
+      : PoseHubCatalogHttpResponse(200, Uint8List.fromList(body), etag: etag);
 
   @override
   Future<PoseHubCatalogHttpResponse> get(
@@ -168,8 +169,13 @@ void main() {
     String pack,
     List<int> catalog, {
     Map<String, Object?>? pointer,
+    String? etag,
   }) {
-    http.serve(_pointerUrl, _json(pointer ?? _pointer(pack, catalog)));
+    http.serve(
+      _pointerUrl,
+      _json(pointer ?? _pointer(pack, catalog)),
+      etag: etag,
+    );
     http.serve('https://media.uuugk.win/pack/$pack/catalog.json', catalog);
     http.serve(
       'https://media.uuugk.win/pack/$pack/catalog/catalog.json',
@@ -713,13 +719,7 @@ void main() {
   });
 
   test('unchanged pointer ends; stored ETag then gets 304', () async {
-    http.routes[_pointerUrl] = (headers) => headers['If-None-Match'] == '"e1"'
-        ? PoseHubCatalogHttpResponse(304, Uint8List(0), etag: '"e1"')
-        : PoseHubCatalogHttpResponse(
-            200,
-            Uint8List.fromList(_json(_pointer('r2-v1', r1Bytes))),
-            etag: '"e1"',
-          );
+    publish('r2-v1', r1Bytes, etag: '"e1"');
     final u = updater();
     expect(await u.checkNow(), PoseHubCatalogUpdateOutcome.unchanged);
     expect(http.requests, [_pointerUrl]);
@@ -727,6 +727,83 @@ void main() {
     expect(http.requestHeaders.last['If-None-Match'], '"e1"');
     expect(events, isEmpty);
   });
+
+  test(
+    'a stale ETag cannot hide a lost semantic catalogue after restart',
+    () async {
+      publish('r2-v2', repack('r2-v2'), etag: '"v2"');
+      expect(await updater().checkNow(), PoseHubCatalogUpdateOutcome.updated);
+      expect(
+        await updater().checkNow(),
+        PoseHubCatalogUpdateOutcome.notModified,
+      );
+      await store.delete('packs/r2-v2/semantic.json');
+      expect(await loadedPack(), 'r2-v1');
+
+      http.requestHeaders.clear();
+      expect(await updater().checkNow(), PoseHubCatalogUpdateOutcome.updated);
+      expect(http.requestHeaders.first['If-None-Match'], isNull);
+      expect(await loadedPack(), 'r2-v2');
+      expect(
+        await updater().checkNow(),
+        PoseHubCatalogUpdateOutcome.notModified,
+      );
+    },
+  );
+
+  test(
+    'an offline check cannot preserve an ETag for a corrupt catalogue',
+    () async {
+      publish('r2-v2', repack('r2-v2'), etag: '"v2"');
+      expect(await updater().checkNow(), PoseHubCatalogUpdateOutcome.updated);
+      store.values['packs/r2-v2/catalog.json']![0] ^= 1;
+      final servePointer = http.routes.remove(_pointerUrl)!;
+      expect(await updater().checkNow(), PoseHubCatalogUpdateOutcome.failed);
+      expect(await loadedPack(), 'r2-v1');
+      http.routes[_pointerUrl] = servePointer;
+      expect(await updater().checkNow(), PoseHubCatalogUpdateOutcome.updated);
+      expect(await loadedPack(), 'r2-v2');
+    },
+  );
+
+  test('a legacy ETag with plan scope but no pack is refreshed once', () async {
+    publish('r2-v1', r1Bytes, etag: '"e1"');
+    await store.writeAtomic(
+      'state.json',
+      _json({
+        'plan_scope': '${_config.sdkVersion}:${_config.pointerUri}',
+        'etag': '"e1"',
+      }),
+    );
+    expect(await updater().checkNow(), PoseHubCatalogUpdateOutcome.unchanged);
+    expect(http.requestHeaders.first['If-None-Match'], isNull);
+    expect(await updater().checkNow(), PoseHubCatalogUpdateOutcome.notModified);
+  });
+
+  test(
+    'an ETag never crosses channels sharing the same catalogue store',
+    () async {
+      publish('r2-v1', r1Bytes, etag: '"same"');
+      expect(await updater().checkNow(), PoseHubCatalogUpdateOutcome.unchanged);
+      const beta = PoseHubCatalogUpdateConfig(
+        channel: PoseHubCatalogChannel.beta,
+      );
+      http.serve(
+        beta.pointerUri.toString(),
+        _json(_pointer('r2-v1', r1Bytes)),
+        etag: '"same"',
+      );
+      final other = PoseHubCatalogUpdater(
+        config: beta,
+        store: store,
+        http: http,
+        loadLocal: () async => bundled,
+      );
+      expect(await other.checkNow(), PoseHubCatalogUpdateOutcome.unchanged);
+      expect(http.requestHeaders.last['If-None-Match'], isNull);
+      expect(await other.checkNow(), PoseHubCatalogUpdateOutcome.notModified);
+    },
+  );
 
   test('SHA-256 mismatch keeps the old catalogue', () async {
     final next = repack('r2-v2');

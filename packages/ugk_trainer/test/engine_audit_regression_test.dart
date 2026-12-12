@@ -49,6 +49,40 @@ PlanItem compound({bool perSide = false, int sets = 1}) => PlanItem(
 );
 
 void main() {
+  test('skip at the end of rest never discards the next set', () {
+    final plan = planOf([timed('a', 10, sets: 2, rest: 5)]);
+    final engine = SessionEngine(SessionBuilder(prepSeconds: 0).phases(plan))
+      ..update(14.99);
+    expect(engine.phase.kind, PhaseKind.rest);
+    engine.skip(15);
+    expect((engine.phase.kind, engine.phase.set), (PhaseKind.work, 2));
+    expect(engine.enteredBySkip, isFalse);
+    engine.update(25);
+    expect(result(plan, engine, seconds: 25).items.single.completedSets, 2);
+  });
+
+  test('a late prep skip cannot remove a timed exercise', () {
+    final plan = planOf([timed('a', 10)]);
+    final engine = SessionEngine(SessionBuilder(prepSeconds: 3).phases(plan))
+      ..update(2.99);
+    engine.skip(3.01);
+    expect(engine.phase.kind, PhaseKind.work);
+    expect(engine.phaseStart, 3);
+    expect(engine.visits.single.exit, PhaseExit.natural);
+  });
+
+  test('a skip at a work boundary preserves the next move and its rest', () {
+    final plan = planOf([timed('a', 10), timed('b', 10)]);
+    final engine = SessionEngine(SessionBuilder(prepSeconds: 0).phases(plan))
+      ..update(9.99);
+    engine.skip(10);
+    expect(engine.phase.kind, PhaseKind.rest);
+    expect(engine.phase.exerciseId, 'b');
+    engine.skip(11);
+    expect(engine.phase.kind, PhaseKind.work);
+    expect(engine.phaseStart, 11);
+  });
+
   group('FlareLab audit: six minimal reproductions', () {
     for (final first in [Side.left, Side.right]) {
       test('${first.name}_first_partial', () {

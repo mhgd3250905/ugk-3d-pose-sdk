@@ -1,4 +1,4 @@
-# ugk_coach_ui 0.3.1
+# ugk_coach_ui
 
 新增通用生成卡片、交付过渡和当前讨论标签的接入见
 [Coach UI Kit](../../docs/coach-ui-kit.md)。原组件默认行为保持不变。
@@ -9,18 +9,18 @@
 
 给 HipLab / Flare / SmartFit 共用的 Flutter 聊天呈现包。聊天列表的进入动画、消息气泡、询问气泡，以及单动作/多动作套路卡的展开布局与动画由本包实现；产品颜色、字体、文案、素材和操作由 App 注入。
 
-仅依赖 Flutter，不依赖 `ugk_coach`、`ugk_trainer` 或任何 App。App 应先用 coach 门禁校验模型输出，再映射为本包的 DTO。本包不把 DTO 当成可信训练计划，也不会替 App 校验或执行训练。
+依赖 Flutter 与 `ugk_coach`，其中展示更新弹窗使用 coach 的进度类型。App 应先用 coach 门禁校验模型输出，再映射为本包的 DTO。计划校验和训练执行由宿主接入。
 
 ## 安装
 
-固定 tag 为 `ugk_coach_ui-v0.3.1`。旧 tag 保持，仓库内验证也可使用本地 path 依赖。[0.3.0 改动与证据](../../docs/feedback-r1-part1.md)。
+示例固定到[项目维护台账](../../docs/project-ledger.md)中的整仓快照。直接依赖 coach 的宿主应使用同一 Git 引用。历史标签 `ugk_coach_ui-v0.3.1` 保留。[0.3.0 改动与证据](../../docs/feedback-r1-part1.md)。
 
 ```yaml
 ugk_coach_ui:
   git:
     url: https://github.com/mhgd3250905/ugk-3d-pose-sdk.git
     path: packages/ugk_coach_ui
-    ref: ugk_coach_ui-v0.3.1
+    ref: ugk_trainer-v1.0.6
 ```
 
 ```dart
@@ -62,7 +62,7 @@ import 'package:ugk_coach_ui/ugk_coach_ui.dart';
 
 ## 透明素材与封面突出卡片
 
-套路卡缩略图、展开列表和动画落点优先请求 `CoachExercise.stillCutout`，并使用主题的 `stage.mediaStage` 作为背景；缺少静帧时才回退 `poster`。本包不包含动作素材，宿主必须将 `stillCutout` 指向可信的透明首帧并在 `media` builder 中解析它。若宿主同时使用 `ugk_trainer` 的 PoseHub 素材，可以将通过目录核验的动作 ID 映射到 `assets/pose_hub/app-test-pack-r1/standing/<id>.webp`，并以 `Image.asset(path, package: 'ugk_trainer', fit: request.fit, alignment: request.alignment)` 渲染；不要把旧的选姿 alpha cover 当成已验证的视频首帧。
+套路卡缩略图、展开列表和动画落点优先请求 `CoachExercise.stillCutout`，并使用主题的 `stage.mediaStage` 作为背景。缺少静帧时才回退 `poster`。本包不包含动作素材，宿主应将 `stillCutout` 指向可信的透明首帧并在 `media` builder 中解析它。使用 `ugk_trainer` 内置素材时，对已核验的普通首帧用 `'${PoseHubActionLibrary.standingAssetRoot}$id.webp'` 构造完整键，以 `Image.asset(path, fit: request.fit, alignment: request.alignment)` 渲染。键中已有包名前缀。
 
 宿主可根据本地可信清单中的 alpha 边界绘制素材；SDK 不裁改源文件、不下载素材，透明首图的自适应缩放会采样可见范围。`media` 返回 null 时使用原来的 asset 图，适合缺少边界或校验不匹配时回退。宿主应尊重请求中的 `fit`、`alignment`、`semanticLabel`，并对同一资源在封面和飞行图中使用一致的裁剪；SDK 继续控制淡入、落地与展开动画。
 
@@ -110,7 +110,7 @@ CoachChatList(
 
 规划失败消息可由 `CoachConversationMessage.isPlanningFailure` 映射为 `CoachFailureBubble(onRetry: ...)`；默认文案是“网络不太稳，方案没生成出来”，不要展示 `state.error` 的内部细节。非规划失败及会话上限可通过 `isFailure` 使用适合场景的文案。重试调用同一个 controller 的 `send('重试')`，已确认条件由 Agent 保留。先用 `conversation.canOfferPreset(candidate)` 检查可信预设，通过时才传入 `presetMatchesFocus: true`；点击后调用 `conversation.requestPreset(candidate)` 重新校验并交付，不能仅凭名称判断匹配。组件只呈现文案和回调，不自动发请求；回调执行期间禁用所有动作以避免重复提交，浅色/深色均使用当前 `CoachUiTheme`。
 
-会话状态可使用 `ugk_coach` 的纯 Dart [`CoachConversationController`](../../docs/coach-conversation-controller.md)。本包不依赖 coach/controller；宿主应按自己的已核实版本独立接入，不从 UI 版本推断另一个包的发布状态。
+会话状态可使用 `ugk_coach` 的纯 Dart [`CoachConversationController`](../../docs/coach-conversation-controller.md)。宿主负责选择和接入会话控制器。
 
 App 把构造好的一个 agent 交给 controller，并监听 `state`。controller 负责等 `send` 返回后才启用已过门禁的问题、单选/多选校验与排序、同步锁定提交、旧问题失效、取消与新对话；App 不再另存一套“当前可答问题”的状态。agent 进度事件仅用于显示进度，不直接启用询问气泡。
 
@@ -208,7 +208,7 @@ final content = Column(
 
 controller 在问题正文与 `result.text` 相同时把普通 `text` 留空，正文不同时保留两者。不要用 `else` 把合法普通文字隐藏。`conversation.state.isWaiting` 可用于输入栏、发送按钮和 typing 气泡；`cancel()`、`newConversation()`、`restoreHistory(...)` 会使旧问题失效，恢复的历史不会复活 agent 待答任务。
 
-App 仍负责 AI Key 有无的入口开关、HTTP client/endpoint/Key、动作目录与 profile、进度和失败提示、存储、导航、训练启动，以及 `TrainingPlan` 到 `CoachRoutine` 的映射。本包只收呈现数据与回答回调，未增加 coach、controller、网络或密钥依赖。继续使用 coach 0.4.x 的宿主可以保留旧的 App 会话控制，待自行升级 0.5.0 后再迁移。
+App 仍负责 AI Key 有无的入口开关、HTTP client/endpoint/Key、动作目录与 profile、进度和失败提示、存储、导航、训练启动，以及 `TrainingPlan` 到 `CoachRoutine` 的映射。聊天组件只接收呈现数据与回答回调。
 
 ## 可编译示例与验证
 

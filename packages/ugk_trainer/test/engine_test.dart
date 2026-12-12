@@ -416,8 +416,22 @@ void main() {
       expect(session.update(8), isEmpty);
     });
 
+    test('skip on a natural boundary preserves the final count once', () {
+      final session = runner()
+        ..update(7.99)
+        ..skip(8);
+      expect(session.engine.done, isTrue);
+      session.skip(8);
+      expect(session.update(8).map((f) => (f.time, f.cue.clips.single)), [
+        (8, 'n.2'),
+        (8, 'p.nice'),
+      ]);
+      expect(session.update(8), isEmpty);
+    });
+
     test('manual skip and a stale endpoint drop both lines', () {
       expect((runner()..skip(6)).update(8), isEmpty);
+      expect((runner()..skip(8)).update(20), isEmpty);
       expect(runner().update(20), isEmpty);
     });
   });

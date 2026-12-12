@@ -1,8 +1,8 @@
 # 公共动作包接入
 
-HipLab、SF 和后续 App 使用相同的 `r1-v3` 动作 ID 与原始文件，下载基址为 `https://media.uuugk.win/pack/r1-v3/`。清单决定文件路径、bytes 和 SHA；不按 App 名或动作 ID 猜视频文件名，也不把视频循环时长当训练剂量。
+用 `PoseHubActionLibrary.mediaBaseUriFor(catalog)` 获取媒体基址。`TrainingMediaPolicy.load` 默认按目录的媒体分发信息解析。例如 r2-v44 的媒体仍指向 `/pack/r2-v1/`。清单决定文件路径、bytes 和 SHA。训练剂量由计划与节奏决定。
 
-App 依赖无动作资产的 `ugk_trainer_runtime`。随 App 打包公共 `catalog.json` 和所需动作的 `standing/<id>.webp`，不要包含 MP4。源文件在 SDK 的 `packages/ugk_trainer/assets/pose_hub/app-test-pack-r1/`；standing 索引记录其对应视频 frame 0，区别于清单里的 cover/thumbnail。图片保持原字节，不重新编码；可把选中的 standing 原文件放到 App 的 `assets/public_posters/`。
+仅依赖 `ugk_trainer_runtime` 的 App 自备公共 `catalog.json` 和所需动作的 `standing/<id>.webp`，视频按需下载。SDK 源目录为 `packages/ugk_trainer/assets/pose_hub/app-pack-<pack>/`，按兼容包 pubspec 核对具体版本。standing 索引记录对应视频第 0 帧，区别于清单里的 cover/thumbnail。可把核验过的原图放到 App 的 `assets/public_posters/`。
 
 ```dart
 final policy = await TrainingMediaPolicy.load(

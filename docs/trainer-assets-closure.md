@@ -7,19 +7,20 @@
 本批构建门禁使用已授权动作 `s-butterfly` 的真实 RGB/alpha MP4、封面、缩略图及
 standing，显式选择 **silent / no kit**。语音与 kit 的引用闭包由使用真实元数据结构、
 合成 payload 的单元测试验证；不能把这些单测描述成真实语音播放或完整 App 验收。
-SF 按 219 授权 / 211 可规划定稿；HipLab 45、托马斯 51 仍是候选。本工具与测试
-没有为 App 生成正式 manifest，以下均为构建或单测输入示例。
+历史拆包批次记录了 SF 的 219 授权 / 211 可规划，以及 HipLab 45、托马斯 51 两份候选。
+本次只核验一个 SDK 示例动作。各 App 的正式 manifest 需按各自批准的范围生成。
 
 ## 调用
 
 ```powershell
 dart run tool/trainer_asset_closure.dart `
-  --manifest build/runtime-split/scope.json `
-  --out build/runtime-split/generated-assets `
+  --manifest build/g44/scope.json `
+  --out build/g44/generated-assets `
   --asset-prefix assets/trainer
 ```
 
-`--out` 必须不存在或为空；工具拒绝覆盖已有内容。将生成目录放到最小宿主的
+`scope.json` 可按[构建门禁](runtime-split-build-gate.md#复现)的 `--prepare-only` 步骤准备，路径须与该步骤的输出目录一致。
+`--out` 必须不存在或为空，工具拒绝覆盖已有内容。将生成目录放到最小宿主的
 `assets/trainer/`，再合并生成的 `pubspec-assets.yaml`。这里不直接修改任何 App。
 错误以 JSON 输出 `code` 和相对资源字段，进程退出码为 2；成功输出文件数、总字节数与
 证明文件路径。
@@ -78,9 +79,9 @@ kit/语音资源，必须在 `integrity` 中提供 SHA-256 和正整数字节数
 准备同一 receipt 的原文件，缺文件时工具直接失败，不填充占位资源。
 
 工具不开放任意 `sharedAssets` 文件复制入口；提供该字段会失败，防止把名单外 kit、
-命名语音或完整目录伪装成通用文件。公共播放器网页、shader 与静音音轨由
-`ugk_trainer_runtime` 自身的固定公共资源声明提供。默认动作海报只在旧包中保留；
-runtime-only 宿主必须提供白名单海报。
+命名语音或完整目录伪装成通用文件。默认 `ugk_trainer_runtime` 除播放器网页、shader、
+静音音轨和两条倒计时外，还声明离线动作名。严格单动作包请使用[裁剪后的同名包](runtime-split-build-gate.md#严格单动作投影)。
+默认动作海报只在旧包中保留，runtime-only 宿主必须提供白名单海报。
 
 ## Kit 与语音
 
@@ -115,8 +116,10 @@ receipt，以及 `media.video` 的 `{asset,...}`。所有声明的浅/深变体�
 输出引用加上 asset prefix。作者侧 `media.poseHub.spec` 是来源证据，不作为运行时文件
 引用复制。不会递归扫描任意 JSON 字符串并猜测其为资源。
 
-语音 adapter 对应现有 `ManifestVoiceSource` 的 manifest 结构：
+语音 adapter 使用现有 `ManifestVoiceSource` 的清单结构，包括
 `clips[lang][key]`、`chimes[key]`、`lines[key][lang]`、`texts[kind][text]`。
+kit 的 `voice.lines` 和清单中的 `chimes`、`lines`、`texts` 可以省略。
+若显式请求提示音，清单必须提供对应条目和可验证的文件。
 动作命名语音为 `drill.<actionId>` 与 `point.<actionId>`，每个所选语言都必须存在。
 另外收集 kit 的 `voice.lines`、`prepare`、`go`、`count`、`lastRep`、`nextSet`、
 `end`、`firstSide`、`coach`、`switch`、`midHold` 字符串和 cycle phase 的 `cue`。
@@ -130,7 +133,8 @@ kit 所需的专有 cue 按该 kit 归属，不能通过 shared 清单引入名�
 `drill.*` / `point.*`。输出语音索引仅保留本次使用的键、语言和文字映射。
 缺文件、缺键、非法时长、错误 SHA/大小均失败，不改成静音继续。
 
-`voicePolicy: "silent"` 不附带语音配置；semantic 的 voice 状态明确为 `missing`。
+`voicePolicy: "silent"` 会移除动作上的 `voice` 和 `voiceGuide`，semantic 的 voice 状态为 `missing`。
+这项策略只负责宿主生成的素材。依赖包自带的动作名需要单独排除。
 `kitPolicy: "none"` 不附带 kit 索引。若启用 kit 且 kit 声明了语音，则必须同时提供
 语音配置。两种 opt-out 都会写进证明文件，不能被解释为已复制历史语音/kit。
 
@@ -140,7 +144,9 @@ kit 所需的专有 cue 按该 kit 归属，不能通过 shared 清单引入名�
 以及启用时的 kit/voice 文件。dose、rhythm 与首个正数 `repSeconds` 保留，`alternative`
 等动作引用只指向允许集合。原始 semantic 的历史 assets 绑定由当前 adapter 取代，
 省略类别记录在证明的 `projection.omittedLegacyBindings` 中。QA/release 标记不会升级。
-源文件字节不变；生成的 catalog/semantic 使用新的相互引用 SHA 和大小，并用原
+保留 R2 的 `pack` 和 `schema`。语义条目可省略旧素材字段。仅当节奏来源指向重写的语义目录时，
+同步更新该来源的 SHA。动作独立文本文件保留原 SHA。媒体统计只计所选文件，不沿用全库语音和动作轨迹汇总。
+源文件字节不变。生成的 catalog/semantic 使用新的相互引用 SHA 和大小，并用原
 `PoseHubAppTestCatalog.fromBytes` 完整重读验证。
 
 `asset-closure.json` 包含：
@@ -168,4 +174,4 @@ dart analyze --fatal-infos tool/trainer_asset_closure.dart tool/src/trainer_asse
 
 测试覆盖真实目录结构投影可加载、剂量/节奏不变、名单隔离、原文件不变、kit/语音
 引用、索引裁剪、缺失/哈希/大小错误、非法路径、重复 ID 与 shared 旁路拒绝。
-真实媒体的 runtime-only 与 legacy APK 精确资产核验、体积比较另见本批构建报告。
+真实媒体的 runtime、scoped 与 legacy APK 精确资产核验和体积比较见[三包构建门禁](runtime-split-build-gate.md)。

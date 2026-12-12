@@ -39,14 +39,13 @@ Widget recommendationFor(coach.CoachConversationMessage message) {
 
 ## 和动作库共用首帧
 
-对于 PoseHub 已打包动作，动作库的两列卡片使用
-`assets/pose_hub/app-test-pack-r1/standing/<id>.webp`。将同一个可信路径传入 `CoachExercise.stillCutout`；推荐卡优先使用它，其次 `poster`，不播放动作视频。宿主继续通过已有 `CoachUiBuilders.media` 注入包资源加载：
+对于 PoseHub 已打包动作，核验站姿图索引后，把普通首帧的完整键
+`'${PoseHubActionLibrary.standingAssetRoot}$id.webp'` 传入 `CoachExercise.stillCutout`。推荐卡优先使用它，其次 `poster`，不播放动作视频。完整键已包含包名前缀，宿主可按下例加载。
 
 ```dart
 final builders = ui.CoachUiBuilders(
   media: (context, request) => Image.asset(
     request.asset,
-    package: 'ugk_trainer',
     fit: request.fit,
     alignment: request.alignment,
     gaplessPlayback: true,

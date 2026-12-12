@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and audit two real Android APKs without changing any host App.
+"""Build and audit three real Android APKs without changing any host App.
 
 Only Python's standard library is used. AssetManifest.bin is decoded according
 to Flutter's StandardMessageCodec; no AssetManifest JSON or filename-only proxy
@@ -20,6 +20,9 @@ import sys
 import time
 import urllib.request
 import zipfile
+
+from bundled_standing import check_standing
+from prepare_scoped_trainer_runtime import COMMON_RESOURCES, prepare_scoped_runtime
 
 
 class GateError(RuntimeError):
@@ -166,13 +169,34 @@ def command(args: list[str], cwd: Path, logs: Path, label: str, env: dict) -> No
     print(f"[{label}] passed in {round(time.monotonic() - started, 1)}s", flush=True)
 
 
-def prepare_inputs(sdk: Path, out: Path) -> Path:
-    pack = sdk / "packages/ugk_trainer/assets/pose_hub/app-test-pack-r1"
+def current_pack(sdk: Path) -> Path:
+    package = sdk / "packages/ugk_trainer"
+    declarations = re.findall(r"^    - (assets/pose_hub/app-pack-[a-z0-9-]+)/catalog\.json *$",
+                              (package / "pubspec.yaml").read_text(encoding="utf-8"), re.M)
+    if len(declarations) != 1:
+        raise GateError("Expected one bundled Pose Hub catalog in trainer pubspec")
+    pack = package / declarations[0]
+    library = sdk / "packages/ugk_trainer_runtime/lib/src/pose_hub/pose_hub_action_library.dart"
+    pins = re.findall(r"static const catalogSha256\s*=\s*'([a-f0-9]{64})';",
+                      library.read_text(encoding="utf-8"))
+    if pins != [digest((pack / "catalog.json").read_bytes())]:
+        raise GateError("Bundled catalog differs from runtime catalog pin")
+    return pack
+
+
+def prepare_inputs(sdk: Path, out: Path, media_root: Path | None = None) -> Path:
+    pack = current_pack(sdk)
     source = out / "source"
     source.mkdir(parents=True, exist_ok=True)
     catalog_path = pack / "catalog.json"
     catalog = read_json(catalog_path)
-    action = next(a for a in catalog["actions"] if a["id"] == "s-butterfly")
+    if (pack.name != "app-pack-" + catalog["pack"]
+            or check_standing(pack / "standing", catalog, catalog["pack"])):
+        raise GateError("Standing index, image bytes or pack identity mismatch")
+    selected = [a for a in catalog["actions"] if a["id"] == "s-butterfly"]
+    if len(selected) != 1 or selected[0].get("availableForTraining") is not True:
+        raise GateError("Expected exactly one trainable s-butterfly")
+    action = selected[0]
     copied = ["catalog.json", "catalog/catalog.json", "standing/s-butterfly.webp"]
     for relative in copied:
         path = source / relative
@@ -185,16 +209,20 @@ def prepare_inputs(sdk: Path, out: Path) -> Path:
     for kind in ("video", "cover", "thumbnail"):
         record = action["files"][kind]
         relative = Path(record["path"])
-        if relative.is_absolute() or ".." in relative.parts:
+        if (not re.fullmatch(r"media/s-butterfly/[A-Za-z0-9_./-]+", record["path"])
+                or ".." in relative.parts or relative.as_posix() != record["path"]):
             raise GateError("Invalid original media path")
         path = source / relative
         if not path.exists():
-            print(f"Downloading original allowed {kind}: {relative.as_posix()}", flush=True)
-            request = urllib.request.Request(record["downloadUrl"], headers={"User-Agent": "UGK-SDK-runtime-bundle-gate/1"})
-            with urllib.request.urlopen(request, timeout=90) as response:
-                data = response.read()
+            if media_root:
+                data = (media_root / relative).read_bytes()
+            else:
+                print(f"Downloading original allowed {kind}: {relative.as_posix()}", flush=True)
+                request = urllib.request.Request(record["downloadUrl"], headers={"User-Agent": "UGK-SDK-runtime-bundle-gate/1"})
+                with urllib.request.urlopen(request, timeout=90) as response:
+                    data = response.read()
             if len(data) != record["bytes"] or digest(data) != record["sha256"]:
-                raise GateError(f"Downloaded {kind} fails source SHA/size")
+                raise GateError(f"Original {kind} fails source SHA/size")
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
         data = path.read_bytes()
@@ -221,10 +249,22 @@ def prepare_inputs(sdk: Path, out: Path) -> Path:
     return out / "scope.json"
 
 
+def video_key(proof: dict) -> str:
+    keys = [entry["assetKey"] for entry in proof["files"]
+            if entry["kinds"] == ["video"] and entry["owners"] == ["s-butterfly"]]
+    if (len(keys) != 1 or not re.fullmatch(r"assets/trainer/media/s-butterfly/[A-Za-z0-9_./-]+\.mp4", keys[0])
+            or ".." in Path(keys[0]).parts):
+        raise GateError("Expected one scoped s-butterfly video")
+    return keys[0]
+
+
 def generate_host(sdk: Path, out: Path, variant: str, flutter: str, env: dict) -> Path:
     host = out / variant
     logs = out / "logs"
-    package = "ugk_trainer_runtime" if variant == "runtime" else "ugk_trainer"
+    package = "ugk_trainer" if variant == "legacy" else "ugk_trainer_runtime"
+    runtime = sdk / "packages/ugk_trainer_runtime"
+    if variant == "scoped":
+        runtime = prepare_scoped_runtime(sdk, out / "scoped-package/ugk_trainer_runtime")
     if not host.exists():
         command([flutter, "create", "--no-pub", "--platforms=android", "--project-name", "trainer_runtime_gate",
                  "--org", "dev.ugk", str(host)], sdk, logs, f"{variant}-create", env)
@@ -234,17 +274,21 @@ def generate_host(sdk: Path, out: Path, variant: str, flutter: str, env: dict) -
     # targets, release flags and all validation assertions stay unchanged.
     properties = host / "android/gradle.properties"
     bounded = {
-        "org.gradle.jvmargs": "-Xmx2G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m "
-                              "-XX:ActiveProcessorCount=4 -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8",
-        "org.gradle.daemon": "false", "org.gradle.workers.max": "2", "org.gradle.parallel": "false",
+        "org.gradle.jvmargs": "-Xmx1536m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=192m "
+                              "-XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Dfile.encoding=UTF-8",
+        "org.gradle.daemon": "false", "org.gradle.workers.max": "1", "org.gradle.parallel": "false",
         "kotlin.compiler.execution.strategy": "in-process",
+        # Disposable hosts can be on a different Windows drive from Pub's
+        # plugins. Incremental Kotlin caches assume a shared path root.
+        "kotlin.incremental": "false",
     }
     original = properties.read_text(encoding="utf-8").splitlines()
-    kept = [line for line in original if line.partition("=")[0].strip() not in bounded]
-    properties.write_text("\n".join([*kept, "# SDK bundle gate: task-local resource bounds only.",
+    note = "# SDK bundle gate: task-local resource bounds only."
+    kept = [line for line in original if line != note and line.partition("=")[0].strip() not in bounded]
+    properties.write_text("\n".join([*kept, note,
                                     *(f"{key}={value}" for key, value in bounded.items())]) + "\n",
                           encoding="utf-8", newline="\n")
-    dependency = (sdk / "packages" / package).as_posix()
+    dependency = (sdk / "packages" / package if variant == "legacy" else runtime).as_posix()
     pubspec = f"""name: trainer_runtime_gate
 publish_to: none
 version: 1.0.0+1
@@ -264,7 +308,7 @@ dependency_overrides:
   ugk_coach:
     path: '{sdk.as_posix()}'
   ugk_trainer_runtime:
-    path: '{(sdk / 'packages/ugk_trainer_runtime').as_posix()}'
+    path: '{runtime.as_posix()}'
 flutter:
   uses-material-design: true
 """
@@ -277,7 +321,9 @@ flutter:
     lines = lines[asset_headers[0]:]
     pubspec += "\n".join(lines) + "\n"
     (host / "pubspec.yaml").write_text(pubspec, encoding="utf-8", newline="\n")
-    for item in read_json(out / "closure/asset-closure.json")["files"]:
+    proof = read_json(out / "closure/asset-closure.json")
+    video = video_key(proof)
+    for item in proof["files"]:
         source = out / "closure" / item["path"]
         target = host / item["assetKey"]
         if not target.resolve().is_relative_to(host.resolve()):
@@ -290,6 +336,7 @@ flutter:
                              ("asset_probe_test.dart.template", "test/asset_probe_test.dart")):
         text = (templates / template).read_text(encoding="utf-8")
         text = text.replace("__TRAINER_PACKAGE__", package).replace("__VARIANT__", variant)
+        text = text.replace("__VIDEO_ASSET__", video)
         (host / target).parent.mkdir(parents=True, exist_ok=True)
         (host / target).write_text(text, encoding="utf-8", newline="\n")
     # Flutter's generated counter test belongs to the replaced template, so keep
@@ -353,11 +400,59 @@ def archive_dependency_provenance(host: Path, destination: Path) -> Path:
     return archive
 
 
+RUNTIME = "packages/ugk_trainer_runtime/"
+NAME_ROOT = RUNTIME + "assets/catalog_voice_names/"
+
+
+def bundled_names(sdk: Path, catalog: dict, catalog_sha: str) -> set[str]:
+    """An offline name must be in both the language index and the pinned delivery."""
+    manifest = NAME_ROOT + "manifest.json"
+    index = read_json(sdk / manifest)
+    if (index.get("pack") != catalog["pack"] or index.get("catalogSha256") != catalog_sha
+            or set(index["clips"]) != {"en", "zh"}):
+        raise GateError("Offline name manifest differs from bundled catalog identity")
+    originals = {(clip["language"], "name." + clip["sha256"]): clip
+                 for action in catalog["actions"] if action.get("availableForTraining")
+                 for clip in action.get("voice", {}).get("files", []) if clip["clipId"] == "name"}
+    names = {manifest}
+    for language, clips in index["clips"].items():
+        if not clips:
+            raise GateError(f"Missing offline names: {language}")
+        for name, duration in clips.items():
+            clip = originals.get((language, name))
+            if not clip or type(duration) is not int or duration <= 0:
+                raise GateError(f"Unexpected offline name: {language}/{name}")
+            key = NAME_ROOT + f"{language}/{name}.m4a"
+            data = (sdk / key).read_bytes()
+            if len(data) != clip["bytes"] or digest(data) != clip["sha256"]:
+                raise GateError(f"Offline name differs from catalog: {key}")
+            names.add(key)
+    return names
+
+
+def verify_package_keys(root: str, assets: set[str], manifest: set[str], expected: set[str]) -> None:
+    # Flutter compiles shaders into the APK but may omit them from the regular asset manifest.
+    shader = root + "shaders/packed_alpha.frag"
+    on_disk = {key for key in assets if key.startswith(root)}
+    declared = {key for key in manifest if key.startswith(root)}
+    if on_disk != expected | {shader} or declared - {shader} != expected - {shader}:
+        raise GateError(f"APK or manifest differs from the exact approved resources: {root}")
+
+
+def verify_runtime_keys(assets: set[str], manifest: set[str], names: set[str]) -> set[str]:
+    common = {RUNTIME + key for key in COMMON_RESOURCES}
+    verify_package_keys(RUNTIME, assets, manifest, common | names)
+    return common
+
+
 def audit_apk(sdk: Path, out: Path, host: Path, variant: str, env: dict) -> dict:
     apk = host / "build/app/outputs/flutter-apk/app-release.apk"
     proof = read_json(out / "closure/asset-closure.json")
     allowed = set(proof["allowedActionIds"])
-    full_catalog = read_json(sdk / "packages/ugk_trainer/assets/pose_hub/app-test-pack-r1/catalog.json")
+    pack = current_pack(sdk)
+    full_catalog = read_json(pack / "catalog.json")
+    if proof["sourceCatalogSha256"] != digest((pack / "catalog.json").read_bytes()):
+        raise GateError("Scoped catalog does not match the bundled pack")
     outside = {a["id"] for a in full_catalog["actions"]} - allowed
     with zipfile.ZipFile(apk) as archive:
         infos = archive.infolist()
@@ -381,12 +476,13 @@ def audit_apk(sdk: Path, out: Path, host: Path, variant: str, env: dict) -> dict
             if digest(data) != spec["sha256"] or len(data) != spec["bytes"]:
                 raise GateError(f"APK closure asset differs from validated input: {key}")
         emitted = {key for key in assets if key.startswith("assets/trainer/")}
-        if emitted != set(expected):
+        declared = {key for key in manifest_keys if key.startswith("assets/trainer/")}
+        if emitted != set(expected) or declared != set(expected):
             raise GateError("Actual scoped asset files differ from exact closure")
-        if variant == "runtime":
-            if any(key.startswith("packages/ugk_trainer/") for key in assets):
+        if variant != "legacy":
+            if any(key.startswith("packages/ugk_trainer/") for key in set(assets) | manifest_keys):
                 raise GateError("Runtime-only APK contains legacy package assets")
-            for key in assets:
+            for key in set(assets) | manifest_keys:
                 parts = set(key.split("/"))
                 basename = key.rsplit("/", 1)[-1]
                 if any(action_id in parts or basename.startswith(action_id + ".")
@@ -398,33 +494,27 @@ def audit_apk(sdk: Path, out: Path, host: Path, variant: str, env: dict) -> dict
                     leaked = set(strings(value)) & outside
                     if leaked:
                         raise GateError(f"Runtime APK metadata exposes outside action IDs in {key}")
-        old_standing = {key for key in assets if key.startswith("packages/ugk_trainer/assets/pose_hub/app-test-pack-r1/standing/")}
+        standing_root = pack.relative_to(sdk).as_posix() + "/standing/"
+        old_standing = {key for key in assets if key.startswith(standing_root)}
         old_standing_ids = {Path(key).stem for key in old_standing if key.endswith(".webp")}
         legacy_files_verified = 0
         if variant == "legacy":
             if old_standing_ids != {a["id"] for a in full_catalog["actions"]}:
                 raise GateError("Legacy comparison differs from the full historical standing ID set")
-            # Include index.json/index.sha256 and every historically declared
-            # non-shader resource. Do not count these two indexes as actions.
+            # Count standing metadata as auxiliary files, never as actions.
             legacy_root = sdk / "packages/ugk_trainer/assets"
             historical = {"packages/ugk_trainer/" + path.relative_to(legacy_root.parent).as_posix(): path
                           for path in legacy_root.rglob("*") if path.is_file()}
-            actual = {key for key in assets if key.startswith("packages/ugk_trainer/assets/")}
-            if actual != set(historical):
-                raise GateError("Legacy comparison differs from the complete historical asset set")
+            verify_package_keys("packages/ugk_trainer/", set(assets), manifest_keys, set(historical))
             for key, source in historical.items():
                 if archive.read(prefix + key) != source.read_bytes():
                     raise GateError(f"Legacy APK changed historical resource bytes: {key}")
             legacy_files_verified = len(historical)
-        runtime_resources = sorted(key for key in assets if key.startswith("packages/ugk_trainer_runtime/"))
-        permitted_runtime = {
-            "packages/ugk_trainer_runtime/assets/silence.m4a",
-            *["packages/ugk_trainer_runtime/assets/media_player/" + name for name in ("player.html", "player.js", "player.css")],
-            *["packages/ugk_trainer_runtime/assets/pose_hub_player/" + name for name in ("player.html", "player.js")],
-            "packages/ugk_trainer_runtime/shaders/packed_alpha.frag",
-        }
-        if set(runtime_resources) != permitted_runtime:
-            raise GateError("Runtime contains absent or unexpected non-common resources")
+        names = set() if variant == "scoped" else bundled_names(sdk, full_catalog, proof["sourceCatalogSha256"])
+        common = verify_runtime_keys(set(assets), manifest_keys, names)
+        for key in common | names:
+            if not key.endswith(".frag") and archive.read(prefix + key) != (sdk / key).read_bytes():
+                raise GateError(f"APK runtime resource bytes differ from source: {key}")
         write_json(out / f"{variant}-asset-manifest.json", manifest)
         write_json(out / f"{variant}-apk-files.json", [{"path": i.filename, "bytes": i.file_size,
                                                        "compressedBytes": i.compress_size, "crc32": i.CRC}
@@ -441,8 +531,9 @@ def audit_apk(sdk: Path, out: Path, host: Path, variant: str, env: dict) -> dict
             "legacyStandingActionCount": len(old_standing_ids),
             "legacyStandingAuxiliaryFileCount": len(old_standing) - len(old_standing_ids),
             "legacyHistoricalAssetFilesVerified": legacy_files_verified,
-            "runtimeCommonResources": runtime_resources, "outsideScopedResourceCount": 0,
-            "runtimeMetadataOutsideIdCount": 0 if variant == "runtime" else None,
+            "runtimeCommonResources": sorted(common), "outsideScopedResourceCount": 0,
+            "bundledNameFileCount": sum(key.endswith(".m4a") for key in names),
+            "runtimeMetadataOutsideIdCount": 0 if variant != "legacy" else None,
             "voiceConfigured": False, "actionKitsConfigured": False,
         }
     plugins = read_json(host / ".flutter-plugins-dependencies")["plugins"]["android"]
@@ -487,7 +578,7 @@ def run(args) -> None:
     else:
         out.mkdir(parents=True)
         write_json(marker, {"sdkRoot": str(sdk), "startedUtc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
-    manifest = prepare_inputs(sdk, out)
+    manifest = prepare_inputs(sdk, out, args.media_root)
     if args.prepare_only:
         print(f"Verified source inputs prepared: {manifest}", flush=True)
         return
@@ -505,9 +596,18 @@ def run(args) -> None:
         command([str(Path(env["JAVA_HOME"]) / "bin/java.exe"), "-version"],
                 sdk, out / "logs", "java-toolchain", env)
     closure = out / "closure"
-    if not closure.exists():
-        command([dart, "run", "tool/trainer_asset_closure.dart", "--manifest", str(manifest), "--out", str(closure)],
-                sdk, out / "logs", "asset-closure", env)
+    # Recompute on resume, without replacing any earlier closure or build receipts.
+    generated = closure
+    attempt = 1
+    while generated.exists():
+        attempt += 1
+        generated = out / f"closure-{attempt}"
+    command([dart, "run", "tool/trainer_asset_closure.dart", "--manifest", str(manifest), "--out", str(generated)],
+            sdk, out / "logs", "asset-closure", env)
+    if generated != closure:
+        for name in ("asset-closure.json", "pubspec-assets.yaml"):
+            if (generated / name).read_bytes() != (closure / name).read_bytes():
+                raise GateError("Closure changed since previous build; use a fresh output")
     proof = read_json(closure / "asset-closure.json")
     if proof["allowedActionIds"] != ["s-butterfly"]:
         raise GateError("Prepared proof is not this gate's frozen single-action scope")
@@ -518,7 +618,7 @@ def run(args) -> None:
         "checkedBeforeBuildAndAfterEachVariant": True,
     })
     results = []
-    for variant in ("runtime", "legacy"):
+    for variant in ("runtime", "scoped", "legacy"):
         host = generate_host(sdk, out, variant, flutter, env)
         command([flutter, "pub", "get", "--offline"], host, out / "logs", f"{variant}-pub-get", env)
         command([flutter, "test", "--no-pub", "--reporter", "expanded", "test/asset_probe_test.dart"],
@@ -527,8 +627,8 @@ def run(args) -> None:
                 host, out / "logs", f"{variant}-apk-build", env)
         results.append(audit_apk(sdk, out, host, variant, env))
         if source_fingerprint(sdk) != fingerprint:
-            raise GateError("SDK source changed during the comparison; both variants need a fresh gate")
-    runtime, legacy = results
+            raise GateError("SDK source changed during the comparison; all variants need a fresh gate")
+    runtime, scoped, legacy = results
     summary = {
         "schemaVersion": 1, "gatePassed": True, "sdkRoot": str(sdk), "productionSourceSha256": fingerprint,
         "sourceUnchangedAcrossVariants": True, "platform": "Android arm64 release",
@@ -537,17 +637,20 @@ def run(args) -> None:
         "voiceConfigured": False, "actionKitsConfigured": False,
         "closureProofSha256": digest((closure / "asset-closure.json").read_bytes()),
         "variants": results, "apkBytesSaved": legacy["apkBytes"] - runtime["apkBytes"],
+        "scopedApkBytesSaved": legacy["apkBytes"] - scoped["apkBytes"],
         "uncompressedAssetBytesSaved": legacy["uncompressedFlutterAssetBytes"] - runtime["uncompressedFlutterAssetBytes"],
     }
     write_json(out / "summary.json", summary)
     print(json.dumps({"gatePassed": True, "runtimeApkBytes": runtime["apkBytes"], "legacyApkBytes": legacy["apkBytes"],
-                      "apkBytesSaved": summary["apkBytesSaved"], "report": str(out / "summary.json")}), flush=True)
+                      "scopedApkBytes": scoped["apkBytes"], "apkBytesSaved": summary["apkBytesSaved"],
+                      "report": str(out / "summary.json")}), flush=True)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, help="New directory inside this SDK checkout's build/")
     parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--media-root", type=Path, help="Local pack containing original media/ (same SHA and size checks)")
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     try:

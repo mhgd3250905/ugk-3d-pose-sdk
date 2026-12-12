@@ -421,31 +421,60 @@ void main() {
     );
   }
 
+  const segmentedMove = PlanItem(
+    exerciseId: _move,
+    mode: DoseMode.reps,
+    sets: 1,
+    perSide: false,
+    restSeconds: 0,
+    segments: [
+      PlanSegment(id: 'first', exerciseId: _move, mode: DoseMode.reps, reps: 2),
+      PlanSegment(
+        id: 'second',
+        exerciseId: _move,
+        mode: DoseMode.reps,
+        reps: 1,
+      ),
+    ],
+  );
+
+  testWidgets('contiguous counts show the same total over both segments', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TrainerPlayer(
+          plan: planOf([segmentedMove]),
+          sessionBuilder: SessionBuilder(
+            prepSeconds: 0,
+            rhythms: {_move: Rhythm.fromRepSeconds(2)},
+          ),
+          drillOf: (id) => TrainerDrill(id: id, name: 'Move'),
+          strings: TrainerStrings.zh(),
+          theme: TrainerTheme.playerV1,
+          keepAlive: false,
+          mediaBuilder: (_, _) => const SizedBox.expand(),
+          onFinished: (_) async {},
+        ),
+      ),
+    );
+    (String, String) count() {
+      final digits = tester.widget<TrainerV1PhaseCountdown>(
+        find.byType(TrainerV1PhaseCountdown),
+      );
+      return (digits.value, digits.unit);
+    }
+
+    await tester.pump(const Duration(milliseconds: 100));
+    final first = count();
+    await tester.pump(const Duration(seconds: 4));
+    expect([first, count()], [('1', '/ 3 次'), ('3', '/ 3 次')]);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('the final reminder can fit in the preceding contiguous segment', () {
     final runner = _runner(
-      [
-        PlanItem(
-          exerciseId: _move,
-          mode: DoseMode.reps,
-          sets: 1,
-          perSide: false,
-          restSeconds: 0,
-          segments: const [
-            PlanSegment(
-              id: 'first',
-              exerciseId: _move,
-              mode: DoseMode.reps,
-              reps: 2,
-            ),
-            PlanSegment(
-              id: 'second',
-              exerciseId: _move,
-              mode: DoseMode.reps,
-              reps: 1,
-            ),
-          ],
-        ),
-      ],
+      [segmentedMove],
       voice: _Voice(),
       rhythms: {_move: Rhythm.fromRepSeconds(2)},
       prepSeconds: 3,
@@ -457,6 +486,28 @@ void main() {
     expect(_beats(runner.update(reminder)), [(reminder, 'p.last_rep')]);
     expect(_beats(runner.update(8)), [(8.0, 'n.3')]);
     expect(runner.engine.phase.repAt(0), 3);
+    runner.update(10);
+    final recorded = SessionRecorder.itemsOf(
+      planOf([segmentedMove]),
+      runner.engine,
+    );
+    expect(recorded.single.completedReps, 3);
+  });
+
+  test('a host-inserted break resets both the number and the target', () {
+    final work = SessionBuilder()
+        .phases(planOf([segmentedMove]))
+        .where((p) => p.isWork);
+    final rebuilt = SessionBuilder.reconcileCountedSets([
+      work.first,
+      const SessionPhase(kind: PhaseKind.switchSide, seconds: 5),
+      work.last,
+    ]);
+    expect(rebuilt.first.countedSetReps, 2);
+    expect(rebuilt.first.endsCountedSet, isTrue);
+    expect(rebuilt.first.precedesFinalCountedRep, isFalse);
+    expect(rebuilt.last.repAt(0), 1);
+    expect(rebuilt.last.countedSetReps, 1);
   });
 
   test(

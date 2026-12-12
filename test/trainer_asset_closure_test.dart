@@ -259,6 +259,97 @@ void main() {
     },
   );
 
+  test(
+    'only rehashes execution sources pointing to the projected catalog',
+    () async {
+      // R2 may point at a per-action text receipt instead of the semantic file.
+      final textSource = {
+        'path': 'catalog/production/legacy-fix-r1/text/$_primary.json',
+        'actionId': _primary,
+        'sha256': _hash(utf8.encode('unit-fixture:$_primary:text')),
+      };
+      _map(fixture.actionFor(_primary)['rhythm'])['executionSource'] =
+          textSource;
+      fixture.manifest['allowedActionIds'] = [_primary, _other];
+      fixture.writeCatalog();
+      fixture.manifest['catalogSha256'] = _hash(
+        fixture.file('catalog.json').readAsBytesSync(),
+      );
+      await fixture.run();
+
+      final actions = _list(fixture.read('catalog.json')['actions']).map(_map);
+      Map<String, Object?> sourceFor(String id) {
+        final action = actions.singleWhere((action) => action['id'] == id);
+        return _map(_map(action['rhythm'])['executionSource']);
+      }
+
+      expect(sourceFor(_primary), textSource);
+      final semantic = sourceFor(_other);
+      expect(semantic['path'], 'catalog/catalog.json');
+      expect(
+        semantic['sha256'],
+        _hash(fixture.generated('catalog/catalog.json').readAsBytesSync()),
+      );
+    },
+  );
+
+  test(
+    'silent R2 projection omits global voice and motion references',
+    () async {
+      const pack = 'packages/ugk_trainer_runtime/test/fixtures/pose_hub/r2-v1';
+      fixture.catalog = _map(
+        jsonDecode(File('$pack/catalog.json').readAsStringSync()),
+      );
+      fixture.put(
+        'catalog/catalog.json',
+        File('$pack/catalog/catalog.json').readAsBytesSync(),
+      );
+      // The R2 fixture already has per-action clips and an outside pending ID.
+      // Later packs also publish voice guides and whole-catalog motion totals.
+      fixture.actionFor(_primary)['voiceGuide'] = {
+        'format': 'pose-hub-voice-guide@1',
+        'status': 'ready',
+      };
+      _map(
+        fixture.catalog['mediaDistribution'],
+      ).addAll({'motionTrackFiles': 2, 'motionTrackBytes': 949568});
+      fixture.provideMedia(_primary);
+      final result = await fixture.run();
+      final projected = fixture.read('catalog.json');
+      final action = _map(_list(projected['actions']).single);
+      final distribution = _map(projected['mediaDistribution']);
+      final recipe = _map(distribution['recipe']);
+      expect([
+        ...action.keys.where({'voice', 'voiceGuide'}.contains),
+        ...distribution.keys.where(
+          {
+            'voiceFiles',
+            'voiceBytes',
+            'pendingVoiceIds',
+            'motionTrackFiles',
+            'motionTrackBytes',
+          }.contains,
+        ),
+        if (recipe.containsKey('voicePathRule')) 'voicePathRule',
+      ], isEmpty);
+      expect(action['id'], _primary);
+      // Without the R2 pack, the runtime interprets this as a legacy R1 catalog.
+      expect(projected['pack'], fixture.catalog['pack']);
+      expect(projected['schema'], fixture.catalog['schema']);
+      final parsed = PoseHubAppTestCatalog.fromBytes(
+        fixture.generated('catalog.json').readAsBytesSync(),
+        semanticCatalogBytes: fixture
+            .generated('catalog/catalog.json')
+            .readAsBytesSync(),
+      );
+      expect(parsed.allActions.map((action) => action.id), [_primary]);
+      expect(parsed.raw['pack'], fixture.catalog['pack']);
+      expect(distribution['mediaFiles'], 3);
+      expect(jsonEncode(projected), isNot(contains('h-supine-cactus-chest')));
+      expect(result.files, hasLength(6));
+    },
+  );
+
   test('dose, rhythm and first usable repSeconds survive projection', () async {
     final sourceSemantic = _map(
       jsonDecode(fixture.file('catalog/catalog.json').readAsStringSync()),
@@ -512,6 +603,35 @@ void main() {
         _map(fixture.read('asset-closure.json')['projection'])['voicePolicy'],
         'manifest',
       );
+    },
+  );
+
+  test(
+    'optional voice maps can be omitted unless a chime is required',
+    () async {
+      fixture.voiceAndKit();
+      const kitPath = 'assets/action_kits/$_primary.json';
+      const voicePath = 'assets/voice/manifest.json';
+      final kit = _map(jsonDecode(fixture.file(kitPath).readAsStringSync()));
+      _map(kit['voice']).remove('lines');
+      fixture.json(kitPath, kit);
+      final voice = _map(
+        jsonDecode(fixture.file(voicePath).readAsStringSync()),
+      );
+      fixture.json(voicePath, {'clips': voice['clips']});
+
+      await expectLater(
+        fixture.run(),
+        throwsA(_configuration('missing_chime')),
+      );
+      expect(fixture.output.existsSync(), isFalse);
+      _map(fixture.manifest['voice']).remove('chimes');
+      await fixture.run();
+      final projected = fixture.read(voicePath);
+      expect(_map(_map(projected['clips'])['zh']), contains('drill.$_primary'));
+      for (final key in ['chimes', 'lines', 'texts']) {
+        expect(projected[key], isEmpty);
+      }
     },
   );
 

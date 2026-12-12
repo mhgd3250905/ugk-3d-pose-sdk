@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trainer_runtime_gate/main.dart';
 import 'package:__TRAINER_PACKAGE__/__TRAINER_PACKAGE__.dart';
 
 void main() {
@@ -30,6 +31,21 @@ void main() {
         expect(bytes.length, file['bytes']);
         expect(sha256.convert(bytes).toString(), file['sha256']);
         hashes[key] = sha256.convert(bytes).toString();
+      }
+      expect(hashes, contains(RuntimeAssetGateApp.videoAsset));
+      for (final language in ['en', 'zh']) {
+        final sound = await rootBundle.load(
+          'packages/ugk_trainer_runtime/assets/countdown/$language.wav',
+        );
+        expect(sound.lengthInBytes, greaterThan(0));
+      }
+      final names = keys.where((key) => key.contains('/catalog_voice_names/'));
+      if ('__VARIANT__' == 'scoped') {
+        expect(names, isEmpty);
+      } else {
+        expect(names, contains(
+          'packages/ugk_trainer_runtime/assets/catalog_voice_names/manifest.json',
+        ));
       }
       for (final relative in <String>[
         'assets/silence.m4a',
@@ -68,14 +84,17 @@ void main() {
       expect((catalogData['actions'] as List).map((a) => a['id']).toList(), [
         's-butterfly',
       ]);
-      if ('__VARIANT__' == 'runtime') {
+      final action = (catalogData['actions'] as List).single as Map;
+      expect(action.containsKey('voice'), isFalse);
+      expect(action.containsKey('voiceGuide'), isFalse);
+      if ('__VARIANT__' != 'legacy') {
         expect(
           keys.where((key) => key.startsWith('packages/ugk_trainer/')),
           isEmpty,
         );
       } else {
         final standing = await rootBundle.load(
-          'packages/ugk_trainer/assets/pose_hub/app-test-pack-r1/standing/s-butterfly.webp',
+          '${PoseHubActionLibrary.standingAssetRoot}s-butterfly.webp',
         );
         expect(standing.lengthInBytes, greaterThan(0));
       }
